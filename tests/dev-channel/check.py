@@ -1,4 +1,6 @@
 """Loopback DEV experiment. Playwright supplies signaling between two isolated contexts."""
+import hashlib
+import json
 import os
 import secrets
 import time
@@ -14,7 +16,18 @@ class QuietFiles(SimpleHTTPRequestHandler):
 
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
-def scenario(browser, name, url, unrelated_fingerprint=None):
+def cert_fingerprint(description):
+    lines = [line for line in description["sdp"].splitlines() if line.startswith("a=fingerprint:sha-256 ")]
+    assert len(lines) == 1
+    return lines[0].split(" ")[1].upper()
+
+def comparison(session, host_cert, guest_cert):
+    fields = ["CopyBridge-DEV", 1, "manual", session, "host", host_cert, "guest", guest_cert]
+    encoded = json.dumps(fields, separators=(",", ":")).encode("ascii")
+    digest = hashlib.sha256(encoded).hexdigest().upper()
+    return "-".join(digest[i:i+4] for i in range(0, 64, 4))
+
+def scenario(browser, name, url, other_host_certificate=None):
     contexts = [browser.new_context() for _ in range(2)]
     try:
         a, b = [ctx.new_page() for ctx in contexts]
@@ -44,7 +57,8 @@ def scenario(browser, name, url, unrelated_fingerprint=None):
         for p in (a,b):
             expect(p.locator("#approve")).to_be_enabled(timeout=10000)
         fingerprints = [p.locator("#fingerprint").inner_text() for p in (a,b)]
-        assert fingerprints[0] == fingerprints[1] and len(fingerprints[0].split("-")) == 16
+        host_cert, guest_cert = cert_fingerprint(offer), cert_fingerprint(answer)
+        assert fingerprints[0] == fingerprints[1] == comparison(sid,host_cert,guest_cert)
         for p in (a,b):
             expect(p.locator("#send")).to_be_disabled()
         a.locator("#comparison").fill(fingerprints[1])
@@ -55,11 +69,12 @@ def scenario(browser, name, url, unrelated_fingerprint=None):
         if name == "denied":
             b.locator("#deny").click()
             expect(a.locator("#status")).to_have_text("Beendet")
-            return fingerprints[0]
+            return host_cert
         candidate = fingerprints[0]
         if name == "mismatch":
-            assert unrelated_fingerprint and unrelated_fingerprint != candidate
-            candidate = unrelated_fingerprint
+            assert other_host_certificate and other_host_certificate != host_cert
+            # Same guest, role and session; only the independently expected host differs.
+            candidate = comparison(sid, other_host_certificate, guest_cert)
         b.locator("#comparison").fill(candidate)
         b.locator("#approve").click()
         if name == "mismatch":
