@@ -4,34 +4,35 @@ set -eu
 base=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
 export CB_ACME_STATE="$tmp/state" CB_ACME_EMAIL=operator@example.test CB_ACME_IP=127.0.0.1
-mkdir -m 700 "$CB_ACME_STATE"
+sudo install -d -o root -g root -m 700 "$CB_ACME_STATE"
 cd "$tmp"
 python3 - "$base/compose.yaml" <<'PY'
 import pathlib, sys
 s = pathlib.Path(sys.argv[1]).read_text()
 assert s.count("https://acme-v02.api.letsencrypt.org/directory") == 1
 s = s.replace("https://acme-v02.api.letsencrypt.org/directory", "https://pebble:14000/dir").replace("cc.pow24.org", "pilot.example.test")
-s = s.replace("      - --standalone", "      - --no-verify-ssl\n      - --standalone")
-s += """
-    networks:
-      default:
-        aliases: [pilot.example.test]
-  pebble:
-    image: ghcr.io/letsencrypt/pebble:v2.8.0
+s = s.replace("      - --webroot\n", "      - --no-verify-ssl\n      - --webroot\n")
+s = s.replace('networks: [ingress]', 'networks: {ingress: {aliases: [pilot.example.test]}}')
+s = s.replace('    ports:\n      - "${CB_ACME_IP:?specific host IPv4 required}:80:5002"\n', '')
+s = s.replace('  ingress: {}', '  ingress: {internal: true}\n  default: {internal: true}')
+s = s.replace('networks:\n  ingress:', """  pebble:
+    image: ghcr.io/letsencrypt/pebble:2.10.3@sha256:0c81f05db371f436c97fb894bd6d2ab8fc9c8e2ce40f8bef8a8e15941bcd75ef
     command: [-config, test/config/pebble-config.json, -strict]
+    networks: [ingress, default]
     environment:
       PEBBLE_VA_NOSLEEP: "1"
       PEBBLE_AUTHZREUSE: "0"
 networks:
-  default: {internal: true}
-"""
+  ingress:""")
 pathlib.Path("compose.yaml").write_text(s)
 PY
+sed 's/cc.pow24.org cc.pow24.org:80/pilot.example.test pilot.example.test:5002/' "$base/challenge.cfg" > challenge.cfg
+cp "$base/challenge.lua" .
 dc(){ docker compose -p cb-acme-ci "$@"; }
 trap 'dc down --volumes; sudo rm -rf -- "$tmp"' EXIT
 dc pull
-dc up -d pebble
-issue(){ dc run --rm --no-deps --use-aliases issuer; }
+dc up -d --wait pebble challenge
+issue(){ dc run --rm --no-deps issuer; }
 serial(){ sudo openssl x509 -in "$CB_ACME_STATE/live/pilot.example.test/cert.pem" -noout -serial; }
 issue
 first=$(serial)
