@@ -1,0 +1,30 @@
+:root {
+  color-scheme: light dark;
+  font: 18px/1.5 system-ui;
+}
+main {
+  max-width: 32rem;
+  margin: 8vh auto;
+  padding: 1rem;
+}
+button,
+input {
+  font: inherit;
+  min-height: 44px;
+  padding: 0.25rem 0.75rem;
+}
+label {
+  display: block;
+  margin: 1.5rem 0 0.5rem;
+}
+label span {
+  display: block;
+}
+output {
+  font: bold 2rem monospace;
+}
+section {
+  margin-top: 2rem;
+}
+textarea { box-sizing: border-box; width: 100%; padding: .7rem; font: inherit; }
+button { margin: .35rem 0; cursor: pointer; }

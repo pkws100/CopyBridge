@@ -1,0 +1,9 @@
+# Attach the TLS proxy to ingress. It forwards the original Host and Origin.
+services:
+  app:
+    ports: !reset []
+    environment:
+      PUBLIC_ORIGIN: ${HTTPS_ORIGIN:?exact HTTPS origin required}
+    networks: !override [ingress, storage]
+networks:
+  ingress: {internal: true}

@@ -1,44 +1,21 @@
-# CopyBridge
+# CopyBridge · HTTPS-MVP
 
-**Copy anywhere. Paste everywhere.**
+Öffne auf zwei Geräten die Seite. Starte auf Gerät A eine Sitzung und tippe auf Gerät B den achtstelligen Einmalcode ein. Beide Geräte können mehrzeiligen Text senden und den zuletzt empfangenen Text per Klick kopieren. Nach zehn Minuten ab Erstellung endet die Sitzung automatisch. „Sitzung beenden“ löscht die Texte für beide sofort. Neuladen verliert den lokalen Zugang.
 
-Temporäre, bidirektionale Textübertragung zwischen iPhone, Android, PC und Mac – direkt im Browser, ohne Benutzerkonto, ohne Installation und unabhängig vom gemeinsamen WLAN.
+**Der Server kann den Text lesen.** HTTPS schützt die Übertragung bis zum Betreiber. Keine Passwörter oder privaten Schlüssel eingeben. Wer den Code zuerst einlöst, erhält den zweiten Platz. In Zwischenablagen und Editoren können Kopien erhalten bleiben.
 
-## Projektstatus
+## Produktentscheidung
 
-Konzept / initialer Entwicklungsauftrag. Noch keine lauffähige Anwendung, kein produktiver Dienst und kein abgeschlossenes Sicherheitsaudit.
+Christian hat für diese erste Version ausdrücklich serverlesbare Kurzzeitsitzungen ohne Kamera, Fingerprintvergleich oder zusätzliche Freigabe gewählt. Die bisherigen E2EE-Protokolldokumente und PR #1 beschreiben ein anderes Sicherheitsprofil für spätere Prüfung. Dieser Zweig basiert auf main e713af8. Docker-Basis, Runtime-Pins und Teile der HTTP-/Redis-Zugriffskontrolle stammen aus PR #1.
 
-## Start für Codex
+## Lokaler Betrieb
 
-1. [AGENTS.md](AGENTS.md) lesen.
-2. [docs/CODEX_AUFTRAG_MVP.md](docs/CODEX_AUFTRAG_MVP.md) vollständig lesen.
-3. [docs/SECURITY_AND_PROTOCOL.md](docs/SECURITY_AND_PROTOCOL.md) als verbindliche Sicherheitsanforderungen lesen.
-4. [docs/ABNAHME_UND_DEPLOYMENT.md](docs/ABNAHME_UND_DEPLOYMENT.md) beachten.
-5. MVP implementieren, Tests ausführen, Ergebnisse und offene Punkte im Projektstatus dokumentieren.
+Docker und Compose ab 2.24.4 verwenden. Mit `docker compose up --build -d --wait` starten und auf demselben Gerät http://localhost:8080 öffnen. Diese lokale HTTP-Ausnahme bindet an Loopback. Abbau mit `docker compose down --volumes`.
 
-Der Auftrag ist die Spezifikation, nicht eine bereits vorhandene Implementierung. Sicherheitsanforderungen haben Vorrang gegenüber Komfort und Zeitersparnis.
+Beim später separat freizugebenden HTTPS-Betrieb setzt der Betreiber HTTPS_ORIGIN auf den exakten Ursprung und kombiniert compose.yaml mit compose.proxy.yaml. Ein eigener TLS-Proxy wird an das interne ingress-Netz angeschlossen und leitet den Original-Host weiter. App und Redis veröffentlichen dann keine Ports. Die CI-Probe bindet ausschließlich an Loopback und verwendet ein vergängliches Testzertifikat.
 
-## Geplanter MVP
+## Sicherheit und Grenzen
 
-- Neue Session erstellen oder per kurzem Code / QR-Link beitreten.
-- Zwei Geräte, in beiden Richtungen Text senden, empfangen und kopieren.
-- Absolute Sessionlaufzeit von zehn Minuten ab Erstellung, vorzeitiges Beenden möglich.
-- Browserseitige Verschlüsselung, authentifizierte Verbindung, kein Klartext auf dem Relay.
-- Responsive Oberfläche auf Deutsch und Englisch, installierbare PWA als Option.
-- Docker Compose: Web/API (PHP 8.4 oder eine begründet gewählte unterstützte PHP-Version) und privater Redis-Speicher ohne Persistenz.
-- Kein MySQL, keine Benutzerkonten, keine Tracker, keine Dateien im MVP.
-
-## Zielinstallation (nach Umsetzung)
-
-```bash
-git clone https://github.com/pkws100/CopyBridge.git
-cd CopyBridge
-cp .env.example .env
-docker compose up -d --build
-```
-
-Die Befehle sind Zielvorgaben für die Implementierung; sie sind erst nach Fertigstellung der Docker-Dateien ausführbar. Öffentlich nur mit HTTPS und nach bestandenen Freigabeprüfungen betreiben. Ein vorhandener Reverse Proxy (z. B. Nginx Proxy Manager) soll nutzbar sein.
-
-## Lizenz und Projektname
-
-CopyBridge ist der Arbeitsname. Keine Lizenzentscheidung, Markenprüfung oder Domainregistrierung erfolgt. Bis zur Entscheidung keine eigene Open-Source-Lizenz hinzufügen und keine Nutzungsrechte behaupten. Abhängigkeiten und deren Lizenzen dokumentieren.
+- Der Code hat 40 Zufallsbits. Redis verbraucht ihn atomar. Teilnehmer erhalten getrennte 256-Bit-Tokens, deren Hashes im Sitzungsschlüssel liegen. Tokens werden im Authorization-Header übertragen. Der Browser hält sie im Arbeitsspeicher. Antworten tragen no-store.
+- Die ursprüngliche Frist gilt durchgehend. Es gibt maximal 100 gleichzeitige Sitzungen, 8192 UTF-8-Byte je Text und 32 Texte pro Richtung. Erstellen und Raten sind pro TCP-Gegenstelle und global begrenzt. Hinter einem Proxy teilen sich Nutzer dessen Kontingent. Behauptete Weiterleitungsheader haben keine Wirkung.
+- Die Browseroberfläche zeigt empfangene Daten als Text. Kopieren erfolgt auf Klick. Bei gesperrtem Clipboard-Zugriff markiert sie den Text für das Gerätemenü. Der Stack deaktiviert Docker-Logging, Redis-Slowlog, RDB und AOF. Host-Swap, Core-Dumps, VM-Snapshots und Proxy-Logs gehören vor echtem Betrieb zur Betriebsprüfung.

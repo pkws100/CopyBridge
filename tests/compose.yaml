@@ -1,0 +1,14 @@
+services:
+  front:
+    image: haproxy:3.2-alpine@sha256:6e68cf7542cc9e23f052ce6bf95af9d3373685fe1f766caa58a6620188f34099
+    ports: ["127.0.0.1:18443:8443"]
+    volumes:
+      - ./tests/proxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      - ${TEST_TLS_PEM:?ephemeral CI certificate required}:/run/test.pem:ro
+    networks: [loopback, ingress]
+    depends_on:
+      app:
+        condition: service_healthy
+    logging: {driver: none}
+networks:
+  loopback: {}

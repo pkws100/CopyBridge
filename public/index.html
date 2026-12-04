@@ -1,0 +1,7 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CopyBridge</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head><body><main>
+<h1>CopyBridge</h1><p>Text für zehn Minuten zwischen zwei Geräten austauschen.</p>
+<p>HTTPS schützt den Transport. Der Server kann den Text lesen. Keine Passwörter oder privaten Schlüssel senden.</p>
+<section id="entry"><button id="create">Sitzung starten</button><form id="join"><label for="code">Einmalcode vom anderen Gerät</label><input id="code" required minlength="8" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Beitreten</button></form></section>
+<section id="room" hidden><output id="invite"></output><p id="deadline"></p><label for="draft">Dein Text</label><textarea id="draft" rows="5" autocomplete="off"></textarea><button id="send" disabled>Senden</button>
+<label for="received">Zuletzt empfangen</label><textarea id="received" rows="5" readonly></textarea><button id="copy" disabled>Kopieren</button><p><button id="end">Sitzung beenden</button></p></section>
+<p role="status" aria-live="polite" id="status"></p></main></body></html>

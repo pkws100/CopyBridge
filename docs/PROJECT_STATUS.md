@@ -1,31 +1,7 @@
-# CopyBridge — Projektstatus
+# Reviewstand · 4. Dezember 2026
 
-Stand: 2026-12-04
-Auftrag: CB-001
-Phase: Spezifikation / bereit zur Implementierung
+Der getrennte HTTPS-MVP unterstützt serverlesbaren Text und den einmaligen Beitritt per Tippcode. README dokumentiert Produktentscheidung, Start, Grenzen und Abbau. Die frühere E2EE-Arbeit bleibt in PR #1.
 
-## Erledigt
+Der Workflow HTTPS MVP acceptance startet Docker und prüft getrennte Chromium-Kontexte über Loopback-TLS, Kopieren und Einfügen in beide Richtungen, konkurrierenden Codeverbrauch, Zugriffstrennung, Mengenlimits, explizites Ende und die tatsächliche Frist von 600 Sekunden einschließlich später Aktivität. Maßgeblich ist der Lauf am jeweiligen PR-Kopf.
 
-- Projektziel, MVP-Grenzen, Docker-Architektur, API-Entwurf.
-- Sicherheitsanforderungen, Pairing- und Verschlüsselungsvorgaben.
-- Deployment- und Abnahmematrix.
-- Einstiegspunkt für Codex in AGENTS.md.
-
-## Offen
-
-- Implementierung sämtlicher Laufzeitkomponenten (Dockerfile, compose.yaml, PHP, Redis, Browser, PWA).
-- Detaillierte Wire-Spezifikation und Bedrohungsmodell mit Review.
-- Automatisierte Tests, CI, Container-Build und lokaler Pilot.
-- Reale iOS-/Android-Tests, HTTPS/Reverse-Proxy-Tests, Lasttest.
-- Unabhängige Sicherheitsprüfung, Datenschutz-/Betriebsprüfung vor öffentlicher Freigabe.
-- Lizenzentscheidung, Namens-/Markenprüfung und Domainwahl.
-
-## Abnahme
-
-Alle Prüfungen CB-A01 bis CB-A23: **NOT RUN** (noch keine Implementierung vorhanden).
-
-Codex aktualisiert diese Datei nach jedem Meilenstein mit Commit/Datum, Ergebnis pro Test-ID (PASS/FAIL/NOT RUN), Testumgebung/Befehl, konkretem Beleg und Rest-Risiken. Keine Produktionsreife behaupten. Keine echte vertrauliche Nutzlast bis zur überprüften Sicherheitsfreigabe.
-
-## Nächster Schritt
-
-docs/CODEX_AUFTRAG_MVP.md umsetzen. Zunächst Architektur/Threat Model und Docker-Grundgerüst, anschließend API/Redis und abgesicherter Pairing-Flow. Erst danach Texttransfer, UI, Tests und Deployment-Anleitung.
+Offen sind unabhängiges Review und reale Geräteabnahme auf Windows, iPhone/Safari und Samsung/Android einschließlich manueller Zwischenablage und App-Wechsel. VPS-Betrieb und öffentlich vertrauenswürdiges Serverzertifikat bedürfen einer separaten Entscheidung.
