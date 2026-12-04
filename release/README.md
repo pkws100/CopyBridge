@@ -4,9 +4,9 @@ Der Betreiber hat den laufenden NPM 2.17.1 und dessen Listener bestätigt. Das G
 
 ## Was der Review prüft
 
-Der CI-Nachbau betreibt das veröffentlichte NPM-Image 2.17.1 per Digest. Er erstellt über die NPM-API ein synthetisches Serverzertifikat und exakt einen Proxy Host. Dessen Advanced-Konfiguration prüft die Client-CA und beide vollständigen Blattzertifikate je Runde. Der private Socket ist die einzige Verbindung zur App. Die Runden verwenden unterschiedliche Socketpfade. Ein alter Nginx-Worker kann damit keine neue Runde erreichen. Logs und Request-/Response-Pufferung sind im App-Pfad abgeschaltet. Es gibt keine Basic-Auth-Access-List. Die API benötigt den ursprünglichen Authorization-Header. [Offizielles Host-Template](https://github.com/NginxProxyManager/nginx-proxy-manager/blob/v2.17.1/backend/templates/proxy_host.conf) · [NPM-FAQ](https://nginxproxymanager.com/faq/)
+Der CI-Nachbau betreibt das veröffentlichte NPM-Image 2.17.1 per Digest. Er fordert über die NPM-API ein Serverzertifikat bei der isolierten Pebble-Test-CA an, erneuert es über NPM und erstellt exakt einen Proxy Host. Der Test prüft die geänderte Zertifikatsseriennummer. Dessen Advanced-Konfiguration prüft die Client-CA und beide vollständigen Blattzertifikate je Runde. Der private Socket ist die einzige Verbindung zur App. Die Runden verwenden unterschiedliche Socketpfade. Ein alter Nginx-Worker kann damit keine neue Runde erreichen. Logs und Request-/Response-Pufferung sind im App-Pfad abgeschaltet. Es gibt keine Basic-Auth-Access-List. Die API benötigt den ursprünglichen Authorization-Header. [Offizielles Host-Template](https://github.com/NginxProxyManager/nginx-proxy-manager/blob/v2.17.1/backend/templates/proxy_host.conf) · [NPM-FAQ](https://nginxproxymanager.com/faq/)
 
-Der getrennte Standalone-Test nutzt ausschließlich Loopback sowie eine isolierte Pebble-CA. Diese ACME-Probe belegt den Certbot-Challengeablauf separat. Die reale NPM-Instanz, deren ACME-Erneuerung und die Geräte sind damit weiterhin offen.
+Der getrennte Standalone-Test nutzt ausschließlich Loopback sowie eine isolierte Pebble-CA. Diese ACME-Probe belegt den Certbot-Challengeablauf separat. Die Zertifikatskette und Erneuerung der tatsächlichen öffentlichen Instanz sowie die Geräteabnahme bleiben offen.
 
 ## Vorbereitung durch den Betreiber nach unabhängiger Freigabe
 

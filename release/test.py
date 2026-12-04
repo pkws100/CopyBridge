@@ -25,6 +25,12 @@ def request(identity, method, path, body=None, token=None, host="cc.pow24.org"):
         conn.close()
 
 phone=os.environ["PHONE"]
+if os.getenv("CB_NPM_TEST"):
+    public=http.client.HTTPConnection("127.0.0.1",80,timeout=3)
+    public.request("GET","/",headers={"Host":"cc.pow24.org","X-Forwarded-Proto":"https"})
+    denied=public.getresponse()
+    assert denied.status in (301,302,307,308,403) and b"CopyBridge" not in denied.read()
+    public.close()
 for _ in range(45):
     try:
         if request(phone,"GET","/health/ready")[0]==200: break

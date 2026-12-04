@@ -63,6 +63,7 @@ if [ "${CB_TEST_OPS:-}" = 1 ]; then
   done
   sudo nsenter -t "$npm_pid" -n curl -fsS --noproxy '*' --connect-to cc.pow24.org:443:127.0.0.1:443 --cacert pebble-root.pem --cert laptop.pem --key laptop.key https://cc.pow24.org/health/ready >/dev/null
   operation status
+  test "$(systemctl show copybridge-round.service -p RuntimeMaxUSec --value)" != infinity
   operation stop
   if operation status; then exit 1; fi
   echo 1 | sudo tee /etc/copybridge-round/expires >/dev/null

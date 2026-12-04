@@ -1,9 +1,9 @@
 """Disposable loopback NPM API only. No operator credentials or public ACME."""
 import json, os, pathlib, secrets, subprocess, sys, time
 import requests
-root="http://127.0.0.1:81/api"
+admin_url="http://127.0.0.1:81/api"
 def api(method,path,**args):
-    r=requests.request(method,root+path,timeout=90,headers=headers,**args)
+    r=requests.request(method,admin_url+path,timeout=90,headers=headers,**args)
     if not r.ok: raise RuntimeError(f"NPM API {method} {path}: {r.status_code}")
     return r.json()
 
@@ -24,10 +24,10 @@ host=None
 for phone in ("iphone","samsung"):
     round_id=secrets.token_hex(16)
     socket_dir="/etc/copybridge-round/npm/round-"+round_id+"/socket"
-    def root(*args): subprocess.run(["sudo",*args],check=True)
-    root("install","-d","-m","711","-o","1000","-g","1000",socket_dir)
-    root("ln","-sfn",socket_dir,"/etc/copybridge-round/socket")
-    subprocess.run(["sudo","tee","/etc/copybridge-round/round-id"],input=round_id+"\n",stdout=subprocess.DEVNULL,text=True,check=True)
+    def prepare(*args): subprocess.run(args,check=True)
+    prepare("install","-d","-m","711","-o","1000","-g","1000",socket_dir)
+    prepare("ln","-sfn",socket_dir,"/etc/copybridge-round/socket")
+    subprocess.run(["tee","/etc/copybridge-round/round-id"],input=round_id+"\n",stdout=subprocess.DEVNULL,text=True,check=True)
     compose=["docker","compose","-f",sys.argv[1]+"/npm-compose.yaml"]
     subprocess.run(compose+["up","-d"],check=True)
     cfg=subprocess.check_output([sys.executable,sys.argv[1]+"/npm-host.py","laptop.pem",phone+".pem",round_id],text=True)
