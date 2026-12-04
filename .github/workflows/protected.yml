@@ -4,7 +4,7 @@ permissions: {contents: read}
 jobs:
   integrated:
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,7 +18,7 @@ jobs:
           docker build -f release/Dockerfile --tag "$tag" .
           echo "CB_IMAGE=$tag" >> "$GITHUB_ENV"
           mkdir bundle
-          cp release/{compose.yaml,operate,down,enroll,dispatch} bundle/
+          cp release/{compose.yaml,operate,down,enroll,dispatch,round.sh} bundle/
           cp release/{npm-compose.yaml,npm-host.py} bundle/
           chmod 755 bundle/{operate,down,enroll,dispatch}
           echo "$tag" > bundle/image.tag

@@ -51,7 +51,71 @@ if [ "${CB_TEST_OPS:-}" = 1 ]; then
   echo 127.0.0.1 | sudo tee /etc/copybridge-round/bind-ip >/dev/null
   ssh-keygen -q -t ed25519 -N '' -f ops-fixture
   sudo cp ops-fixture.pub /etc/copybridge-round/operations.pub
-  sudo env SSL_CERT_FILE="$tmp/ca.pem" /opt/copybridge-release/enroll
+  project=copybridge-round-$(sudo cat /etc/copybridge-round/round-id)
+  unit=$project.service
+  enroll(){ sudo env SSL_CERT_FILE="$tmp/ca.pem" /opt/copybridge-release/enroll; }
+  veto(){
+    if enroll; then echo "unexpected enrollment" >&2; exit 1; fi
+    if getent passwd cb-round || getent group cb-round; then exit 1; fi
+    test ! -e /var/lib/cb-round && test ! -e /etc/sudoers.d/copybridge-round
+  }
+  label=com.docker.compose.project=$project
+  docker network create --label "$label" cb-veto-net >/dev/null
+  veto
+  docker network rm cb-veto-net
+  docker volume create --label "$label" cb-veto-vol >/dev/null
+  veto
+  docker volume rm cb-veto-vol
+  docker create --label "$label" --name cb-veto-stopped "$CB_IMAGE" true >/dev/null
+  veto
+  docker rm cb-veto-stopped
+  docker build -q --label "$label" -t cb-veto-image - <<EOF >/dev/null
+FROM $CB_IMAGE
+EOF
+  veto
+  docker image rm cb-veto-image
+  sudo systemd-run --unit=copybridge-round --collect /usr/bin/sleep 120
+  veto
+  sudo systemctl stop copybridge-round.service
+  printf '[Service]\nExecStart=/usr/bin/true\n' | sudo tee "/run/systemd/system/$unit" >/dev/null
+  sudo systemctl daemon-reload
+  veto
+  sudo rm "/run/systemd/system/$unit"
+  sudo systemctl daemon-reload
+  enroll
+  cat > control.yaml <<'EOF'
+services:
+  keeper:
+    image: ${CB_IMAGE:?}
+    command: ["node","-e","setInterval(()=>{},60000)"]
+    volumes: [control:/control]
+volumes: {control: {}}
+EOF
+  control(){ docker compose -p copybridge-ci-control -f "$tmp/control.yaml" "$@"; }
+  control up -d
+  keeper=$(control ps -q keeper)
+  net=$(docker network inspect -f '{{.Id}}' copybridge-ci-control_default)
+  control exec -T -u 0 keeper sh -c 'echo synthetic > /control/proof'
+  preserved(){
+    test "$(control ps -q keeper)" = "$keeper"
+    test "$(docker network inspect -f '{{.Id}}' copybridge-ci-control_default)" = "$net"
+    test "$(control exec -T keeper cat /control/proof)" = synthetic
+  }
+  cleared(){
+    for resource in container network volume; do
+      case "$resource" in container) set -- --all ;; *) set -- ;; esac
+      ids=$(docker "$resource" ls "$@" --quiet --filter "$label")
+      test -z "$ids" || return 1
+    done
+  }
+  await_cleanup(){
+    for _ in $(seq 1 75); do
+      if sudo journalctl --no-pager -u "$unit" -o cat | grep -Fx "CopyBridge cleanup completed: $1" >/dev/null && cleared; then preserved; return; fi
+      sleep 1
+    done
+    echo "Missing cleanup result $1" >&2
+    exit 1
+  }
   ssh-keygen -q -t ed25519 -N '' -f sshd-fixture
   cat > sshd_config <<EOF
 Port 19922
@@ -73,6 +137,10 @@ EOF
   if operation 'start extra'; then exit 1; fi
   if sudo -u cb-round sudo -n /usr/bin/docker ps; then exit 1; fi
   operation install
+  docker volume create --label "$label" cb-veto-late >/dev/null
+  if operation start; then exit 1; fi
+  docker volume inspect cb-veto-late >/dev/null
+  docker volume rm cb-veto-late
   operation start
   for i in $(seq 1 30); do
     if sudo nsenter -t "$npm_pid" -n curl -fsS --max-time 2 --noproxy '*' --connect-to cc.pow24.org:443:127.0.0.1:443 --cacert pebble-root.pem --cert laptop.pem --key laptop.key https://cc.pow24.org/health/ready >/dev/null; then break; fi
@@ -80,9 +148,22 @@ EOF
   done
   sudo nsenter -t "$npm_pid" -n curl -fsS --noproxy '*' --connect-to cc.pow24.org:443:127.0.0.1:443 --cacert pebble-root.pem --cert laptop.pem --key laptop.key https://cc.pow24.org/health/ready >/dev/null
   operation status
-  test "$(systemctl show copybridge-round.service -p RuntimeMaxUSec --value)" != infinity
+  test "$(systemctl show "$unit" -p RuntimeMaxUSec --value)" != infinity
   operation stop
   if operation status; then exit 1; fi
+  await_cleanup success
+  # Redis and its network can start; app then fails to bind its own socket.
+  sudo chmod 0555 /etc/copybridge-round/socket
+  operation start
+  await_cleanup exit-code
+  sudo chmod 0711 /etc/copybridge-round/socket
+  until ! systemctl is-active --quiet "$unit"; do sleep 1; done
+  echo "$(($(date +%s)+18))" | sudo tee /etc/copybridge-round/expires >/dev/null
+  operation start
+  operation status
+  await_cleanup timeout
+  control down --volumes
+  echo 'PASS collision veto and sentinel survival after stop, partial start failure and automatic RuntimeMaxSec expiry'
   echo 1 | sudo tee /etc/copybridge-round/expires >/dev/null
   if operation start; then exit 1; fi
   test -z "$(dc ps -aq)"

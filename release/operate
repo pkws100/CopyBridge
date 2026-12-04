@@ -4,9 +4,10 @@ PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 cd /opt/copybridge-release
 test "$#" -eq 1
+. /opt/copybridge-release/round.sh
 case "$1" in
- stop) systemctl stop copybridge-round.service; exit ;;
- status) exec systemctl is-active copybridge-round.service ;;
+ stop) test "$(systemctl show "$unit" -p Description --value)" = "CopyBridge enrolled round $round"; exec systemctl stop "$unit" ;;
+ status) exec systemctl is-active "$unit" ;;
  install|start) ;;
  *) exit 64 ;;
 esac
@@ -14,7 +15,7 @@ end=$(cat /etc/copybridge-round/expires)
 left=$((end - $(date +%s)))
 test "$left" -gt 5 && test "$left" -le 1200
 export CB_IMAGE=$(cat image.tag)
-dc(){ docker compose -p copybridge-protected -f /opt/copybridge-release/npm-compose.yaml "$@"; }
+dc(){ docker compose -p "$project" -f /opt/copybridge-release/npm-compose.yaml "$@"; }
 if [ "$1" = install ]; then
   sha256sum -c payload.sha256 >/dev/null
   docker load --input app.tar >/dev/null
@@ -23,7 +24,7 @@ if [ "$1" = install ]; then
   exit
 fi
 test "$(docker image inspect -f '{{.Id}}' "$CB_IMAGE")" = "$(cat image.id)"
-test -z "$(dc ps -aq)"
+vacant || { echo "Round namespace occupied or inventory unavailable" >&2; exit 1; }
 # A killed Node process may leave its filesystem socket behind. No active project may own it.
 python3 - <<'PY'
 import errno, os, socket, stat
@@ -34,4 +35,4 @@ if os.path.lexists(p):
         if s.connect_ex(p) != errno.ECONNREFUSED: raise SystemExit("socket in use")
     os.unlink(p)
 PY
-systemd-run --quiet --collect --unit=copybridge-round --property="RuntimeMaxSec=${left}s" --property=TimeoutStopSec=30s --property="ExecStopPost=/opt/copybridge-release/down" --setenv="CB_IMAGE=$CB_IMAGE" /usr/bin/docker compose -p copybridge-protected -f /opt/copybridge-release/npm-compose.yaml up --pull never --abort-on-container-exit
+systemd-run --quiet --collect --unit="$unit" --description="CopyBridge enrolled round $round" --setenv="CB_PROJECT=$project" --property="RuntimeMaxSec=${left}s" --property=TimeoutStopSec=30s --property="ExecStopPost=/opt/copybridge-release/down" --setenv="CB_IMAGE=$CB_IMAGE" /usr/bin/docker compose -p "$project" -f /opt/copybridge-release/npm-compose.yaml up --pull never --exit-code-from app

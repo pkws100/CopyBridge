@@ -13,8 +13,7 @@ sha256sum -c payload.sha256 >/dev/null
 pins=/etc/copybridge-round/identity
 instance=nginx-proxy-manager-app-1
 test "$(docker inspect -f '{{.State.Running}}' "$instance")" = true
-round=$(cat /etc/copybridge-round/round-id)
-printf "%s\\n" "$round" | grep -Eq "^[0-9a-f]{32}$"
+. /opt/copybridge-release/round.sh
 # Refuse a host-visible round directory that other local users can traverse.
 parent_mode=$(docker exec "$instance" stat -Lc %a "/data/copybridge/round-$round")
 parent_owner=$(docker exec "$instance" stat -Lc %u "/data/copybridge/round-$round")
@@ -30,6 +29,7 @@ test "$a" != "$b"
 pub=$(awk 'NF>=2 && $1=="ssh-ed25519" && $2 ~ /^[A-Za-z0-9+\/=]+$/ {print $1 " " $2}' /etc/copybridge-round/operations.pub)
 test "$(printf '%s\n' "$pub" | wc -l)" = 1
 printf '%s\n' "$pub" | ssh-keygen -lf - >/dev/null
+vacant || { echo "Round namespace occupied or inventory unavailable" >&2; exit 1; }
 # Install privileges only after all immutable files and inputs have been checked.
 install -d -m 755 /var/lib/cb-round
 useradd -M -U -d /var/lib/cb-round -s /bin/sh cb-round
