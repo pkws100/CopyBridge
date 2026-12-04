@@ -27,19 +27,22 @@ dc exec -T edge haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg
 request(){
     # CI authenticates the existing loopback test certificate. No external DNS or TLS connection.
     curl --noproxy '*' --cacert "$identity/clients-ca.pem" --silent --show-error \
-      --connect-timeout 2 --max-time 5 -H 'Host: cc.pow24.org' "$@"
+      --connect-timeout 2 --max-time 5 "$@"
 }
+site(){ request -H 'Host: cc.pow24.org' "$@"; }
 url=https://127.0.0.1:19443/peer.html
 for peer in laptop phone; do
-    request --retry 10 --retry-all-errors --retry-delay 1 --cert "$peer.pem" --key "$peer.key" -f "$url" | grep -q 'DEV Relay-Profil'
+    site --retry 10 --retry-all-errors --retry-delay 1 --cert "$peer.pem" --key "$peer.key" -f "$url" | grep -q 'DEV Relay-Profil'
 done
-if request "$url" >/dev/null 2>&1; then exit 1; fi
-status=$(request --cert stranger.pem --key stranger.key -H 'X-Forwarded-Client-Cert: trusted' -o /dev/null -w '%{http_code}' "$url")
-[ "$status" = 403 ]
+echo "PASS both enrolled identities"
+if site "$url" >/dev/null 2>&1; then exit 1; fi
+echo 'PASS anonymous handshake denied'
+status=$(site --cert stranger.pem --key stranger.key -H 'X-Forwarded-Client-Cert: trusted' -o /dev/null -w '%{http_code}' "$url")
+[ "$status" = 403 ] || { echo "Expected denial, received HTTP $status" >&2; exit 1; }
 status=$(request --cert phone.pem --key phone.key -H 'Host: wrong.invalid' -o /dev/null -w '%{http_code}' "$url")
-[ "$status" = 403 ]
-status=$(request --cert phone.pem --key phone.key -X POST -H 'Origin: https://wrong.invalid' -o /dev/null -w '%{http_code}' https://127.0.0.1:19443/create)
-[ "$status" = 403 ]
+[ "$status" = 403 ] || { echo "Expected denial, received HTTP $status" >&2; exit 1; }
+status=$(site --cert phone.pem --key phone.key -X POST -H 'Origin: https://wrong.invalid' -o /dev/null -w '%{http_code}' https://127.0.0.1:19443/create)
+[ "$status" = 403 ] || { echo "Expected denial, received HTTP $status" >&2; exit 1; }
 dc down --volumes
 trap - EXIT
 [ -z "$(dc ps -aq)" ]
