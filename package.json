@@ -1,1 +1,12 @@
-{"name":"copybridge","version":"0.1.0","private":true,"type":"module","scripts":{"start":"node src/server.js"},"dependencies":{"@redis/client":"5.12.5"}}
+{
+  "name": "copybridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "@redis/client": "5.12.5"
+  }
+}

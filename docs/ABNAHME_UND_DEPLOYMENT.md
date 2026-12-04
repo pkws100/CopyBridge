@@ -24,10 +24,11 @@ python -m venv .venv
 .venv/bin/pip install playwright==1.56.0
 .venv/bin/playwright install chromium
 .venv/bin/python tests/reservation.py
+.venv/bin/python tests/access.py
 .venv/bin/python tests/expiry.py
 ```
 
-Der erste Test prüft zwei getrennte Chromium-Kontexte, den freien Gastplatz, Ablehnung eines weiteren Gasts, ungültiges Token, gesperrte Nachrichten beider Teilnehmer sowie Beenden am Gast und Widerruf. Der zweite Test wartet bei laufendem Polling die echte Frist ab. CHROMIUM kann auf eine vorhandene ausführbare Chromium-Datei zeigen.
+Der erste Test prüft zwei getrennte Chromium-Kontexte, den freien Gastplatz, Ablehnung eines weiteren Gasts, ungültiges Token, gesperrte Nachrichten beider Teilnehmer sowie Beenden am Gast und Widerruf. Der Zugriffstest prüft zwei zeitgleiche Beitritte, Tokens einer anderen gültigen Sitzung, Widerruf durch den Ersteller und den Code nach Widerruf. Der Ablauftest wartet bei laufendem Polling die echte Frist ab. CHROMIUM kann auf eine vorhandene ausführbare Chromium-Datei zeigen.
 
 Für die funktionale MVP-Abnahme müssen beide Geräte nach authentifiziertem Pairing synthetische Unicode-Texte einschließlich Zeilenumbrüchen und Code unverändert in beide Richtungen empfangen. Hinzu kommen Tests für Manipulation, Replay, Rollenbindung, gleichzeitige Beitritte, Größen- und Kapazitätsgrenzen, Safari/iOS, Android, Desktop, getrennte Netze sowie Clipboard-Verweigerung. Eine unabhängige Sicherheitsprüfung ist Voraussetzung für öffentlichen Betrieb.
 

@@ -14,6 +14,7 @@ jobs:
           /tmp/cb-test/bin/pip install playwright==1.56.0
           /tmp/cb-test/bin/playwright install --with-deps chromium
           /tmp/cb-test/bin/python tests/reservation.py
+          /tmp/cb-test/bin/python tests/access.py
           /tmp/cb-test/bin/python tests/expiry.py
       - if: always()
         run: docker compose down --volumes
