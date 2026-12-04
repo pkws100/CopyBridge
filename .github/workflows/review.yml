@@ -1,0 +1,19 @@
+name: Relay review
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  reservation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet && docker compose up -d --build --wait
+      - run: |
+          python -m venv /tmp/cb-test
+          /tmp/cb-test/bin/pip install playwright==1.56.0
+          /tmp/cb-test/bin/playwright install --with-deps chromium
+          /tmp/cb-test/bin/python tests/reservation.py
+          /tmp/cb-test/bin/python tests/expiry.py
+      - if: always()
+        run: docker compose down --volumes
