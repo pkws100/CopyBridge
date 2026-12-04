@@ -28,9 +28,10 @@ ${project}_storage
 }
 
 unused_unit(){
-  loaded=$(systemctl list-units --all --no-legend --plain "$1") || return 1
-  files=$(systemctl list-unit-files --no-legend "$1") || return 1
-  test -z "$loaded" && test -z "$files"
+  # Filtering an empty unit-file list by name can itself exit nonzero.
+  loaded=$(systemctl list-units --all --no-legend --plain --full) || return 1
+  files=$(systemctl list-unit-files --no-legend --full) || return 1
+  printf '%s\n%s\n' "$loaded" "$files" | awk -v unit="$1" '$1 == unit { found=1 } END { exit found ? 1 : 0 }'
 }
 
 vacant(){
