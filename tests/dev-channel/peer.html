@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>DEV · manueller Kanalvergleich</title>
+<h1>Manueller Kanalvergleich (DEV)</h1>
+<p>Nur synthetische Testtexte. Alle Fingerprint-Gruppen auf dem anderen Gerät unabhängig vergleichen.</p>
+<p>Rendezvous-Code: <output id="code"></output></p>
+<label>Beitrittscode <input id="joinCode" autocomplete="off"></label>
+<button id="join">Beitreten</button>
+<p>Eigener Vergleichswert: <output id="fingerprint"></output></p>
+<label>Gesamter Vergleichswert vom anderen Gerät <input id="comparison" autocomplete="off"></label>
+<button id="approve" disabled>Verglichen und freigeben</button>
+<button id="deny">Ablehnen</button>
+<button id="send" disabled>Testtext senden</button>
+<p role="status" id="status">Wartet</p>
+<pre id="received"></pre>
+<script src="peer.js"></script>
+</html>

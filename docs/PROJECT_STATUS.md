@@ -39,3 +39,5 @@ PASS bezeichnet hier nur vollständig belegte Zeilen. Bei NOT RUN sind bislang g
 | A23 | NOT RUN | Reale Endgeräte und unterschiedliche Netze offen. |
 
 Unabhängige Sicherheitsprüfung, Datenschutz-/Betriebsprüfung, Lizenzentscheidung und Markenprüfung sind offen. Der Entwurfs-PR dient ausschließlich dem Review.
+
+Der [Entscheidungsentwurf zum manuellen Pilot](MANUELLER_PILOT_ENTSCHEID.md) und die isolierte Browser-Fixture unter tests/dev-channel prüfen den vollständigen unabhängigen Vergleich und die anschließenden Freigaben auf einem nativen DTLS-Kanal. Der Produktstatus der Abnahmematrix bleibt offen.
