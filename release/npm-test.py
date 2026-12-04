@@ -32,7 +32,7 @@ for phone in ("iphone","samsung"):
     subprocess.run(compose+["up","-d"],check=True)
     cfg=subprocess.check_output([sys.executable,sys.argv[1]+"/npm-host.py","laptop.pem",phone+".pem",round_id],text=True)
     obj={"domain_names":["cc.pow24.org"],"forward_scheme":"http","forward_host":"127.0.0.1","forward_port":1,
-         "certificate_id":c["id"],"ssl_forced":True,"advanced_config":cfg,"locations":[]}
+         "certificate_id":c["id"],"ssl_forced":False,"advanced_config":cfg,"locations":[]}
     host=api("PUT" if host else "POST","/nginx/proxy-hosts"+("/"+str(host["id"]) if host else ""),json=obj)
     assert host.get("meta",{}).get("nginx_online") is not False
     if phone=="samsung":

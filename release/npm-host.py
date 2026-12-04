@@ -18,7 +18,7 @@ ssl_verify_client on;
 location / {
     access_log off;
     error_log /dev/null emerg;
-    if ($scheme != https) { return 403; }
+    if ($scheme != https) { return 308 https://cc.pow24.org$request_uri; }
     if ($ssl_server_name != cc.pow24.org) { return 403; }
     if ($http_host != cc.pow24.org) { return 403; }
     if ($ssl_client_verify != SUCCESS) { return 403; }
