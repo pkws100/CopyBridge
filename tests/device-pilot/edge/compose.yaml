@@ -1,0 +1,33 @@
+# Overlay only; paths resolve relative to the existing device-pilot compose.yaml.
+name: copybridge-edge-acceptance
+services:
+  pilot:
+    ports: !reset []
+    networks: !override [edge_link, vault]
+    environment:
+      CB_DEVICE_ORIGIN: https://cc.pow24.org
+  redis:
+    networks: !override [vault]
+  edge:
+    image: haproxy:3.2-alpine@sha256:6e68cf7542cc9e23f052ce6bf95af9d3373685fe1f766caa58a6620188f34099
+    entrypoint: ["/bin/busybox","timeout","-s","TERM","1200"]
+    command: ["haproxy","-W","-db","-f","/usr/local/etc/haproxy/haproxy.cfg"]
+    user: haproxy
+    ports:
+      - target: 8443
+        published: "${CB_EDGE_PORT:-19443}"
+        host_ip: "${CB_EDGE_IP:-127.0.0.1}"
+        protocol: tcp
+    volumes: ["./edge/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    networks: [entry, edge_link]
+    depends_on: [pilot]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    mem_limit: 96m
+    cpus: 0.5
+    restart: "no"
+    logging: {driver: none}
+networks:
+  edge_link: {internal: true}

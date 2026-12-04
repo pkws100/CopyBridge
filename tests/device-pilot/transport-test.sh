@@ -29,3 +29,5 @@ done
 if curl -sf --cacert clients-ca.pem https://127.0.0.1:18443/ >/dev/null; then exit 1; fi
 [ "$(curl -s --cacert clients-ca.pem --cert stranger.pem --key stranger.key -o /dev/null -w '%{http_code}' https://127.0.0.1:18443/)" = 403 ]
 echo 'PASS private HTTPS: both pinned clients accepted, anonymous and third CA-signed client rejected'
+
+if [ "${CB_CHECK_EDGE:-0}" = 1 ]; then sh "$base/edge/check.sh"; fi

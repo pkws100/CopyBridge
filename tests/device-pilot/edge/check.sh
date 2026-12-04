@@ -1,0 +1,47 @@
+#!/bin/sh
+# Called inside the existing CI transport test, reusing its disposable PKI.
+set -eu
+identity=$PWD
+base=$(cd "$(dirname "$0")/.." && pwd)
+export PILOT_BIND_IP=127.0.0.1 CB_EDGE_IP=127.0.0.1 CB_EDGE_PORT=19443
+export PILOT_IDENTITY_DIR="$identity/edge-server"
+mkdir -m 711 "$PILOT_IDENTITY_DIR"
+for leaf in server.pem clients-ca.pem phone.pem laptop.pem; do
+    install -m 444 "$identity/$leaf" "$PILOT_IDENTITY_DIR/$leaf"
+done
+sudo install -o 1000 -m 400 server.key "$PILOT_IDENTITY_DIR/server.key"
+dc(){ docker compose -p copybridge-ci-edge -f "$base/compose.yaml" -f "$base/edge/compose.yaml" "$@"; }
+dc config --format json | python3 -c '
+import json,sys
+c=json.load(sys.stdin); s=c["services"]
+assert not s["pilot"].get("ports") and not s["redis"].get("ports")
+p=s["edge"]["ports"]; assert len(p)==1 and p[0]["host_ip"]=="127.0.0.1"
+for name,nets in [("pilot",{"edge_link","vault"}),("redis",{"vault"})]:
+    assert set(s[name]["networks"])==nets
+    assert all(c["networks"][n]["internal"] for n in nets)
+assert "vault" not in s["edge"]["networks"]
+'
+trap 'dc down --volumes' EXIT
+dc up -d --build
+dc exec -T edge haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg
+request(){
+    # CI authenticates the existing loopback test certificate. No external DNS or TLS connection.
+    curl --noproxy '*' --cacert "$identity/clients-ca.pem" --silent --show-error \
+      --connect-timeout 2 --max-time 5 -H 'Host: cc.pow24.org' "$@"
+}
+url=https://127.0.0.1:19443/peer.html
+for peer in laptop phone; do
+    request --retry 10 --retry-all-errors --retry-delay 1 --cert "$peer.pem" --key "$peer.key" -f "$url" | grep -q 'DEV Relay-Profil'
+done
+if request "$url" >/dev/null 2>&1; then exit 1; fi
+status=$(request --cert stranger.pem --key stranger.key -H 'X-Forwarded-Client-Cert: trusted' -o /dev/null -w '%{http_code}' "$url")
+[ "$status" = 403 ]
+status=$(request --cert phone.pem --key phone.key -H 'Host: wrong.invalid' -o /dev/null -w '%{http_code}' "$url")
+[ "$status" = 403 ]
+status=$(request --cert phone.pem --key phone.key -X POST -H 'Origin: https://wrong.invalid' -o /dev/null -w '%{http_code}' https://127.0.0.1:19443/create)
+[ "$status" = 403 ]
+dc down --volumes
+trap - EXIT
+[ -z "$(dc ps -aq)" ]
+[ -z "$(docker network ls -q --filter label=com.docker.compose.project=copybridge-ci-edge)" ]
+echo 'PASS TCP proxy: isolated backends, pair admitted, anonymous/third identity/wrong host/wrong origin rejected, project removed'

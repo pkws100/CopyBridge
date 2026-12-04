@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - run: sh tests/device-pilot/transport-test.sh
+      - run: CB_CHECK_EDGE=1 sh tests/device-pilot/transport-test.sh
       - run: PILOT_BIND_IP=127.0.0.1 PILOT_IDENTITY_DIR=/tmp/unused-ci docker compose -f tests/device-pilot/compose.yaml config --quiet
       - run: docker compose config --quiet && docker compose up -d --build --wait
       - run: |

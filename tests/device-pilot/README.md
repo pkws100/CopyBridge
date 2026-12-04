@@ -27,3 +27,5 @@ Das außerhalb des Repositorys liegende Serververzeichnis enthält genau server.
 Protokollieren: getesteter Commit, Geräte/OS/Browser, erfolgreiche Zertifikatsauswahl, Vollvergleich, beide Textrichtungen, Editor/Notizen, Clipboard oder Fallback, notierte Frist vor/nach App-Wechsel, Ablauf und Abbau. Keine Codes, Tokens, Schlüssel, Clipboard-Inhalte oder privaten IP-Adressen ins Repository schreiben. Die Geräteabnahme und ein etwaiger VPS-Pilot sind separate Entscheidungen.
 
 Für die zwei kontrollierten Runden mit Windows als Docker-Host gilt die [Windows-Anleitung](WINDOWS.md).
+
+Die separate, reviewpflichtige Option mit TCP-Reverse-Proxy ist im [Debian-Handoff](edge/README.md) beschrieben.
