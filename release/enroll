@@ -15,6 +15,12 @@ instance=nginx-proxy-manager-app-1
 test "$(docker inspect -f '{{.State.Running}}' "$instance")" = true
 round=$(cat /etc/copybridge-round/round-id)
 printf "%s\\n" "$round" | grep -Eq "^[0-9a-f]{32}$"
+# Refuse a host-visible round directory that other local users can traverse.
+parent_mode=$(docker exec "$instance" stat -Lc %a "/data/copybridge/round-$round")
+parent_owner=$(docker exec "$instance" stat -Lc %u "/data/copybridge/round-$round")
+npm_uid=$(docker exec "$instance" id -u npm)
+test "$parent_mode" = 700
+test "$parent_owner" = 0 || test "$parent_owner" = "$npm_uid"
 test "$(stat -Lc %d:%i /etc/copybridge-round/socket)" = "$(docker exec "$instance" stat -Lc %d:%i "/data/copybridge/round-$round/socket")"
 test "$(sha256sum "$pins/clients-ca.pem" | cut -d' ' -f1)" = "$(docker exec "$instance" sha256sum /data/copybridge/clients-ca.pem | cut -d' ' -f1)"
 openssl verify -purpose sslclient -CAfile "$pins/clients-ca.pem" "$pins/laptop.pem" "$pins/phone.pem"

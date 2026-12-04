@@ -25,6 +25,7 @@ for phone in ("iphone","samsung"):
     round_id=secrets.token_hex(16)
     socket_dir="/etc/copybridge-round/npm/round-"+round_id+"/socket"
     def prepare(*args): subprocess.run(args,check=True)
+    prepare("install","-d","-m","700",os.path.dirname(socket_dir))
     prepare("install","-d","-m","711","-o","1000","-g","1000",socket_dir)
     prepare("ln","-sfn",socket_dir,"/etc/copybridge-round/socket")
     subprocess.run(["tee","/etc/copybridge-round/round-id"],input=round_id+"\n",stdout=subprocess.DEVNULL,text=True,check=True)
