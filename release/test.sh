@@ -52,7 +52,24 @@ if [ "${CB_TEST_OPS:-}" = 1 ]; then
   ssh-keygen -q -t ed25519 -N '' -f ops-fixture
   sudo cp ops-fixture.pub /etc/copybridge-round/operations.pub
   sudo env SSL_CERT_FILE="$tmp/ca.pem" /opt/copybridge-release/enroll
-  operation(){ sudo -u cb-round env SSH_ORIGINAL_COMMAND="$1" /opt/copybridge-release/dispatch; }
+  ssh-keygen -q -t ed25519 -N '' -f sshd-fixture
+  cat > sshd_config <<EOF
+Port 19922
+ListenAddress 127.0.0.1
+HostKey $tmp/sshd-fixture
+PidFile $tmp/sshd.pid
+AllowUsers cb-round
+UsePAM yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+PermitUserEnvironment no
+EOF
+  sudo install -d -m 755 /run/sshd
+  sudo /usr/sbin/sshd -t -f "$tmp/sshd_config"
+  sudo /usr/sbin/sshd -f "$tmp/sshd_config"
+  printf '[127.0.0.1]:19922 %s\n' "$(cut -d' ' -f1-2 sshd-fixture.pub)" > known_hosts
+  operation(){ ssh -F /dev/null -p 19922 -o BatchMode=yes -o IdentitiesOnly=yes -o UserKnownHostsFile="$tmp/known_hosts" -i ops-fixture cb-round@127.0.0.1 "$1"; }
   if operation 'start extra'; then exit 1; fi
   if sudo -u cb-round sudo -n /usr/bin/docker ps; then exit 1; fi
   operation install
@@ -69,5 +86,6 @@ if [ "${CB_TEST_OPS:-}" = 1 ]; then
   echo 1 | sudo tee /etc/copybridge-round/expires >/dev/null
   if operation start; then exit 1; fi
   test -z "$(dc ps -aq)"
-  echo 'PASS fixed operator verbs, scoped sudo, stop cleanup and expiry'
+  sudo kill "$(sudo cat "$tmp/sshd.pid")"
+  echo 'PASS SSH forced command, fixed operator verbs, scoped sudo, stop cleanup and expiry'
 fi
