@@ -14,14 +14,16 @@ const script="local function base()\n"+await read("../../src/session.lua")+"\nen
 const staticFiles = new Map(await Promise.all(["peer.html","peer.js","profile.js","vector.json"].map(async f=>["/"+f,await read(f)])));
 const hash = token => createHash("sha256").update(token).digest("hex");
 const port=8081;
-http.createServer(async(req,res)=>{
+const pilot=process.env.CB_DEVICE_PILOT==="1";
+const origin=pilot?process.env.CB_DEVICE_ORIGIN:"http://127.0.0.1:8081";
+const handler=async(req,res)=>{
   const reply=(status,data={})=>{res.writeHead(status,{"Content-Type":"application/json","Cache-Control":"no-store"});res.end(JSON.stringify(data));};
   try {
     if(req.method==="GET" && staticFiles.has(req.url)) {
       res.writeHead(200,{"Content-Type":req.url.endsWith(".js")?"text/javascript":req.url.endsWith(".json")?"application/json":"text/html","Cache-Control":"no-store"});
       return res.end(staticFiles.get(req.url));
     }
-    if(req.method!=="POST" || req.headers.origin!=="http://127.0.0.1:8081") return reply(403);
+    if(req.method!=="POST" || req.headers.origin!==origin) return reply(403);
     const op=req.url.slice(1);
     if(!["create","join","keys","approve","peerProof","send","read","end"].includes(op)) return reply(404);
     const chunks=[]; let n=0;
@@ -44,4 +46,11 @@ http.createServer(async(req,res)=>{
     if(op==="keys")return reply(status,{host:first,guest:second});
     reply(status,{value:first||""});
   } catch {reply(400);}
-}).listen(port,process.env.CB_TEST_CONTAINER==="1"?"0.0.0.0":"127.0.0.1");
+};
+if(pilot){
+  const {protectedServer}=await import("../device-pilot/https.js");
+  protectedServer("/pilot-identity",origin,handler).listen(8443,"0.0.0.0");
+  setTimeout(()=>process.exit(0),20*60*1000);
+}else{
+  http.createServer(handler).listen(port,process.env.CB_TEST_CONTAINER==="1"?"0.0.0.0":"127.0.0.1");
+}

@@ -1,17 +1,22 @@
 import {keyPair,publicHex,context} from "./profile.js";
 const el=id=>document.getElementById(id);
 const fixture={host:"DEV host\r\n  Prüftext 🌱\n",guest:"DEV guest\r\n  Prüftext 🌱\n"};
+const sample={host:"Geräteprobe 🌱\nZeile 2: Grüße vom iPhone\nEnde ✓",guest:"Geräteprobe 🌱\nZeile 2: Grüße vom Laptop\nEnde ✓"};
 let role, keys, room, channel, approved=false, verified=false, sent=0, received=0, timer, generation=0;
 function clear(){
   generation++; clearTimeout(timer); room=keys=channel=null; approved=verified=false;
-  for(const id of ["approve","send","receive","create","join","compare","refresh","end"])el(id).disabled=true;
+  for(const id of ["approve","send","receive","create","join","compare","refresh","end","copy"])el(id).disabled=true;
+  el("draft").value=el("deadline").textContent=el("copyStatus").textContent="";
   el("fp").textContent=el("text").textContent=el("code").value=el("expected").value="";
 }
 async function api(op,data={}) {
+  const before=generation;
   const res=await fetch("/"+op,{method:"POST",headers:{"Content-Type":"application/json",...(room?{Authorization:"Bearer "+room.token}:{})},
     body:JSON.stringify({...data,...(room?{id:room.id}:{})}),cache:"no-store"});
   if(!res.ok)throw Error("HTTP "+res.status);
-  return res.json();
+  const result=await res.json();
+  if(before!==generation)throw Error("Session ended");
+  return result;
 }
 function action(name,fn){
   el(name).onclick=async()=>{
@@ -23,9 +28,13 @@ function action(name,fn){
 async function enter(as){
   role=as;
   el("join").disabled=el("create").disabled=true;
-  keys=await keyPair();
+  const before=generation;
+  const fresh=await keyPair();
+  if(before!==generation)return;
+  keys=fresh;
   room=await api(as==="host"?"create":"join",{value:await publicHex(keys.publicKey),code:el("code").value});
   if(room.code)el("code").value=room.code;
+  el("deadline").textContent=new Date(room.deadline*1000).toISOString();
   timer=setTimeout(()=>{clear();el("state").textContent="Abgelaufen";},Math.max(0,room.deadline*1000-Date.now()));
   el("state").textContent="Reserviert";
 }
@@ -55,8 +64,10 @@ action("refresh",async()=>{
 });
 action("send",async()=>{
   if(!approved||!verified||!room)throw Error();
+  const entered=el("draft").value;
+  if(entered && entered!==sample[role]){el("state").textContent="Nur den vereinbarten dreizeiligen Testtext verwenden.";el("send").disabled=false;return;}
   const seq=++sent;
-  await api("send",{seq,value:await channel.seal(seq,fixture[role])});
+  await api("send",{seq,value:await channel.seal(seq,entered || fixture[role])});
   if(room)el("send").disabled=false;
 });
 action("receive",async()=>{
@@ -66,9 +77,33 @@ action("receive",async()=>{
   if(value){
     const text=await channel.open(seq,value);
     if(!room)return;
-    if(text!==fixture[role==="host"?"guest":"host"])throw Error();
-    received=seq;el("text").textContent=text;
+    const peer=role==="host"?"guest":"host";
+    if(text!==fixture[peer] && text!==sample[peer])throw Error();
+    received=seq;el("text").textContent=text;el("copy").disabled=false;el("copyStatus").textContent="";
   }
   if(room)el("receive").disabled=false;
 });
 action("end",async()=>{await api("end");clear();el("state").textContent="Beendet";});
+
+function stillLive(){
+  if(!room)return false;
+  if(Date.now()>=room.deadline*1000){clear();el("state").textContent="Abgelaufen";return false;}
+  return true;
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)stillLive();});
+window.addEventListener("pagehide",clear);
+el("copy").onclick=async event=>{
+  if(!event.isTrusted || !stillLive() || !verified || !el("text").textContent)return;
+  const before=generation;
+  try{
+    await navigator.clipboard.writeText(el("text").textContent);
+    if(before===generation)el("copyStatus").textContent="Kopiert";
+  }catch{
+    if(before!==generation || !stillLive())return;
+    const range=document.createRange();
+    range.selectNodeContents(el("text"));
+    const selection=window.getSelection();
+    selection.removeAllRanges();selection.addRange(range);
+    el("copyStatus").textContent="Text markiert. Jetzt im Systemmenü Kopieren wählen.";
+  }
+};

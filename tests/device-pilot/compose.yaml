@@ -1,0 +1,33 @@
+name: copybridge-device-acceptance
+services:
+  pilot:
+    build: ../..
+    command: ["node","tests/relay-profile/relay.js"]
+    environment:
+      CB_DEVICE_PILOT: "1"
+      CB_DEVICE_ORIGIN: "https://${PILOT_BIND_IP:?private test interface required}:8443"
+      REDIS_URL: redis://redis:6379
+    ports: ["${PILOT_BIND_IP:?private test interface required}:8443:8443"]
+    volumes:
+      - ../relay-profile:/app/tests/relay-profile:ro
+      - ./https.js:/app/tests/device-pilot/https.js:ro
+      - ${PILOT_IDENTITY_DIR:?private test identities required}:/pilot-identity:ro
+    networks: [entry, vault]
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: "no"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: {driver: none}
+  redis:
+    extends:
+      file: ../../compose.yaml
+      service: redis
+    networks: [vault]
+    logging: {driver: none}
+networks:
+  entry: {}
+  storage: {internal: true}
+  vault: {internal: true}

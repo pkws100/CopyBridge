@@ -41,8 +41,8 @@ def browser_kat(page):
       return true;
     }""",vector)
 
-def enter(browser):
-    pages=[browser.new_context().new_page() for _ in range(2)]
+def enter(browser,pages=None):
+    pages=pages or [browser.new_context().new_page() for _ in range(2)]
     for p in pages:p.goto(BASE+"/peer.html")
     a,b=pages
     with a.expect_response(BASE+"/create") as response:a.locator("#create").click()
@@ -57,52 +57,53 @@ def enter(browser):
     assert values[0]==values[1] and len(values[0].split("-"))==16
     return a,b,host,guest,values
 
-with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
-    kat=browser.new_page();kat.goto(BASE+"/peer.html");browser_kat(kat);kat.close()
-    print("PASS Chromium matches both Python KAT directions and rejects role/sequence mismatch",flush=True)
-    a,b,h,g,fp=enter(browser)
-    a.locator("#expected").fill(fp[1]);a.locator("#approve").click()
-    expect(a.locator("#state")).to_have_text("Eigene Freigabe")
-    a.locator("#refresh").click()
-    expect(a.locator("#send")).to_be_disabled()
-    assert call("send",h,{"seq":1,"value":"00"*16})[0]==403
-    different = fp[0][:-1] + ("0" if fp[0][-1] != "0" else "1")
-    b.locator("#expected").fill(different);b.locator("#approve").click()
-    expect(b.locator("#state")).to_have_text("Abgebrochen")
-    assert call("keys",h)[0]==401
-    a.context.close();b.context.close()
-    print("PASS one-sided approval blocks relay and UI; fingerprint mismatch revokes room",flush=True)
-    a,b,h,g,fp=enter(browser)
-    a.locator("#expected").fill(fp[1]);a.locator("#approve").click()
-    expect(a.locator("#state")).to_have_text("Eigene Freigabe")
-    reflected = call("peerProof",g)[1]["value"]
-    assert call("approve",g,{"value":reflected})[0]==200
-    a.locator("#refresh").click();expect(a.locator("#state")).to_have_text("Abgebrochen")
-    expect(a.locator("#send")).to_be_disabled()
-    assert call("end",g)[0]==200
-    a.context.close();b.context.close()
-    print("PASS reflected approval stored by relay is rejected by endpoint",flush=True)
-    a,b,h,g,fp=enter(browser)
-    for p,remote in [(a,fp[1]),(b,fp[0])]:
-        p.locator("#expected").fill(remote);p.locator("#approve").click()
-        expect(p.locator("#state")).to_have_text("Eigene Freigabe")
-    for p in (a,b):
-        p.locator("#refresh").click();expect(p.locator("#send")).to_be_enabled()
-    for sender,receiver,role,auth in [(a,b,"host",g),(b,a,"guest",h)]:
-        with sender.expect_request(BASE+"/send") as request:sender.locator("#send").click()
-        sent=request.value.post_data_json
-        expected=vector["messages"][role]["text"]
-        assert set(sent)=={"id","seq","value"} and len(bytes.fromhex(sent["value"]))==len(expected.encode())+16
-        assert call("read",auth,{"seq":1})[1]["value"]==sent["value"]
-        receiver.locator("#receive").click()
-        receiver.wait_for_function("text => document.querySelector('#text').textContent === text",arg=expected)
-    assert call("send",h,{"seq":1,"value":"11"*16})[0]==409
-    assert call("send",h,{"seq":2,"value":"11"*(262144+17)})[0]==413
-    for seq in range(2,20):
-        assert call("send",h,{"seq":seq,"value":"11"*16})[0]==200
-    assert call("send",h,{"seq":20,"value":"11"*16})[0]==429
-    b.locator("#end").click();expect(b.locator("#state")).to_have_text("Beendet")
-    assert all(call("read",x,{"seq":1})[0]==401 for x in (h,g))
-    print("PASS fresh ECDH, manual comparison, dual HMAC, byte-exact bidirectional Redis relay, limits and revocation",flush=True)
-    browser.close()
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+        kat=browser.new_page();kat.goto(BASE+"/peer.html");browser_kat(kat);kat.close()
+        print("PASS Chromium matches both Python KAT directions and rejects role/sequence mismatch",flush=True)
+        a,b,h,g,fp=enter(browser)
+        a.locator("#expected").fill(fp[1]);a.locator("#approve").click()
+        expect(a.locator("#state")).to_have_text("Eigene Freigabe")
+        a.locator("#refresh").click()
+        expect(a.locator("#send")).to_be_disabled()
+        assert call("send",h,{"seq":1,"value":"00"*16})[0]==403
+        different = fp[0][:-1] + ("0" if fp[0][-1] != "0" else "1")
+        b.locator("#expected").fill(different);b.locator("#approve").click()
+        expect(b.locator("#state")).to_have_text("Abgebrochen")
+        assert call("keys",h)[0]==401
+        a.context.close();b.context.close()
+        print("PASS one-sided approval blocks relay and UI; fingerprint mismatch revokes room",flush=True)
+        a,b,h,g,fp=enter(browser)
+        a.locator("#expected").fill(fp[1]);a.locator("#approve").click()
+        expect(a.locator("#state")).to_have_text("Eigene Freigabe")
+        reflected = call("peerProof",g)[1]["value"]
+        assert call("approve",g,{"value":reflected})[0]==200
+        a.locator("#refresh").click();expect(a.locator("#state")).to_have_text("Abgebrochen")
+        expect(a.locator("#send")).to_be_disabled()
+        assert call("end",g)[0]==200
+        a.context.close();b.context.close()
+        print("PASS reflected approval stored by relay is rejected by endpoint",flush=True)
+        a,b,h,g,fp=enter(browser)
+        for p,remote in [(a,fp[1]),(b,fp[0])]:
+            p.locator("#expected").fill(remote);p.locator("#approve").click()
+            expect(p.locator("#state")).to_have_text("Eigene Freigabe")
+        for p in (a,b):
+            p.locator("#refresh").click();expect(p.locator("#send")).to_be_enabled()
+        for sender,receiver,role,auth in [(a,b,"host",g),(b,a,"guest",h)]:
+            with sender.expect_request(BASE+"/send") as request:sender.locator("#send").click()
+            sent=request.value.post_data_json
+            expected=vector["messages"][role]["text"]
+            assert set(sent)=={"id","seq","value"} and len(bytes.fromhex(sent["value"]))==len(expected.encode())+16
+            assert call("read",auth,{"seq":1})[1]["value"]==sent["value"]
+            receiver.locator("#receive").click()
+            receiver.wait_for_function("text => document.querySelector('#text').textContent === text",arg=expected)
+        assert call("send",h,{"seq":1,"value":"11"*16})[0]==409
+        assert call("send",h,{"seq":2,"value":"11"*(262144+17)})[0]==413
+        for seq in range(2,20):
+            assert call("send",h,{"seq":seq,"value":"11"*16})[0]==200
+        assert call("send",h,{"seq":20,"value":"11"*16})[0]==429
+        b.locator("#end").click();expect(b.locator("#state")).to_have_text("Beendet")
+        assert all(call("read",x,{"seq":1})[0]==401 for x in (h,g))
+        print("PASS fresh ECDH, manual comparison, dual HMAC, byte-exact bidirectional Redis relay, limits and revocation",flush=True)
+        browser.close()
