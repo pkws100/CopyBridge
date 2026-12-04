@@ -13,8 +13,8 @@ esac
 end=$(cat /etc/copybridge-round/expires)
 left=$((end - $(date +%s)))
 test "$left" -gt 5 && test "$left" -le 1200
-export CB_IMAGE=$(cat image.tag) CB_IDENTITY=/etc/copybridge-round/identity CB_BIND_IP=127.0.0.1 CB_PORT=19443
-dc(){ docker compose -p copybridge-protected -f /opt/copybridge-release/compose.yaml "$@"; }
+export CB_IMAGE=$(cat image.tag)
+dc(){ docker compose -p copybridge-protected -f /opt/copybridge-release/npm-compose.yaml "$@"; }
 if [ "$1" = install ]; then
   sha256sum -c payload.sha256 >/dev/null
   docker load --input app.tar >/dev/null
@@ -24,4 +24,4 @@ if [ "$1" = install ]; then
 fi
 test "$(docker image inspect -f '{{.Id}}' "$CB_IMAGE")" = "$(cat image.id)"
 test -z "$(dc ps -aq)"
-systemd-run --quiet --collect --unit=copybridge-round --property="RuntimeMaxSec=${left}s" --property=TimeoutStopSec=30s --property="ExecStopPost=/opt/copybridge-release/down" --setenv="CB_IMAGE=$CB_IMAGE" --setenv="CB_IDENTITY=$CB_IDENTITY" --setenv="CB_BIND_IP=$CB_BIND_IP" --setenv="CB_PORT=$CB_PORT" /usr/bin/docker compose -p copybridge-protected -f /opt/copybridge-release/compose.yaml up --pull never --abort-on-container-exit
+systemd-run --quiet --collect --unit=copybridge-round --property="RuntimeMaxSec=${left}s" --property=TimeoutStopSec=30s --property="ExecStopPost=/opt/copybridge-release/down" --setenv="CB_IMAGE=$CB_IMAGE" /usr/bin/docker compose -p copybridge-protected -f /opt/copybridge-release/npm-compose.yaml up --pull never --abort-on-container-exit

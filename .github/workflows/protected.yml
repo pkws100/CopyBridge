@@ -19,12 +19,12 @@ jobs:
           echo "CB_IMAGE=$tag" >> "$GITHUB_ENV"
           mkdir bundle
           cp release/{compose.yaml,operate,down,enroll,dispatch} bundle/
-          cp release/npm-host.py bundle/
+          cp release/{npm-compose.yaml,npm-host.py} bundle/
           chmod 755 bundle/{operate,down,enroll,dispatch}
           echo "$tag" > bundle/image.tag
           docker image inspect -f '{{.Id}}' "$tag" > bundle/image.id
           docker save -o bundle/app.tar "$tag"
-          (cd bundle && sha256sum app.tar image.tag image.id compose.yaml >payload.sha256)
+          (cd bundle && sha256sum app.tar image.tag image.id compose.yaml npm-compose.yaml >payload.sha256)
           sudo cp -a bundle /opt/copybridge-release
           sudo chown -R root:root /opt/copybridge-release
       - name: Test local certificate issuance and renewal

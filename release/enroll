@@ -11,8 +11,10 @@ if getent group cb-round >/dev/null; then exit 1; fi
 test ! -e /var/lib/cb-round
 sha256sum -c payload.sha256 >/dev/null
 pins=/etc/copybridge-round/identity
-openssl verify -purpose sslserver -verify_hostname cc.pow24.org -untrusted "$pins/server.pem" "$pins/server.pem"
-openssl x509 -noout -checkend 1260 -in "$pins/server.pem"
+instance=nginx-proxy-manager-app-1
+test "$(docker inspect -f '{{.State.Running}}' "$instance")" = true
+test "$(stat -Lc %d:%i /etc/copybridge-round/socket)" = "$(docker exec "$instance" stat -Lc %d:%i /data/copybridge/socket)"
+test "$(sha256sum "$pins/clients-ca.pem" | cut -d' ' -f1)" = "$(docker exec "$instance" sha256sum /data/copybridge/clients-ca.pem | cut -d' ' -f1)"
 openssl verify -purpose sslclient -CAfile "$pins/clients-ca.pem" "$pins/laptop.pem" "$pins/phone.pem"
 a=$(openssl x509 -fingerprint -sha256 -noout -in "$pins/laptop.pem")
 b=$(openssl x509 -fingerprint -sha256 -noout -in "$pins/phone.pem")

@@ -26,20 +26,17 @@ for PHONE in iphone samsung; do
 done
 if [ "${CB_TEST_NPM:-}" = 1 ]; then
   export FIXTURE_PASSWORD=$(openssl rand -hex 24)
-  dc up -d app
-  volume=$(docker inspect "$(dc ps -q app)" -f '{{range .Mounts}}{{if eq .Destination "/socket"}}{{.Name}}{{end}}{{end}}')
-  test -n "$volume"
-  # The private shared directory only exists in this isolated project. Allow worker traversal.
-  dc exec -T app chmod 711 /socket
-  docker run -d --name cb-npm-ci --log-driver none -p 127.0.0.1:19881:81 -p 127.0.0.1:19843:443 \
+  sudo install -d -m 700 /etc/copybridge-round
+  sudo install -d -o 1000 -g 1000 -m 711 /etc/copybridge-round/socket
+  ndc(){ docker compose -f "$base/npm-compose.yaml" "$@"; }
+  ndc up -d
+  docker run -d --name nginx-proxy-manager-app-1 --log-driver none -p 127.0.0.1:19881:81 -p 127.0.0.1:19843:443 \
     -e INITIAL_ADMIN_EMAIL=test@example.com -e INITIAL_ADMIN_PASSWORD="$FIXTURE_PASSWORD" \
-    -v "$volume:/data/copybridge/socket:ro" -v "$tmp/ca.pem:/data/copybridge/clients-ca.pem:ro" \
+    -v "/etc/copybridge-round/socket:/data/copybridge/socket:ro" -v "$tmp/ca.pem:/data/copybridge/clients-ca.pem:ro" \
     jc21/nginx-proxy-manager:2.17.1@sha256:04a9d0835560b9719ab577275f84fe1f713298a1c1e2bdefa034b87f10e062e1 >/dev/null
-  trap 'docker rm -fv cb-npm-ci; dc down --volumes; sudo rm -rf -- "$tmp"' EXIT
+  trap 'docker rm -fv nginx-proxy-manager-app-1; dc down --volumes; sudo rm -rf -- "$tmp"' EXIT
   python3 "$base/npm-test.py" "$base"
-  docker rm -fv cb-npm-ci
-  dc down --volumes
-  trap 'dc down --volumes; sudo rm -rf -- "$tmp"' EXIT
+  ndc down --volumes
 fi
 if [ "${CB_TEST_OPS:-}" = 1 ]; then
   sudo install -d -m 700 /etc/copybridge-round
@@ -54,10 +51,10 @@ if [ "${CB_TEST_OPS:-}" = 1 ]; then
   operation install
   operation start
   for i in $(seq 1 30); do
-    if curl -fsS --max-time 2 --noproxy '*' --connect-to cc.pow24.org:443:127.0.0.1:19443 --cacert ca.pem --cert laptop.pem --key laptop.key https://cc.pow24.org/health/ready >/dev/null; then break; fi
+    if curl -fsS --max-time 2 --noproxy '*' --connect-to cc.pow24.org:443:127.0.0.1:19843 --cacert ca.pem --cert laptop.pem --key laptop.key https://cc.pow24.org/health/ready >/dev/null; then break; fi
     sleep 1
   done
-  curl -fsS --noproxy '*' --connect-to cc.pow24.org:443:127.0.0.1:19443 --cacert ca.pem --cert laptop.pem --key laptop.key https://cc.pow24.org/health/ready >/dev/null
+  curl -fsS --noproxy '*' --connect-to cc.pow24.org:443:127.0.0.1:19843 --cacert ca.pem --cert laptop.pem --key laptop.key https://cc.pow24.org/health/ready >/dev/null
   operation status
   operation stop
   if operation status; then exit 1; fi

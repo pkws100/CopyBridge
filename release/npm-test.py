@@ -27,5 +27,5 @@ for phone in ("iphone","samsung"):
     assert host.get("meta",{}).get("nginx_online") is not False
     subprocess.run([sys.executable,sys.argv[1]+"/test.py"],env={**os.environ,"PHONE":phone,"CB_NPM_TEST":"1"},check=True)
     # Tear down all application state before switching enrolled pairs.
-    subprocess.run(["docker","compose","-f",sys.argv[1]+"/compose.yaml","restart","redis"],check=True)
-api("DELETE","/nginx/proxy-hosts/"+str(host["id"]))
+    subprocess.run(["docker","compose","-f",sys.argv[1]+"/npm-compose.yaml","restart","redis"],check=True)
+
