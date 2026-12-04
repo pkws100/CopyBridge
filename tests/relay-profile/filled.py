@@ -1,11 +1,24 @@
 """Full-lifetime test with stored messages, plus UI reload and clipboard checks."""
 import os
 import time
+import subprocess
 from playwright.sync_api import sync_playwright, expect
 from check import BASE, call, enter
 
 sample = "Geräteprobe 🌱\nZeile 2: Grüße vom iPhone\nEnde ✓"
 edited = sample.replace("iPhone","Laptop")
+
+def inspect_storage(room, present):
+    # CI-only, against the disposable compose Redis. Never print IDs, codes or values.
+    if os.getenv("CB_INSPECT_TEST_REDIS") != "1":
+        return
+    def count(*args):
+        cmd=["docker","compose","exec","-T","redis","redis-cli","-n","15","--raw",*args]
+        return int(subprocess.check_output(cmd,stderr=subprocess.DEVNULL))
+    key="session:"+room["id"]
+    assert count("EXISTS",key,"code:"+room["code"]) == (2 if present else 0)
+    for field in ("host","guest","msg:host:1","msg:guest:1"):
+        assert count("HEXISTS",key,field) == int(present)
 
 def pair(browser,pages=None):
     a,b,h,g,fp=enter(browser,pages)
@@ -36,6 +49,7 @@ with sync_playwright() as pw:
     assert deadline==g["deadline"] and 595 <= deadline-start <= 605
     keys=call("keys",h)[1]
     outward=transfer(a,b,sample)
+    b.bring_to_front()
     b.context.grant_permissions(["clipboard-read","clipboard-write"],origin=BASE)
     # Seed only the isolated browser's clipboard, then repeat reception checks around a click.
     b.evaluate("() => navigator.clipboard.writeText('DEV marker')")
@@ -45,6 +59,7 @@ with sync_playwright() as pw:
     expect(b.locator("#copyStatus")).to_have_text("Kopiert")
     assert b.evaluate("() => navigator.clipboard.readText()")==sample
     back=transfer(b,a,edited)
+    inspect_storage(h,True)
     a.evaluate("""() => Object.defineProperty(navigator,'clipboard',{value:{
        writeText:async()=>{throw new DOMException('denied','NotAllowedError')}
     }})""")
@@ -71,6 +86,7 @@ while time.time() < deadline-1:
         assert status==200 and data["value"]==cipher["value"]
     time.sleep(max(0,min(12,deadline-1-time.time())))
 time.sleep(max(0,deadline+.2-time.time()))
+inspect_storage(h,False)
 for auth in (h,g):
     for op,data in [("keys",{}),("read",{"seq":1}),("send",{"seq":2,"value":"00"*16})]:
         assert call(op,auth,data)[0]==401

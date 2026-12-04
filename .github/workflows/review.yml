@@ -19,7 +19,7 @@ jobs:
           trap 'docker rm -f cb-dev-profile >/dev/null' EXIT
           curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 1 http://127.0.0.1:8081/peer.html >/dev/null || { docker logs cb-dev-profile; exit 1; }
           /tmp/cb-test/bin/python tests/relay-profile/reference.py
-          /tmp/cb-test/bin/python tests/relay-profile/filled.py &
+          CB_INSPECT_TEST_REDIS=1 /tmp/cb-test/bin/python tests/relay-profile/filled.py &
           filled_pid=$!
           /tmp/cb-test/bin/python tests/relay-profile/check.py
           /tmp/cb-test/bin/python tests/dev-channel/check.py
