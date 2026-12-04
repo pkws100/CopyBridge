@@ -1,6 +1,6 @@
 # CopyBridge
 
-CopyBridge soll Texte zwischen zwei Browsern übertragen. Dieser Review-Stand implementiert die temporäre Reservierung zweier Geräte. Das authentifizierte Pairing und der Nachrichtentransport sind gesperrt. Der achtstellige Code ordnet den zweiten Browser der Sitzung zu. Wer ihn kennt, kann den freien Platz belegen.
+Der Review-Stand ermöglicht das Erstellen und Beenden einer zehnminütigen Testsitzung. Beitritt, QR-Einladung und Texttransport sind gesperrt. Die geprüften Kandidaten und die Ergebnisse der Browser-Testvektoren stehen im [Protokollentscheid](docs/QR_PROTOKOLLPRUEFUNG.md).
 
 ## Lokal ausprobieren
 
@@ -12,7 +12,7 @@ docker compose config --quiet
 docker compose up -d --build --wait
 ```
 
-Öffnen Sie http://localhost:8080 in zwei getrennten Browserprofilen. Wählen Sie im ersten „Neue Session“, geben Sie im zweiten den angezeigten Code ein und wählen Sie „Session beitreten“. Beide sehen die Reservierung. Beide können die Sitzung beenden. Die Serverfrist beträgt zehn Minuten ab Erstellung. Ein Neuladen verliert das Teilnehmer-Token.
+Öffnen Sie http://localhost:8080 und wählen Sie „Neue Session“. Der Countdown folgt der Serverfrist. „Session beenden“ widerruft Ihr Token. Ein zweites Browserprofil kann der Sitzung auch mit einem gültigen Rendezvous-Code nicht beitreten.
 
 ```sh
 docker compose down
