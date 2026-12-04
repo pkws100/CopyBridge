@@ -35,4 +35,5 @@ if os.path.lexists(p):
         if s.connect_ex(p) != errno.ECONNREFUSED: raise SystemExit("socket in use")
     os.unlink(p)
 PY
+rm -f /etc/copybridge-round/cleanup-result
 systemd-run --quiet --collect --unit="$unit" --description="CopyBridge enrolled round $round" --setenv="CB_PROJECT=$project" --property="RuntimeMaxSec=${left}s" --property=TimeoutStopSec=30s --property="ExecStopPost=/opt/copybridge-release/down" --setenv="CB_IMAGE=$CB_IMAGE" /usr/bin/docker compose -p "$project" -f /opt/copybridge-release/npm-compose.yaml up --pull never --exit-code-from app

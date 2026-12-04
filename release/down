@@ -5,4 +5,8 @@ suffix=${CB_PROJECT#copybridge-round-}
 case "$suffix" in *[!0-9a-f]*|'') exit 1 ;; esac
 test "$CB_PROJECT" = "copybridge-round-$suffix" && test "${#suffix}" = 32
 /usr/bin/docker compose -p "$CB_PROJECT" -f /opt/copybridge-release/npm-compose.yaml down
-echo "CopyBridge cleanup completed: ${SERVICE_RESULT:-unknown}"
+# Publish evidence only after Compose successfully removed this run's resources.
+umask 077
+proof=$(mktemp /etc/copybridge-round/.cleanup.XXXXXXXX)
+printf '%s %s\n' "$CB_PROJECT" "${SERVICE_RESULT:-unknown}" > "$proof"
+mv -T "$proof" /etc/copybridge-round/cleanup-result

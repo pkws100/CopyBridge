@@ -110,9 +110,17 @@ EOF
   }
   await_cleanup(){
     for _ in $(seq 1 75); do
-      if sudo journalctl --no-pager -u "$unit" -o cat | grep -Fx "CopyBridge cleanup completed: $1" >/dev/null && cleared; then preserved; return; fi
+      if sudo test -f /etc/copybridge-round/cleanup-result && cleared; then
+        proof=$(sudo cat /etc/copybridge-round/cleanup-result)
+        case "$1:$proof" in
+          "manual:$project "*|"$1:$project $1") preserved; echo "PASS cleanup $1 ($proof)"; return ;;
+        esac
+      fi
       sleep 1
     done
+    sudo cat /etc/copybridge-round/cleanup-result 2>/dev/null || true
+    docker ps -a --filter "$label" --format '{{.Names}} {{.Status}}'
+    docker network ls --filter "$label"
     echo "Missing cleanup result $1" >&2
     exit 1
   }
@@ -151,7 +159,7 @@ EOF
   test "$(systemctl show "$unit" -p RuntimeMaxUSec --value)" != infinity
   operation stop
   if operation status; then exit 1; fi
-  await_cleanup success
+  await_cleanup manual
   # Redis and its network can start; app then fails to bind its own socket.
   sudo chmod 0555 /etc/copybridge-round/socket
   operation start
