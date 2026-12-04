@@ -68,7 +68,9 @@ def scenario(browser, name, url, other_host_certificate=None):
             expect(p.locator("#send")).to_be_disabled()
         if name == "denied":
             b.locator("#deny").click()
-            expect(a.locator("#status")).to_have_text("Beendet")
+            expect(b.locator("#status")).to_have_text("Abgelehnt")
+            a.wait_for_function("closed && pc.connectionState === 'closed'")
+            expect(a.locator("#send")).to_be_disabled()
             return host_cert
         candidate = fingerprints[0]
         if name == "mismatch":
@@ -79,7 +81,8 @@ def scenario(browser, name, url, other_host_certificate=None):
         b.locator("#approve").click()
         if name == "mismatch":
             expect(b.locator("#status")).to_have_text("Falsche Gegenstelle")
-            expect(a.locator("#status")).to_have_text("Beendet")
+            a.wait_for_function("closed && pc.connectionState === 'closed'")
+            expect(a.locator("#send")).to_be_disabled()
             return
         for p in (a,b):
             expect(p.locator("#send")).to_be_enabled()
