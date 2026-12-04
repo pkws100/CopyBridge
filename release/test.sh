@@ -27,12 +27,12 @@ done
 if [ "${CB_TEST_NPM:-}" = 1 ]; then
   export FIXTURE_PASSWORD=$(openssl rand -hex 24)
   sudo install -d -m 700 /etc/copybridge-round
-  sudo install -d -o 1000 -g 1000 -m 711 /etc/copybridge-round/socket
+  sudo install -d -m 755 /etc/copybridge-round/npm
+  sudo install -m 644 ca.pem /etc/copybridge-round/npm/clients-ca.pem
   ndc(){ docker compose -f "$base/npm-compose.yaml" "$@"; }
-  ndc up -d
   docker run -d --name nginx-proxy-manager-app-1 --log-driver none -p 127.0.0.1:19881:81 -p 127.0.0.1:19843:443 \
     -e INITIAL_ADMIN_EMAIL=test@example.com -e INITIAL_ADMIN_PASSWORD="$FIXTURE_PASSWORD" \
-    -v "/etc/copybridge-round/socket:/data/copybridge/socket:ro" -v "$tmp/ca.pem:/data/copybridge/clients-ca.pem:ro" \
+    -v "/etc/copybridge-round/npm:/data/copybridge:ro" \
     jc21/nginx-proxy-manager:2.17.1@sha256:04a9d0835560b9719ab577275f84fe1f713298a1c1e2bdefa034b87f10e062e1 >/dev/null
   trap 'docker rm -fv nginx-proxy-manager-app-1; dc down --volumes; sudo rm -rf -- "$tmp"' EXIT
   python3 "$base/npm-test.py" "$base"

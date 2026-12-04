@@ -20,12 +20,20 @@ with open("server.pem","rb") as crt,open("server.key","rb") as key:
     api("POST",f"/nginx/certificates/{c['id']}/upload",files={"certificate":crt,"certificate_key":key})
 host=None
 for phone in ("iphone","samsung"):
-    cfg=subprocess.check_output([sys.executable,sys.argv[1]+"/npm-host.py","laptop.pem",phone+".pem"],text=True)
+    round_id=secrets.token_hex(16)
+    socket_dir="/etc/copybridge-round/npm/round-"+round_id+"/socket"
+    def root(*args): subprocess.run(["sudo",*args],check=True)
+    root("install","-d","-m","711","-o","1000","-g","1000",socket_dir)
+    root("ln","-sfn",socket_dir,"/etc/copybridge-round/socket")
+    subprocess.run(["sudo","tee","/etc/copybridge-round/round-id"],input=round_id+"\n",stdout=subprocess.DEVNULL,text=True,check=True)
+    compose=["docker","compose","-f",sys.argv[1]+"/npm-compose.yaml"]
+    subprocess.run(compose+["up","-d"],check=True)
+    cfg=subprocess.check_output([sys.executable,sys.argv[1]+"/npm-host.py","laptop.pem",phone+".pem",round_id],text=True)
     obj={"domain_names":["cc.pow24.org"],"forward_scheme":"http","forward_host":"127.0.0.1","forward_port":1,
          "certificate_id":c["id"],"ssl_forced":True,"advanced_config":cfg,"locations":[]}
     host=api("PUT" if host else "POST","/nginx/proxy-hosts"+("/"+str(host["id"]) if host else ""),json=obj)
     assert host.get("meta",{}).get("nginx_online") is not False
     subprocess.run([sys.executable,sys.argv[1]+"/test.py"],env={**os.environ,"PHONE":phone,"CB_NPM_TEST":"1"},check=True)
     # Tear down all application state before switching enrolled pairs.
-    subprocess.run(["docker","compose","-f",sys.argv[1]+"/npm-compose.yaml","restart","redis"],check=True)
+    subprocess.run(compose+["down","--volumes"],check=True)
 

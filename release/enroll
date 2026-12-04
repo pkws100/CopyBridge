@@ -13,7 +13,9 @@ sha256sum -c payload.sha256 >/dev/null
 pins=/etc/copybridge-round/identity
 instance=nginx-proxy-manager-app-1
 test "$(docker inspect -f '{{.State.Running}}' "$instance")" = true
-test "$(stat -Lc %d:%i /etc/copybridge-round/socket)" = "$(docker exec "$instance" stat -Lc %d:%i /data/copybridge/socket)"
+round=$(cat /etc/copybridge-round/round-id)
+printf "%s\\n" "$round" | grep -Eq "^[0-9a-f]{32}$"
+test "$(stat -Lc %d:%i /etc/copybridge-round/socket)" = "$(docker exec "$instance" stat -Lc %d:%i "/data/copybridge/round-$round/socket")"
 test "$(sha256sum "$pins/clients-ca.pem" | cut -d' ' -f1)" = "$(docker exec "$instance" sha256sum /data/copybridge/clients-ca.pem | cut -d' ' -f1)"
 openssl verify -purpose sslclient -CAfile "$pins/clients-ca.pem" "$pins/laptop.pem" "$pins/phone.pem"
 a=$(openssl x509 -fingerprint -sha256 -noout -in "$pins/laptop.pem")

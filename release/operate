@@ -24,4 +24,14 @@ if [ "$1" = install ]; then
 fi
 test "$(docker image inspect -f '{{.Id}}' "$CB_IMAGE")" = "$(cat image.id)"
 test -z "$(dc ps -aq)"
+# A killed Node process may leave its filesystem socket behind. No active project may own it.
+python3 - <<'PY'
+import errno, os, socket, stat
+p="/etc/copybridge-round/socket/app.sock"
+if os.path.lexists(p):
+    if not stat.S_ISSOCK(os.lstat(p).st_mode): raise SystemExit("unexpected socket entry")
+    with socket.socket(socket.AF_UNIX) as s:
+        if s.connect_ex(p) != errno.ECONNREFUSED: raise SystemExit("socket in use")
+    os.unlink(p)
+PY
 systemd-run --quiet --collect --unit=copybridge-round --property="RuntimeMaxSec=${left}s" --property=TimeoutStopSec=30s --property="ExecStopPost=/opt/copybridge-release/down" --setenv="CB_IMAGE=$CB_IMAGE" /usr/bin/docker compose -p copybridge-protected -f /opt/copybridge-release/npm-compose.yaml up --pull never --abort-on-container-exit
