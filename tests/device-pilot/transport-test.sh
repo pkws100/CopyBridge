@@ -12,7 +12,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=DEV-CA -keyout ca.ke
 for name in server phone laptop stranger; do
   openssl req -newkey rsa:2048 -nodes -subj "/CN=$name" -keyout "$name.key" -out "$name.csr" >/dev/null 2>&1
   if [ "$name" = server ]; then
-    printf '%s\n' 'subjectAltName=IP:127.0.0.1' 'extendedKeyUsage=serverAuth' > ext
+    printf '%s\n' 'subjectAltName=IP:127.0.0.1,DNS:cc.pow24.org' 'extendedKeyUsage=serverAuth' > ext
   else
     printf '%s\n' 'extendedKeyUsage=clientAuth' > ext
   fi

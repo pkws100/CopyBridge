@@ -32,6 +32,21 @@ dc(){ docker compose -p cb-acme-ci "$@"; }
 trap 'dc down --volumes; sudo rm -rf -- "$tmp"' EXIT
 dc pull
 dc up -d --wait pebble challenge
+# Even a live token is unreachable through other hosts, query strings, and POST.
+dc run --rm --no-deps --entrypoint python issuer -c '
+from pathlib import Path
+p=Path("/challenge/.well-known/acme-challenge")
+p.mkdir(parents=True, exist_ok=True)
+(p / ("A"*32)).write_text("synthetic-proof")
+'
+dc exec -T challenge sh -eu -c '
+  request(){ printf "%s %s HTTP/1.0\r\nHost: %s\r\n\r\n" "$1" "$2" "$3" | nc 127.0.0.1 5002; }
+  url=/.well-known/acme-challenge/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+  request GET "$url" pilot.example.test | grep -q synthetic-proof
+  for path in / /peer.html "$url?x"; do request GET "$path" pilot.example.test | grep -q "^HTTP/1.[01] 404"; done
+  request GET "$url" wrong.example.test | grep -q "^HTTP/1.[01] 404"
+  request POST "$url" pilot.example.test | grep -q "^HTTP/1.[01] 404"
+'
 issue(){ dc run --rm --no-deps issuer; }
 serial(){ sudo openssl x509 -in "$CB_ACME_STATE/live/pilot.example.test/cert.pem" -noout -serial; }
 issue
