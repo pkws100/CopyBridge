@@ -25,3 +25,5 @@ Das außerhalb des Repositorys liegende Serververzeichnis enthält genau server.
 6. Beim Abbruch oder Abschluss den Vordergrundprozess mit Ctrl-C beenden. Nach spätestens zwanzig Minuten beendet sich der Listener; Compose baut beim regulären Skriptende den dedizierten Stack ab. Nach Hostabsturz das dedizierte Projekt kontrollieren und ggf. mit denselben Parametern `docker compose -f tests/device-pilot/compose.yaml down --volumes` entfernen. Temporäre lokale Zertifikate, CA-Vertrauen, Geräteprofile, Testnotiz und Editorinhalt anschließend entfernen; Zwischenablagen lokal überschreiben.
 
 Protokollieren: getesteter Commit, Geräte/OS/Browser, erfolgreiche Zertifikatsauswahl, Vollvergleich, beide Textrichtungen, Editor/Notizen, Clipboard oder Fallback, notierte Frist vor/nach App-Wechsel, Ablauf und Abbau. Keine Codes, Tokens, Schlüssel, Clipboard-Inhalte oder privaten IP-Adressen ins Repository schreiben. Die Geräteabnahme und ein etwaiger VPS-Pilot sind separate Entscheidungen.
+
+Für die zwei kontrollierten Runden mit Windows als Docker-Host gilt die [Windows-Anleitung](WINDOWS.md).
