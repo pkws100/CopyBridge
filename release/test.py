@@ -7,7 +7,7 @@ import socket
 import time
 
 def request(identity, method, path, body=None, token=None, host="cc.pow24.org"):
-    ctx = ssl.create_default_context(cafile="ca.pem")
+    ctx = ssl.create_default_context(cafile="pebble-root.pem" if os.getenv("CB_NPM_TEST") else "ca.pem")
     if identity:
         ctx.load_cert_chain(identity+".pem", identity+".key")
     conn = http.client.HTTPSConnection("127.0.0.1",19443,context=ctx,timeout=4)

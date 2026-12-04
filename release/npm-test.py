@@ -3,7 +3,7 @@ import json, os, pathlib, secrets, subprocess, sys, time
 import requests
 root="http://127.0.0.1:19881/api"
 def api(method,path,**args):
-    r=requests.request(method,root+path,timeout=20,headers=headers,**args)
+    r=requests.request(method,root+path,timeout=90,headers=headers,**args)
     if not r.ok: raise RuntimeError(f"NPM API {method} {path}: {r.status_code}")
     return r.json()
 
@@ -15,9 +15,9 @@ for _ in range(90):
     except (requests.RequestException,RuntimeError): time.sleep(2)
 else: raise RuntimeError("NPM failed startup")
 headers={"Authorization":"Bearer "+tok["token"]}
-c=api("POST","/nginx/certificates",json={"provider":"other","nice_name":"local test"})
-with open("server.pem","rb") as crt,open("server.key","rb") as key:
-    api("POST",f"/nginx/certificates/{c['id']}/upload",files={"certificate":crt,"certificate_key":key})
+c=api("POST","/nginx/certificates",json={"provider":"letsencrypt","domain_names":["cc.pow24.org"],"meta":{}})
+rootcert=subprocess.check_output(["docker","exec","nginx-proxy-manager-app-1","curl","--noproxy","*","-fsS","--cacert","/fixture-ca.pem","https://pebble:15000/roots/0"])
+pathlib.Path("pebble-root.pem").write_bytes(rootcert)
 host=None
 for phone in ("iphone","samsung"):
     round_id=secrets.token_hex(16)
@@ -33,6 +33,11 @@ for phone in ("iphone","samsung"):
          "certificate_id":c["id"],"ssl_forced":True,"advanced_config":cfg,"locations":[]}
     host=api("PUT" if host else "POST","/nginx/proxy-hosts"+("/"+str(host["id"]) if host else ""),json=obj)
     assert host.get("meta",{}).get("nginx_online") is not False
+    if phone=="samsung":
+        before=subprocess.check_output(["docker","exec","nginx-proxy-manager-app-1","openssl","x509","-in",f"/etc/letsencrypt/live/npm-{c['id']}/cert.pem","-noout","-serial"])
+        api("POST",f"/nginx/certificates/{c['id']}/renew")
+        after=subprocess.check_output(["docker","exec","nginx-proxy-manager-app-1","openssl","x509","-in",f"/etc/letsencrypt/live/npm-{c['id']}/cert.pem","-noout","-serial"])
+        assert before != after
     subprocess.run([sys.executable,sys.argv[1]+"/test.py"],env={**os.environ,"PHONE":phone,"CB_NPM_TEST":"1"},check=True)
     # Tear down all application state before switching enrolled pairs.
     subprocess.run(compose+["down","--volumes"],check=True)

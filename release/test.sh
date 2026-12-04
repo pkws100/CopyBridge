@@ -30,11 +30,17 @@ if [ "${CB_TEST_NPM:-}" = 1 ]; then
   sudo install -d -m 755 /etc/copybridge-round/npm
   sudo install -m 644 ca.pem /etc/copybridge-round/npm/clients-ca.pem
   ndc(){ docker compose -f "$base/npm-compose.yaml" "$@"; }
-  docker run -d --name nginx-proxy-manager-app-1 --log-driver none -p 127.0.0.1:19881:81 -p 127.0.0.1:19843:443 \
+  docker network create --internal cb-npm-acme >/dev/null
+  docker run -d --name cb-npm-pebble --network cb-npm-acme --network-alias pebble \
+    -e PEBBLE_VA_NOSLEEP=1 -e PEBBLE_AUTHZREUSE=0 -v "$base/ci-pebble.json:/fixture.json:ro" \
+    ghcr.io/letsencrypt/pebble:2.10.3@sha256:0c81f05db371f436c97fb894bd6d2ab8fc9c8e2ce40f8bef8a8e15941bcd75ef -config /fixture.json -strict >/dev/null
+  docker run -d --name nginx-proxy-manager-app-1 --network cb-npm-acme --network-alias cc.pow24.org \
+    -e IP_RANGES_FETCH_ENABLED=false -e LE_SERVER=https://pebble:14000/dir -e REQUESTS_CA_BUNDLE=/fixture-ca.pem \
+    -v "$base/ci-pebble-root.pem:/fixture-ca.pem:ro" --log-driver none -p 127.0.0.1:19881:81 -p 127.0.0.1:19843:443 \
     -e INITIAL_ADMIN_EMAIL=test@example.com -e INITIAL_ADMIN_PASSWORD="$FIXTURE_PASSWORD" \
     -v "/etc/copybridge-round/npm:/data/copybridge:ro" \
     jc21/nginx-proxy-manager:2.17.1@sha256:04a9d0835560b9719ab577275f84fe1f713298a1c1e2bdefa034b87f10e062e1 >/dev/null
-  trap 'docker rm -fv nginx-proxy-manager-app-1; dc down --volumes; sudo rm -rf -- "$tmp"' EXIT
+  trap 'docker rm -fv nginx-proxy-manager-app-1 cb-npm-pebble; docker network rm cb-npm-acme; dc down --volumes; sudo rm -rf -- "$tmp"' EXIT
   python3 "$base/npm-test.py" "$base"
   ndc down --volumes
 fi
@@ -51,10 +57,10 @@ if [ "${CB_TEST_OPS:-}" = 1 ]; then
   operation install
   operation start
   for i in $(seq 1 30); do
-    if curl -fsS --max-time 2 --noproxy '*' --connect-to cc.pow24.org:443:127.0.0.1:19843 --cacert ca.pem --cert laptop.pem --key laptop.key https://cc.pow24.org/health/ready >/dev/null; then break; fi
+    if curl -fsS --max-time 2 --noproxy '*' --connect-to cc.pow24.org:443:127.0.0.1:19843 --cacert pebble-root.pem --cert laptop.pem --key laptop.key https://cc.pow24.org/health/ready >/dev/null; then break; fi
     sleep 1
   done
-  curl -fsS --noproxy '*' --connect-to cc.pow24.org:443:127.0.0.1:19843 --cacert ca.pem --cert laptop.pem --key laptop.key https://cc.pow24.org/health/ready >/dev/null
+  curl -fsS --noproxy '*' --connect-to cc.pow24.org:443:127.0.0.1:19843 --cacert pebble-root.pem --cert laptop.pem --key laptop.key https://cc.pow24.org/health/ready >/dev/null
   operation status
   operation stop
   if operation status; then exit 1; fi
