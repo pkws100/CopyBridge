@@ -1,0 +1,28 @@
+name: copybridge-issuer
+services:
+  issuer:
+    image: certbot/certbot:v5.10.0@sha256:c5698da859429ccee0fcc299a8000368198222d1f9e789ab6e388b491e8ce06d
+    command:
+      - certonly
+      - --standalone
+      - --preferred-challenges=http
+      - --http-01-port=5002
+      - --server=https://acme-v02.api.letsencrypt.org/directory
+      - --cert-name=cc.pow24.org
+      - -d
+      - cc.pow24.org
+      - --non-interactive
+      - --agree-tos
+      - --email
+      - ${CB_ACME_EMAIL:?operator contact required}
+      - --keep-until-expiring
+    ports:
+      - "${CB_ACME_IP:?specific host IPv4 required}:80:5002"
+    volumes:
+      - "${CB_ACME_STATE:?private persistent directory required}:/etc/letsencrypt"
+    tmpfs: [/tmp, /var/lib/letsencrypt, /var/log/letsencrypt]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: {driver: none}
+    restart: "no"

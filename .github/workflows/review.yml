@@ -3,6 +3,12 @@ on: [pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
+  local-acme:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh tests/device-pilot/edge/acme/ci.sh
   reservation:
     runs-on: ubuntu-24.04
     timeout-minutes: 25

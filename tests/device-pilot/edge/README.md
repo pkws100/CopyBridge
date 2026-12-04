@@ -44,3 +44,5 @@ Nach aufgebautem TLS mit dem exakten Host und **vor** Nutztext zuerst anonymen Z
 ## CI-Nachweis und Grenzen
 
 Die CI verwendet das bestehende kurzlebige Loopback-Testzertifikat und verbindet sich ausschließlich zu 127.0.0.1; der HTTP-Host ist der geplante Name. Sie prüft die tatsächlich gestartete Compose-Topologie, die Syntax mit dem per Digest fixierten HAProxy, beide berechtigten Geräteidentitäten, Zurückweisung anonymer Clients, eines dritten CA-signierten Zertifikats mit behaupteter Headeridentität, falschen Hosts und falscher POST-Origin. Anschließend kontrolliert sie den Abbau. Der Test kontaktiert weder den vorgesehenen DNS-Namen noch den VPS. Er ersetzt keine Prüfung der öffentlichen Zertifikatskette, des realen Netzes oder der Endgeräte.
+
+Für eine Installation ohne vorhandenes Serverzertifikat übernimmt der separate [Certbot-Job mit geprüftem Rundensnapshot](acme/README.md) die Ausstellung und Erneuerung. Er ersetzt die manuelle Bereitstellung des Serverpaars in den obigen Vorbedingungen.
