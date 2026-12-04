@@ -1,0 +1,56 @@
+name: copybridge-issuer
+services:
+  issuer:
+    image: certbot/certbot:v5.10.0@sha256:c5698da859429ccee0fcc299a8000368198222d1f9e789ab6e388b491e8ce06d
+    command:
+      - certonly
+      - --webroot
+      - --webroot-path=/challenge
+      - --preferred-challenges=http
+      - --server=https://acme-v02.api.letsencrypt.org/directory
+      - --cert-name=cc.pow24.org
+      - -d
+      - cc.pow24.org
+      - --non-interactive
+      - --agree-tos
+      - --email
+      - ${CB_ACME_EMAIL:?operator contact required}
+      - --keep-until-expiring
+    depends_on:
+      challenge:
+        condition: service_healthy
+    volumes:
+      - tokens:/challenge
+      - "${CB_ACME_STATE:?private persistent directory required}:/etc/letsencrypt"
+    tmpfs: [/tmp, /var/lib/letsencrypt, /var/log/letsencrypt]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: {driver: none}
+    restart: "no"
+  challenge:
+    image: haproxy:3.2-alpine@sha256:6e68cf7542cc9e23f052ce6bf95af9d3373685fe1f766caa58a6620188f34099
+    user: haproxy
+    entrypoint: [haproxy]
+    command: [-W, -db, -f, /etc/challenge.cfg]
+    ports:
+      - "${CB_ACME_IP:?specific host IPv4 required}:80:5002"
+    volumes:
+      - tokens:/challenge:ro
+      - ./challenge.cfg:/etc/challenge.cfg:ro
+      - ./challenge.lua:/etc/challenge.lua:ro
+    networks: [ingress]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 5002"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+    restart: "no"
+    logging: {driver: none}
+networks:
+  ingress: {}
+volumes:
+  tokens: {}

@@ -1,0 +1,39 @@
+name: copybridge-protected
+x-locked: &locked
+  read_only: true
+  restart: "no"
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging: {driver: none}
+services:
+  edge:
+    <<: *locked
+    image: ${CB_IMAGE:?verified image required}
+    pull_policy: never
+    command: ["node","front.js"]
+    volumes: ["socket:/socket:ro","${CB_IDENTITY:?root-controlled round}:/identity:ro"]
+    networks: [entry]
+    ports: ["127.0.0.1:19443:8443"]
+    depends_on: [app]
+  app:
+    <<: *locked
+    image: ${CB_IMAGE:?verified image required}
+    pull_policy: never
+    volumes: ["socket:/socket"]
+    networks: [storage]
+    environment: {PUBLIC_ORIGIN: "https://cc.pow24.org", REDIS_URL: "redis://redis:6379"}
+    depends_on: [redis]
+  redis:
+    <<: *locked
+    image: redis:8.2-alpine@sha256:da23c2478319ceb4903857d77a2fd7aa5137d9e9d4c8165dafbacedac6403e95
+    user: redis
+    command: ["redis-server","--save","","--appendonly","no","--maxmemory","48mb","--maxmemory-policy","noeviction","--slowlog-log-slower-than","-1"]
+    networks: [storage]
+    tmpfs: [/data]
+networks:
+  entry: {}
+  storage: {internal: true}
+volumes:
+  socket:
+    driver: local
+    driver_opts: {type: tmpfs, device: tmpfs, o: "uid=1000,gid=1000,mode=0700"}

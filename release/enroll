@@ -1,0 +1,37 @@
+#!/bin/sh
+# Called only at the local root console after release verification.
+set -eu
+umask 077
+cd /opt/copybridge-release
+test "$(id -u)" = 0
+test "$(stat -c %u:%a /etc/copybridge-round)" = 0:700
+test ! -e /etc/sudoers.d/copybridge-round
+if getent passwd cb-round >/dev/null; then exit 1; fi
+if getent group cb-round >/dev/null; then exit 1; fi
+test ! -e /var/lib/cb-round
+sha256sum -c payload.sha256 >/dev/null
+pins=/etc/copybridge-round/identity
+openssl verify -purpose sslserver -verify_hostname cc.pow24.org -untrusted "$pins/server.pem" "$pins/server.pem"
+openssl x509 -noout -checkend 1260 -in "$pins/server.pem"
+openssl verify -purpose sslclient -CAfile "$pins/clients-ca.pem" "$pins/laptop.pem" "$pins/phone.pem"
+a=$(openssl x509 -fingerprint -sha256 -noout -in "$pins/laptop.pem")
+b=$(openssl x509 -fingerprint -sha256 -noout -in "$pins/phone.pem")
+test "$a" != "$b"
+pub=$(awk 'NF>=2 && $1=="ssh-ed25519" && $2 ~ /^[A-Za-z0-9+\/=]+$/ {print $1 " " $2}' /etc/copybridge-round/operations.pub)
+test "$(printf '%s\n' "$pub" | wc -l)" = 1
+printf '%s\n' "$pub" | ssh-keygen -lf - >/dev/null
+# Install privileges only after all immutable files and inputs have been checked.
+install -d -m 755 /var/lib/cb-round
+useradd -M -U -d /var/lib/cb-round -s /bin/sh cb-round
+install -d -m 755 /var/lib/cb-round/.ssh
+end=$(($(date +%s)+1200))
+printf '%s\n' "$end" > /etc/copybridge-round/expires
+expiry=$(date -u -d "@$end" +%Y%m%d%H%M%SZ)
+printf 'restrict,expiry-time="%s",command="/opt/copybridge-release/dispatch" %s\n' "$expiry" "$pub" > /var/lib/cb-round/.ssh/authorized_keys
+chmod 644 /var/lib/cb-round/.ssh/authorized_keys
+tmp=$(mktemp /etc/sudoers.d/.cb-round.XXXXXXXX)
+trap 'rm -f "$tmp"' EXIT
+printf '%s\n' 'cb-round ALL=(root) NOPASSWD: NOSETENV: /opt/copybridge-release/operate install, /opt/copybridge-release/operate start, /opt/copybridge-release/operate stop, /opt/copybridge-release/operate status' > "$tmp"
+chmod 440 "$tmp"
+visudo -cf "$tmp"
+mv "$tmp" /etc/sudoers.d/copybridge-round

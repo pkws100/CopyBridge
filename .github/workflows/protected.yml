@@ -1,0 +1,40 @@
+name: Protected release
+on: [pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  integrated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Verify application source and assemble offline package
+        run: |
+          set -eu
+          git diff --exit-code 83164fe2db6565b73ba93a31f059ce5d12ffb3a5 HEAD -- src public package.json package-lock.json
+          tag=copybridge-protected:$(git rev-parse HEAD)
+          docker build -f release/Dockerfile --tag "$tag" .
+          echo "CB_IMAGE=$tag" >> "$GITHUB_ENV"
+          mkdir bundle
+          cp release/{compose.yaml,operate,down,enroll,dispatch} bundle/
+          cp release/npm-host.py bundle/
+          chmod 755 bundle/{operate,down,enroll,dispatch}
+          echo "$tag" > bundle/image.tag
+          docker image inspect -f '{{.Id}}' "$tag" > bundle/image.id
+          docker save -o bundle/app.tar "$tag"
+          (cd bundle && sha256sum app.tar image.tag image.id compose.yaml >payload.sha256)
+          sudo cp -a bundle /opt/copybridge-release
+          sudo chown -R root:root /opt/copybridge-release
+      - name: Test local certificate issuance and renewal
+        run: sh release/acme/ci.sh
+      - name: Test both protected rounds and limited operator on runner
+        run: CB_TEST_NPM=1 CB_TEST_OPS=1 sh release/test.sh
+      - name: Seal tested release
+        run: tar -C bundle -czf copybridge-protected.tar.gz . && sha256sum copybridge-protected.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: protected-linux-amd64-${{ github.event.pull_request.head.sha || github.sha }}
+          path: copybridge-protected.tar.gz
+          retention-days: 14

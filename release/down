@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/bin/docker compose -p copybridge-protected -f /opt/copybridge-release/compose.yaml down --volumes
