@@ -12,7 +12,7 @@ def request(identity, method, path, body=None, token=None, host="cc.pow24.org"):
         ctx.load_cert_chain(identity+".pem", identity+".key")
     conn = http.client.HTTPSConnection("127.0.0.1",19443,context=ctx,timeout=4)
     if os.getenv("CB_NPM_TEST"):
-        conn.sock=ctx.wrap_socket(socket.create_connection(("127.0.0.1",19843),timeout=4),server_hostname="cc.pow24.org")
+        conn.sock=ctx.wrap_socket(socket.create_connection(("127.0.0.1",443),timeout=4),server_hostname="cc.pow24.org")
     headers={"Host":host,"Origin":"https://cc.pow24.org","Content-Type":"application/json",
              "X-Forwarded-Client-Cert":"laptop"}
     if token:

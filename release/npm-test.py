@@ -1,7 +1,7 @@
 """Disposable loopback NPM API only. No operator credentials or public ACME."""
 import json, os, pathlib, secrets, subprocess, sys, time
 import requests
-root="http://127.0.0.1:19881/api"
+root="http://127.0.0.1:81/api"
 def api(method,path,**args):
     r=requests.request(method,root+path,timeout=90,headers=headers,**args)
     if not r.ok: raise RuntimeError(f"NPM API {method} {path}: {r.status_code}")
@@ -12,7 +12,9 @@ for _ in range(90):
     try:
         tok=api("POST","/tokens",json={"identity":"test@example.com","secret":os.environ["FIXTURE_PASSWORD"]})
         break
-    except (requests.RequestException,RuntimeError): time.sleep(2)
+    except (requests.RequestException,RuntimeError) as exc:
+        if _ in (5,30,75): print('NPM startup:', str(exc)[:180], flush=True)
+        time.sleep(2)
 else: raise RuntimeError("NPM failed startup")
 headers={"Authorization":"Bearer "+tok["token"]}
 c=api("POST","/nginx/certificates",json={"provider":"letsencrypt","domain_names":["cc.pow24.org"],"meta":{}})
