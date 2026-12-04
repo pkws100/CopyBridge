@@ -1,0 +1,18 @@
+{
+  "id": "000102030405060708090a0b0c0d0e0f",
+  "host": "046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5",
+  "guest": "047cf27b188d034f7e8a52380304b51ac3c08969e277f21b35a60b48fc4766997807775510db8ed040293d9ac69f7430dbba7dade63ce982299e04b79d227873d1",
+  "fingerprint": "6ee117597099955f1ff1a4daafe1c57dcd2ee6bb907a70bd573c2b9209414b91",
+  "messages": {
+    "host": {
+      "proof": "52a2fb3ec1c241afc60bf53381228466ad957a32ec4ba97301b8c96f61fcf2d3",
+      "text": "DEV host\r\n  Prüftext 🌱\n",
+      "cipher": "020c018d0da3be86b7bf85f83f7357c7a2a8dbf46c31c6f1836792fea1454ce3899a90febc29e078a78927"
+    },
+    "guest": {
+      "proof": "5ab2170b764092f2c1b54ea2730901e986f2cf729e624a4d46070b2dafd0e8b8",
+      "text": "DEV guest\r\n  Prüftext 🌱\n",
+      "cipher": "069d73e9da48e1676628d6ca6ef09a624dc7f7a3c8138748d83f2b283aceb14bd2f16bac8b2009e85d5589ac"
+    }
+  }
+}

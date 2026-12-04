@@ -11,8 +11,13 @@ jobs:
       - run: docker compose config --quiet && docker compose up -d --build --wait
       - run: |
           python -m venv /tmp/cb-test
-          /tmp/cb-test/bin/pip install playwright==1.56.0
+          /tmp/cb-test/bin/pip install playwright==1.56.0 cryptography==50.0.0
           /tmp/cb-test/bin/playwright install --with-deps chromium
+          docker compose run --name cb-dev-profile --no-deps -d -p 127.0.0.1:8081:8081 -e CB_TEST_CONTAINER=1 -v "$PWD/tests/relay-profile:/app/tests/relay-profile:ro" app node tests/relay-profile/relay.js
+          trap 'docker rm -f cb-dev-profile >/dev/null' EXIT
+          curl --fail --silent --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8081/peer.html >/dev/null
+          /tmp/cb-test/bin/python tests/relay-profile/reference.py
+          /tmp/cb-test/bin/python tests/relay-profile/check.py
           /tmp/cb-test/bin/python tests/dev-channel/check.py
           /tmp/cb-test/bin/python tests/reservation.py
           /tmp/cb-test/bin/python tests/access.py

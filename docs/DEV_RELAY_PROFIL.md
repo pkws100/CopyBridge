@@ -1,0 +1,36 @@
+# Manueller Relay-Pfad · Interoperabilitätsentwurf vom 4. Dezember 2026
+
+**Reviewentscheidung:** Das in Abschnitt 2 geforderte manuelle CopyBridge-Profil lässt sich mit Web Crypto und unabhängigen Referenzvektoren untersuchen. Der DEV-Test setzt die klickgebundenen Rollen-HMACs direkt um. Das konkrete Byteformat und seine Sicherheitsannahmen sind ein neuer, zu prüfender Profilentwurf. Er stellt keinen bereits unabhängig geprüften Standard dar.
+
+## TLS-Exporter
+
+RFC 8446 §7.5 standardisiert den Export von Schlüsselmaterial mit Label und Kontext. Ein Exporter bestätigt allein keine Nutzerhandlung. Zwei Rollen könnten nach dem Klick mit exportierten, zweckgetrennten Schlüsseln eigene Proofs bilden; Labels, Transkript und Proof-Format wären dann weiterhin CopyBridge-Profilentscheidungen. Geprüfter Kandidat war das veröffentlichte Browserpaket @reclaimprotocol/tls 0.2.0. Seine Client-API nimmt Transportbytes über Callbacks entgegen. In den ausgelieferten Typdeklarationen fanden sich makeTLSClient, jedoch weder eine TLS-Serverrolle noch eine öffentliche RFC-8446-Exporterfunktion. Für zwei Browserenden über dem Relay ist die nötige Schnittstelle damit nicht nachgewiesen. Ein Zugriff auf interne TLS-Secrets scheidet für diesen Entwurf aus. Das Ergebnis gilt für das geprüfte Paket. [RFC 8446 §7.5](https://www.rfc-editor.org/rfc/rfc8446.html#section-7.5) · [Bibliothek](https://github.com/reclaimprotocol/tls) · [Paketversion](https://www.npmjs.com/package/@reclaimprotocol/tls/v/0.2.0)
+
+## Festes Byteprofil für unabhängige Prüfung
+
+Die folgende Fassung gilt ausschließlich für den manuellen Test. Ein Feld ist die Länge seines UTF-8-Inhalts als vorzeichenlose 32-Bit-Zahl in Netzwerkbytefolge, gefolgt von genau diesen Bytes. F(a,b,…) verkettet diese Felder ohne Trennzeichen. Hexfelder sind kleingeschriebene ASCII-Hexzeichen. Schlüssel verwenden unkomprimiertes SEC1-P-256-Format (65 Bytes vor Hexkodierung). Ein Client prüft seinen eigenen festgelegten Schlüssel, importiert den öffentlichen Punkt der Gegenseite per Web Crypto und verwirft identische Schlüssel.
+
+| Schritt | Exakte Eingaben |
+|---|---|
+| Kennung und Suite | V = CopyBridge/dev-manual-v1. S = P256/HKDF-SHA256/HMAC-SHA256/AES256GCM. |
+| Transkript | T = F(V,manual,S,sessionId,host,hostPublicHex,guest,guestPublicHex). sessionId ist eine zufällige 16-Byte-ID in Hex. |
+| Vollvergleich | H = SHA-256(T). Beide Nutzer vergleichen alle 64 Hexzeichen von H unabhängig in 16 Vierergruppen. Die Bindestriche gehören nur zur Anzeige. Der Tippcode dient ausschließlich zum Auffinden des Gastplatzes. |
+| Schlüssel | Z sind die 32 Bytes aus ECDH P-256. HKDF-SHA256 mit IKM=Z, Salt=H (roh), Info=F(V,purpose,sender), Länge=32. purpose ist approval oder traffic und sender ist host oder guest. Das ergibt vier Schlüssel. |
+| Freigabe | Erst nach Klick und Übereinstimmung des extern verglichenen Vollwerts: HMAC-SHA256 mit dem approval-Schlüssel des Senders über F(V,user-approved,sender,hex(H)). Vollständigen 32-Byte-Tag übertragen. Jede Seite verifiziert den Tag der Gegenrolle mit Web Crypto. |
+| Nutztext | Je Sender AES-256-GCM mit seinem traffic-Schlüssel, 128-Bit-Tag, IV = Sequenz als 96-Bit-Big-Endian-Zahl, Start bei 1. AAD = F(V,text,sessionId,hex(H),sender,dezimalerSequenzwert). UTF-8 ohne Normalisierung. Übertragung als Hex von Ciphertext mit angehängtem Tag. |
+
+Eine Clientinstanz bindet nur ein Schlüsselpaar. Der Sendezähler wird vor der Verschlüsselung verbraucht; der Button bleibt währenddessen gesperrt. Bei einem Fehler bricht die Fixture ab. Es gibt keine Wiederaufnahme oder Neuverschlüsselung mit derselben Sequenz. Auf der Gegenseite muss derselbe Sitzungs- und Rollenkontext gelten. Ein aktiver Relay kann Freigaben zurückhalten oder den Dienst stören. Ein ehrlicher Client fordert zusätzlich zur eigenen Zustimmung den gültigen Gegenproof. Dass ein Mensch tatsächlich verglichen und geklickt hat, setzt vertrauenswürdigen Clientcode und einen unabhängigen Vergleichskanal voraus.
+
+## Vertikaler Nachweis und seine Grenzen
+
+Die Test-Fixture ist außerhalb von public/ und des normalen Images. Die CI bindet sie ausschließlich in einen kurzlebigen zusätzlichen Testcontainer ein, mit Loopback-Hostport und Redis-Datenbank 15. Erstellung, Zeitbasis, Code-Index und Widerruf verwenden das unveränderte src/session.lua. Erst der gesonderte DEV-Adapter erweitert dieses Skript um atomare Gastreservierung, Proof- und Nachrichtenoperationen. Alle sitzungsbezogenen Daten einschließlich Ciphertext stehen im selben ablaufenden Redis-Hash. Es gibt keinen Direktkanal. Die öffentlichen API-Gates bleiben gesperrt.
+
+- reference.py verwendet Python cryptography mit OpenSSL und Python-HMAC als unabhängige Implementierung. Der eingecheckte vector.json ist mit den öffentlichen Testskalaren 1 und 2 reproduzierbar. Beide Browser-Richtungen müssen Fingerprint, vollständige Freigabe und Ciphertext bytegenau treffen und die Daten der Gegenrichtung entschlüsseln. Falsche Rolle und falsche Sequenz werden geprüft. Die Vektorschlüssel werden ausschließlich für diesen Vergleich importiert.
+- check.py erzeugt daneben frische, nicht exportierbare private Schlüssel in zwei isolierten Chromium-Kontexten, tippt den Code und den simulierten unabhängigen Vergleichswert ein und klickt beide Freigaben. Eine einzelne Freigabe erlaubt weder dem Client noch dem Relay das Senden. Bei Vergleichsfehler beendet die Fixture die Sitzung. Der Test vergleicht den Ciphertext im POST und beim Auslesen vom Relay sowie den entschlüsselten Text einschließlich Unicode, Leerzeichen und CR/LF auf beiden Geräten.
+- Getestet werden Ablehnung einer wiederholten Sequenz, einer übergroßen Nachricht und der 21. Nachricht sowie Widerruf beider Tokens für bereits gespeicherten Ciphertext. Für die Mengenprüfung sendet der Test zusätzlich synthetische opake Daten direkt an den Testadapter. Der Relay kann deren kryptografische Gültigkeit nicht prüfen.
+- Die absolute Zehn-Minuten-Frist wird im bestehenden Produkt-Relay-Test geprüft. Die neue Ciphertext-Fixture prüft vorzeitigen Widerruf. Das tatsächliche Zeitablaufen eines mit Ciphertext gefüllten Hashs, der 8-MiB-Grenzfall, ein vollständiger aktiver-Relay-Test, Redis-Neustart, reale Mobilgeräte und menschlicher Vergleich bleiben offen.
+- Das DEV-Frontend ist auf zwei feste synthetische Texte beschränkt. Der Loopback-Adapter ist kein gehärteter öffentlicher Server. Laborbedingungen wie ein dedizierter Redis, die fehlende Join-Abwehr im Adapter und die Hexkodierung dürfen nicht als Betriebskonfiguration übernommen werden.
+
+Reproduktion in der vorhandenen Docker-CI: siehe .github/workflows/review.yml. Lokal mit Redis auf Loopback-Port 16379, Node-Abhängigkeiten aus npm ci, Python Playwright, Chromium und cryptography 50.0.0: node tests/relay-profile/relay.js starten, dann python tests/relay-profile/reference.py und python tests/relay-profile/check.py ausführen. CHROMIUM kann den Browserpfad angeben.
+
+**Kleinster nächster Schritt:** Eine unabhängige Prüfung von T, Schlüsseltrennung, Nutzerfreigabe, Schutz gegen Rollentausch und dem kompletten Clientzustandsautomaten anhand der beiden Implementierungen und des Vektors. Erst nach dieser Prüfung über eine Übernahme in die öffentliche API entscheiden.

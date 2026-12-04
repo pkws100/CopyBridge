@@ -41,3 +41,5 @@ PASS bezeichnet hier nur vollständig belegte Zeilen. Bei NOT RUN sind bislang g
 Unabhängige Sicherheitsprüfung, Datenschutz-/Betriebsprüfung, Lizenzentscheidung und Markenprüfung sind offen. Der Entwurfs-PR dient ausschließlich dem Review.
 
 Der [Entscheidungsentwurf zum manuellen Pilot](MANUELLER_PILOT_ENTSCHEID.md) und die isolierte Browser-Fixture unter tests/dev-channel prüfen den vollständigen unabhängigen Vergleich und die anschließenden Freigaben auf einem nativen DTLS-Kanal. Der Produktstatus der Abnahmematrix bleibt offen.
+
+Der [manuelle Relay-Profilentwurf](DEV_RELAY_PROFIL.md) enthält den Test-only-Datenpfad, seine festen Byteformate und den unabhängig erzeugten Referenzvektor. Lokal bestanden am 4. Dezember 2026 mit Node, Redis 8.2.3, Chromium und Python cryptography 50.0.0: Vektorvergleich beider Rollen, manueller Beitritt, einseitige Sperre, Vergleichsfehler, beidseitige HMAC-Freigabe, verschlüsselter Hin-/Rücktransfer, Größen-/Anzahlprüfung und vorzeitiger Widerruf. Die öffentliche Produktabnahme bleibt ausstehend.
