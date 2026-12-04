@@ -47,7 +47,12 @@ except (OSError,http.client.RemoteDisconnected): pass
 
 for peer in {"iphone","samsung","other"}-{phone}:
     assert request(peer,"GET","/")[0]==403
-assert request(phone,"GET","/",host="wrong.example")[0] in (400,403,404,421) if not os.getenv("CB_NPM_TEST") else b"CopyBridge" not in request(phone,"GET","/",host="wrong.example")[1]
+try:
+    status,body=request(phone,"GET","/",host="wrong.example")
+except http.client.RemoteDisconnected:
+    pass  # The default NPM TLS site closes an unmatched host (nginx 444).
+else:
+    assert status in (400,403,404,421) and b"CopyBridge" not in body
 assert b"Der Server kann den Text lesen" in request("laptop","GET","/")[1]
 prefix="/api/v1/sessions"
 status,data=request("laptop","POST",prefix,{})
