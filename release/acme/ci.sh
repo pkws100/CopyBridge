@@ -22,6 +22,7 @@ s = s.replace('networks:\n  ingress:', """  pebble:
     environment:
       PEBBLE_VA_NOSLEEP: "1"
       PEBBLE_AUTHZREUSE: "0"
+      PEBBLE_WFE_NONCEREJECT: "0"
 networks:
   ingress:""")
 pathlib.Path("compose.yaml").write_text(s)

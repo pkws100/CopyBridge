@@ -32,7 +32,7 @@ if [ "${CB_TEST_NPM:-}" = 1 ]; then
   ndc(){ docker compose -f "$base/npm-compose.yaml" "$@"; }
   docker network create --internal cb-npm-acme >/dev/null
   docker run -d --name cb-npm-pebble --network cb-npm-acme --network-alias pebble \
-    -e PEBBLE_VA_NOSLEEP=1 -e PEBBLE_AUTHZREUSE=0 -v "$base/ci-pebble.json:/fixture.json:ro" \
+    -e PEBBLE_VA_NOSLEEP=1 -e PEBBLE_AUTHZREUSE=0 -e PEBBLE_WFE_NONCEREJECT=0 -v "$base/ci-pebble.json:/fixture.json:ro" \
     ghcr.io/letsencrypt/pebble:2.10.3@sha256:0c81f05db371f436c97fb894bd6d2ab8fc9c8e2ce40f8bef8a8e15941bcd75ef -config /fixture.json -strict >/dev/null
   docker run -d --name nginx-proxy-manager-app-1 --network cb-npm-acme --network-alias cc.pow24.org --tmpfs /etc/letsencrypt:mode=0700 \
     -e IP_RANGES_FETCH_ENABLED=false -e LE_SERVER=https://pebble:14000/dir -e REQUESTS_CA_BUNDLE=/fixture-ca.pem \
