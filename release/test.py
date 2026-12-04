@@ -25,18 +25,21 @@ def request(identity, method, path, body=None, token=None, host="cc.pow24.org"):
         conn.close()
 
 phone=os.environ["PHONE"]
+for _ in range(45):
+    try:
+        status=request(phone,"GET","/health/ready")[0]
+        if status==200: break
+        if _ in (5,20,40): print("readiness status",status,flush=True)
+    except OSError as exc:
+        if _ in (5,20,40): print("readiness",type(exc).__name__,str(exc)[:100],flush=True)
+    time.sleep(1)
+else: raise RuntimeError("release failed readiness")
 if os.getenv("CB_NPM_TEST"):
     public=http.client.HTTPConnection("127.0.0.1",80,timeout=3)
     public.request("GET","/",headers={"Host":"cc.pow24.org","X-Forwarded-Proto":"https"})
     denied=public.getresponse()
-    assert denied.status in (301,302,307,308,403) and b"CopyBridge" not in denied.read()
+    assert denied.status in (301,302,307,308,403) and b"CopyBridge" not in denied.read(), denied.status
     public.close()
-for _ in range(45):
-    try:
-        if request(phone,"GET","/health/ready")[0]==200: break
-    except OSError: pass
-    time.sleep(1)
-else: raise RuntimeError("release failed readiness")
 try:
     denied=request(None,"GET","/")[0]
     if denied not in (400,403): raise AssertionError("anonymous request reached app")
