@@ -21,14 +21,6 @@ if op == 'create' then
   redis.call('EXPIREAT','active',deadline)
   return {201,id,deadline}
 end
-if op == 'join' then
-  if limited('limit:join',300) or limited('join:'..ip,5) or limited('attempt:'..code,5) then return {429} end
-  id = redis.call('GET','code:'..code)
-  if not id then return {409} end
-  key = 'session:'..id
-  if redis.call('EXISTS',key)==0 or redis.call('HSETNX',key,'guest',who)==0 then return {409} end
-  return {200,id,redis.call('HGET',key,'deadline')}
-end
 local host,guest,deadline,lookup = unpack(redis.call('HMGET',key,'host','guest','deadline','code'))
 if (who ~= host and who ~= guest) or not deadline or tonumber(deadline)<=now then return {401} end
 if op == 'end' then

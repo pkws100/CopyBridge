@@ -10,20 +10,16 @@ with sync_playwright() as p:
     with a.expect_response(base) as response:
         a.get_by_role('button',name='Neue Session').click()
     host = response.value.json()
-    b.get_by_label('Beitrittscode').fill(host['code'])
-    with b.expect_response(base+'/join') as response:
-        b.get_by_role('button',name='Session beitreten').click()
-    guest = response.value.json()
-    path = '/' + guest['id']
-    for page in (a,b):
-        page.get_by_text('Zweites Gerät reserviert.').wait_for()
-    assert api('/join','POST',{'code':host['code']})[0] == 409
-    assert api(path+'/state',token='Z' * 43)[0] == 401
-    for participant in (host,guest):
-        assert api(path+'/messages','POST',{'text':'synthetic'},participant['token'])[0] == 403
-    b.get_by_role('button',name='Session beenden').click()
-    for page in (a,b):
-        page.get_by_text('Session beendet oder abgelaufen.').wait_for()
+    assert b.get_by_role('button',name='Session beitreten').count() == 0
+    status = b.evaluate("""async code => (await fetch('/api/v1/sessions/join', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({code})
+    })).status""", host['code'])
+    assert status == 403
+    path = '/' + host['id']
+    assert api(path+'/state',token=host['token'])[1]['state'] == 'WAITING'
+    assert api(path+'/messages','POST',{'text':'synthetic'},host['token'])[0] == 403
+    a.get_by_role('button',name='Session beenden').click()
+    a.get_by_text('Session beendet oder abgelaufen.').wait_for()
     assert api(path+'/state',token=host['token'])[0] == 401
     browser.close()
-print('PASS: two Chromium contexts, admission, isolation, blocked send, guest termination',flush=True)
+print('PASS: code-only admission disabled in browser and API, send blocked, session ended')

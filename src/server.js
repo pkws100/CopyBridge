@@ -85,27 +85,15 @@ const server = http.createServer(async (req, res) => {
       code = "",
       token,
       op;
-    if (req.method === "POST" && [prefix, prefix + "/join"].includes(path)) {
+    // No reviewed QR handshake exists. No request can reserve a guest.
+    if (path === prefix + "/join") fail(403);
+    if (req.method === "POST" && path === prefix) {
       const data = await body(req);
-      if (!data || typeof data !== "object" || Array.isArray(data)) fail(400);
+      if (!data || typeof data !== "object" || Array.isArray(data) || Object.keys(data).length) fail(400);
+      op = "create";
       token = randomBytes(32).toString("base64url");
-      if (path === prefix) {
-        if (Object.keys(data).length) fail(400);
-        op = "create";
-        id = randomBytes(16).toString("hex");
-        code = Array.from(randomBytes(8), (byte) => alphabet[byte & 31]).join(
-          "",
-        );
-      } else {
-        op = "join";
-        if (
-          Object.keys(data).length !== 1 ||
-          typeof data.code !== "string" ||
-          !/^[0-9A-HJKMNP-TV-Z]{8}$/.test(data.code)
-        )
-          fail(400);
-        code = data.code;
-      }
+      id = randomBytes(16).toString("hex");
+      code = Array.from(randomBytes(8), (byte) => alphabet[byte & 31]).join("");
     } else {
       const route =
         /^\/api\/v1\/sessions\/([a-f0-9]{32})(?:\/(state|handshake|messages))?$/.exec(
