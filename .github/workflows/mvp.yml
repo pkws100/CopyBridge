@@ -1,0 +1,32 @@
+name: HTTPS MVP acceptance
+on: [pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    env:
+      HTTPS_ORIGIN: https://localhost:18443
+      TEST_TLS_PEM: /tmp/cb-mvp-test.pem
+      COMPOSE_FILE: compose.yaml:compose.proxy.yaml:tests/compose.yaml
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create disposable loopback TLS fixture
+        run: |
+          umask 077
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout /tmp/cb-mvp-key -out /tmp/cb-mvp-cert
+          cat /tmp/cb-mvp-cert /tmp/cb-mvp-key > "$TEST_TLS_PEM"
+          sudo chown 99:99 "$TEST_TLS_PEM"
+      - name: Start isolated Docker stack
+        run: |
+          docker compose config --format json | python3 -c 'import json,sys; c=json.load(sys.stdin); assert all(not c["services"][x].get("ports") for x in ["app","redis"]); assert all(c["networks"][n]["internal"] for n in ["ingress","storage"]); assert c["services"]["front"]["ports"][0]["host_ip"]=="127.0.0.1"'
+          docker compose up --build -d --wait
+      - name: Install test browser
+        run: |
+          python -m venv /tmp/cb-mvp
+          /tmp/cb-mvp/bin/pip install playwright==1.56.0
+          /tmp/cb-mvp/bin/playwright install --with-deps chromium
+      - name: Exercise browser clipboard, API isolation, deletion and real deadline
+        run: /tmp/cb-mvp/bin/python tests/acceptance.py
+      - if: always()
+        run: docker compose down --volumes

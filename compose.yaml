@@ -1,0 +1,60 @@
+services:
+  app:
+    build: .
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      REDIS_URL: redis://redis:6379
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+    networks: [frontend, storage]
+    logging: {driver: none}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 192m
+    memswap_limit: 192m
+    ulimits: {core: 0}
+    cpus: 1
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+  redis:
+    image: redis:8.2-alpine@sha256:da23c2478319ceb4903857d77a2fd7aa5137d9e9d4c8165dafbacedac6403e95
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 96mb
+      - --maxmemory-policy
+      - noeviction
+      - --loglevel
+      - warning
+      - --slowlog-log-slower-than
+      - "-1"
+      - --latency-tracking
+      - "no"
+      - --crash-log-enabled
+      - "no"
+      - --crash-memcheck-enabled
+      - "no"
+    networks: [storage]
+    user: redis
+    tmpfs: [/data]
+    logging: {driver: none}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 192m
+    memswap_limit: 192m
+    ulimits: {core: 0}
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+networks:
+  frontend: {}
+  storage:
+    internal: true

@@ -1,0 +1,24 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000
+Öffne CopyBridge auf beiden Geräten.
+Bestätige die Nutzungsbedingungen.
+
+00:00:04.000 --> 00:00:09.000
+Starte auf dem ersten Gerät eine Sitzung.
+CopyBridge zeigt Einmalcode und QR-Code.
+
+00:00:09.000 --> 00:00:15.000
+Gib den Einmalcode auf dem zweiten Gerät ein
+oder scanne den QR-Code.
+
+00:00:15.000 --> 00:00:21.000
+Sende einen mehrzeiligen Beispieltext.
+Kopiere ihn auf dem anderen Gerät.
+
+00:00:21.000 --> 00:00:27.400
+Sende die Antwort in die andere Richtung.
+Auch dort kannst du den Text kopieren.
+
+00:00:27.400 --> 00:00:30.000
+Beende die Sitzung für alle Geräte.

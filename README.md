@@ -1,44 +1,49 @@
-# CopyBridge
+# CopyBridge · HTTPS-MVP
 
-**Copy anywhere. Paste everywhere.**
+Bestätige die Nutzungsbedingungen und starte auf einem Gerät eine Sitzung. Scanne auf dem anderen Gerät den QR-Code mit der Kamera oder gib den achtstelligen Einmalcode ein. Das Leerzeichen nach vier Zeichen dient der Lesbarkeit. Der Sitzungsstarter kann weitere Geräte einzeln einladen. Jede zusätzliche Einladung gilt für einen Beitritt und höchstens 60 Sekunden. Eine Sitzung fasst bis zu vier Geräte.
 
-Temporäre, bidirektionale Textübertragung zwischen iPhone, Android, PC und Mac – direkt im Browser, ohne Benutzerkonto, ohne Installation und unabhängig vom gemeinsamen WLAN.
+Gesendeter Text erreicht alle anderen Geräte, die zu diesem Zeitpunkt verbunden sind. Neu beigetretene Geräte erhalten danach gesendete Texte. Der zuletzt empfangene Text lässt sich kopieren. Nach zehn Minuten ab Erstellung endet die Sitzung. „Sitzung für alle beenden“ löscht die Texte sofort.
 
-## Projektstatus
+Die Oberfläche wählt Deutsch oder Englisch anhand der Browsersprache. Mit **DE** und **EN** lässt sich die Sprache auch in einer laufenden Sitzung wechseln. Unter **Design** stehen **System**, **Hell** und **Dunkel** zur Auswahl. Die Sprache und ein manuell gewähltes Design bleiben lokal im Browser gespeichert. **System** folgt dem Gerät und entfernt die gespeicherte Design-Auswahl. Die Oberfläche berücksichtigt reduzierte Bewegung.
 
-Konzept / initialer Entwicklungsauftrag. Noch keine lauffähige Anwendung, kein produktiver Dienst und kein abgeschlossenes Sicherheitsaudit.
+**Der Server kann den Text lesen.** HTTPS schützt die Übertragung bis zum Betreiber. Keine Passwörter oder privaten Schlüssel eingeben. Wer den Code zuerst einlöst, erhält den zweiten Platz. In Zwischenablagen und Editoren können Kopien erhalten bleiben.
 
-## Start für Codex
+Über **Tutorial ansehen** erreichst du eine kurze Demo mit der Oberfläche, Beispielen, Sprachausgabe, Untertiteln und einer Textanleitung in der gewählten Sprache. Beide Videos enthalten leise Hintergrundmusik. Die Videos, Vorschaubilder und Untertitel liegen in `public/tutorial/` und werden von CopyBridge ausgeliefert.
 
-1. [AGENTS.md](AGENTS.md) lesen.
-2. [docs/CODEX_AUFTRAG_MVP.md](docs/CODEX_AUFTRAG_MVP.md) vollständig lesen.
-3. [docs/SECURITY_AND_PROTOCOL.md](docs/SECURITY_AND_PROTOCOL.md) als verbindliche Sicherheitsanforderungen lesen.
-4. [docs/ABNAHME_UND_DEPLOYMENT.md](docs/ABNAHME_UND_DEPLOYMENT.md) beachten.
-5. MVP implementieren, Tests ausführen, Ergebnisse und offene Punkte im Projektstatus dokumentieren.
+## Produktentscheidung
 
-Der Auftrag ist die Spezifikation, nicht eine bereits vorhandene Implementierung. Sicherheitsanforderungen haben Vorrang gegenüber Komfort und Zeitersparnis.
+Christian hat für diese erste Version ausdrücklich serverlesbare Kurzzeitsitzungen ohne Kamera, Fingerprintvergleich oder zusätzliche Freigabe gewählt. Die bisherigen E2EE-Protokolldokumente und PR #1 beschreiben ein anderes Sicherheitsprofil für spätere Prüfung. Dieser Zweig basiert auf main e713af8. Docker-Basis, Runtime-Pins und Teile der HTTP-/Redis-Zugriffskontrolle stammen aus PR #1.
 
-## Geplanter MVP
+## Lokaler Betrieb
 
-- Neue Session erstellen oder per kurzem Code / QR-Link beitreten.
-- Zwei Geräte, in beiden Richtungen Text senden, empfangen und kopieren.
-- Absolute Sessionlaufzeit von zehn Minuten ab Erstellung, vorzeitiges Beenden möglich.
-- Browserseitige Verschlüsselung, authentifizierte Verbindung, kein Klartext auf dem Relay.
-- Responsive Oberfläche auf Deutsch und Englisch, installierbare PWA als Option.
-- Docker Compose: Web/API (PHP 8.4 oder eine begründet gewählte unterstützte PHP-Version) und privater Redis-Speicher ohne Persistenz.
-- Kein MySQL, keine Benutzerkonten, keine Tracker, keine Dateien im MVP.
+Docker und Compose ab 2.24.4 verwenden. Mit `docker compose up --build -d --wait` starten und auf demselben Gerät http://localhost:8080 öffnen. Diese lokale HTTP-Ausnahme bindet an Loopback. Abbau mit `docker compose down --volumes`.
 
-## Zielinstallation (nach Umsetzung)
+Für HTTPS setzt der Betreiber HTTPS_ORIGIN auf den exakten Ursprung und kombiniert compose.yaml mit compose.proxy.yaml. Ein TLS-Proxy am internen ingress-Netz leitet den Original-Host weiter. App und Redis veröffentlichen dabei keine Ports. Die CI-Probe bindet an Loopback und verwendet ein vergängliches Testzertifikat.
 
-```bash
-git clone https://github.com/pkws100/CopyBridge.git
-cd CopyBridge
-cp .env.example .env
-docker compose up -d --build
-```
+## Rechtliche Hinweise
 
-Die Befehle sind Zielvorgaben für die Implementierung; sie sind erst nach Fertigstellung der Docker-Dateien ausführbar. Öffentlich nur mit HTTPS und nach bestandenen Freigabeprüfungen betreiben. Ein vorhandener Reverse Proxy (z. B. Nginx Proxy Manager) soll nutzbar sein.
+Die Startseite verlinkt auf die zweisprachigen CopyBridge-Nutzungsbedingungen, die CopyBridge-Datenschutzerklärung und das PoW24-Impressum. Die Weboberfläche setzt die Bestätigung vor Start und Beitritt voraus. Sie hält sie im Arbeitsspeicher der Seite und sendet sie nicht an den Server. Bei einem QR-Aufruf bleibt der Code bis zur Bestätigung im Arbeitsspeicher. Stand und Inhalt der Rechtstexte werden in `public/legal/` gepflegt.
 
-## Lizenz und Projektname
+## Als Web-App verwenden
 
-CopyBridge ist der Arbeitsname. Keine Lizenzentscheidung, Markenprüfung oder Domainregistrierung erfolgt. Bis zur Entscheidung keine eigene Open-Source-Lizenz hinzufügen und keine Nutzungsrechte behaupten. Abhängigkeiten und deren Lizenzen dokumentieren.
+Auf iPhone und iPad öffnet Safari die Installation über das Teilen-Menü. Wähle „Zu Home-Bildschirm hinzufügen“ und aktiviere „Als Web-App öffnen“, falls angeboten. In Chrome auf Android findest du die Installationsoption im Browsermenü. Die App startet mit eigenem Symbol. [Apple-Anleitung](https://support.apple.com/de-de/guide/iphone/iphea86e5236/ios) · [Chrome-Anleitung](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=de)
+
+In der gestarteten Web-App zwischenspeichert der Service Worker ausschließlich die freigegebenen statischen Skripte, Stylesheets und Icons. Er versucht zuerst den Abruf vom Server und verwendet den Cache bei fehlgeschlagenem Netzabruf. Einladungsnavigationen, API-Anfragen und Sitzungsinhalte laufen außerhalb des Caches. Für Sitzungen ist eine Verbindung erforderlich.
+
+## Web-Build für Capacitor
+
+Nach `npm ci --ignore-scripts` erzeugt `npm run build:web` in `dist/` dieselben Web-Dateien, die der Server ausliefert. Das Verzeichnis enthält `index.html`, Module, Icons, Manifest und die Rechtstexte und kann später als `webDir` eines Capacitor-Projekts verwendet werden. [Capacitor-Buildanleitung](https://capacitorjs.com/docs/v8/getting-started)
+
+Für eine native App sind der HTTPS-API-Ursprung im API-Modul, die öffentlichen QR-Links und die Zwischenablage gezielt an die native Umgebung anzubinden. Der Browserbetrieb nutzt die bestehende Origin-Prüfung. Bei der späteren Anbindung bleiben Teilnehmer-Tokens im Arbeitsspeicher. [Capacitor-Konfiguration](https://capacitorjs.com/docs/v8/config) · [Capacitor-Zwischenablage](https://capacitorjs.com/docs/v8/apis/clipboard)
+
+## Codeaufteilung
+
+Der Browser-Einstieg in `public/app.js` steuert die Sitzung. `public/assets/` trennt API-Aufrufe und Anzeige. `src/server.js` behandelt HTTP-Anfragen, `src/Http/` listet die öffentlich ausgelieferten Dateien, und `src/Redis/` verwaltet die Verbindung zur Sitzungsspeicherung.
+
+## Sicherheit und Grenzen
+
+- Der Code hat 40 Zufallsbits. Redis verbraucht ihn atomar. Teilnehmer erhalten getrennte 256-Bit-Tokens, deren Hashes im Sitzungsschlüssel liegen. Tokens werden im Authorization-Header übertragen. Der Browser hält sie im Arbeitsspeicher. Antworten tragen no-store.
+- QR-Codes entstehen lokal im Browser mit `qrcode-generator@2.0.4` (MIT). Der Beitrittscode steht im URL-Fragment und wird vor dem Beitritt aus der Adresszeile entfernt. Wer eine gültige Einladung zuerst einlöst, belegt den jeweiligen Platz. [Bibliothek und Lizenz](https://github.com/kazuhikoarase/qrcode-generator/tree/js2.0.4)
+- Die ursprüngliche Frist gilt auch beim Einladen und Beitreten. Es gibt maximal 100 gleichzeitige Sitzungen, 8192 UTF-8-Byte je Text, 32 Texte pro Gerät und insgesamt 64 Texte pro Sitzung. Erstellen und Raten sind pro TCP-Gegenstelle und global begrenzt. Hinter einem Proxy teilen sich Nutzer dessen Kontingent. Behauptete Weiterleitungsheader haben keine Wirkung.
+- Der Redis-Datensatz mit den Nachrichten und der zugehörige Eintrag im Kapazitätsindex verfallen zur ursprünglichen Sitzungsfrist. Beim Beenden entfernt Redis beide sowie die noch vorhandenen Einmalcode-Zuordnungen. Eine berechtigte Löschung funktioniert auch am Redis-Speicherlimit. Redis kann den freigegebenen Arbeitsspeicher für neue Sitzungen wiederverwenden.
+- Die Browseroberfläche zeigt empfangene Daten als Text. Kopieren erfolgt auf Klick. Bei gesperrtem Clipboard-Zugriff markiert sie den Text für das Gerätemenü. App und Redis verwenden keine persistierten Container-Logs. Redis arbeitet mit einem 48-MiB-Datenlimit im Arbeitsspeicher und ohne RDB, AOF, Slowlog und Crash-Diagnosen. Die Container deaktivieren Swap und Core-Dumps. Infrastruktur-Snapshots und die Konfiguration des vorgeschalteten Proxys gehören zur Betriebsprüfung.

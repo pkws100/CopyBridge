@@ -1,0 +1,66 @@
+const cachePrefix = "copybridge-static-";
+const cacheName = cachePrefix + "v2";
+const staticTypes = new Map([
+  ["/app.js", "text/javascript"],
+  ["/style.css", "text/css"],
+  ["/assets/api.js", "text/javascript"],
+  ["/assets/dark.css", "text/css"],
+  ["/assets/i18n.js", "text/javascript"],
+  ["/assets/invite.js", "text/javascript"],
+  ["/assets/pwa.js", "text/javascript"],
+  ["/assets/qrcode.mjs", "text/javascript"],
+  ["/assets/theme.js", "text/javascript"],
+  ["/assets/view.js", "text/javascript"],
+  ["/favicon.svg", "image/svg+xml"],
+  ["/apple-touch-icon.png", "image/png"],
+  ["/assets/icons/icon-192.png", "image/png"],
+  ["/assets/icons/icon-512.png", "image/png"],
+  ["/assets/icons/icon-maskable-512.png", "image/png"],
+]);
+
+self.addEventListener("install", event => {
+  event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    for (const name of await caches.keys()) {
+      if (name.startsWith(cachePrefix) && name !== cacheName) await caches.delete(name);
+    }
+    await self.clients.claim();
+  })());
+});
+
+async function loadAsset(request, url, type) {
+  let response;
+  try {
+    response = await fetch(request, { cache: "no-cache" });
+  } catch (error) {
+    const cached = await caches.match(url.href, { cacheName });
+    if (cached) return cached;
+    throw error;
+  }
+
+  const contentType = response.headers.get("content-type")?.split(";", 1)[0].trim();
+  if (response.status === 200 && !response.redirected && contentType === type) {
+    try {
+      const cache = await caches.open(cacheName);
+      // Store only the public URL and static response, never the incoming request.
+      await cache.put(url.href, response.clone());
+    } catch {
+      // Continue serving fresh assets when Cache Storage is unavailable.
+    }
+  }
+  return response;
+}
+
+self.addEventListener("fetch", event => {
+  const { request } = event;
+  if (request.method !== "GET" || request.mode === "navigate" || request.destination === "document" ||
+      request.headers.has("authorization") || request.headers.has("range")) return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.href.includes("?") || url.href.includes("#")) return;
+  const type = staticTypes.get(url.pathname);
+  if (type) event.respondWith(loadAsset(request, url, type));
+});

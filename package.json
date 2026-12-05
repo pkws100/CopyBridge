@@ -1,0 +1,14 @@
+{
+  "name": "copybridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "build:web": "node scripts/build-web.js"
+  },
+  "dependencies": {
+    "@redis/client": "5.12.5",
+    "qrcode-generator": "2.0.4"
+  }
+}
