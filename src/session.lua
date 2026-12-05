@@ -2,6 +2,7 @@
 local op,id,code,who,ip,text,index = unpack(ARGV)
 local now = tonumber(redis.call('TIME')[1])
 local roles = {'host','guest','guest2','guest3'}
+local active = 'active:sessions'
 local function limited(key, limit)
   local count = redis.call('INCR', key)
   if count == 1 then redis.call('EXPIRE',key,60) end
@@ -12,19 +13,35 @@ local function releaseCode(code, id)
     redis.call('DEL','code:'..code)
   end
 end
-if limited('limit:all',12000) then return {429} end
+local function trackSession(sessionId, deadline)
+  redis.call('HSETEX',active,'EXAT',deadline,'FIELDS',1,sessionId,1)
+end
+local function migrateActiveSessions()
+  local entries = redis.call('ZRANGE','active',0,-1,'WITHSCORES')
+  if #entries == 0 then return end
+  for i = 1,#entries,2 do
+    local sessionId = entries[i]
+    local deadline = tonumber(entries[i+1])
+    if deadline > now and redis.call('EXISTS','session:'..sessionId) == 1 then
+      trackSession(sessionId,deadline)
+    end
+  end
+  redis.call('DEL','active')
+end
+-- Ending a session must not allocate a counter or wait for rate limits to reset.
+if op ~= 'end' and limited('limit:all',12000) then return {429} end
 local key = 'session:' .. id
 if op == 'create' then
   if limited('limit:create',200) or limited('create:'..ip,10) then return {429} end
-  redis.call('ZREMRANGEBYSCORE','active','-inf',now)
-  if redis.call('ZCARD','active') >= 100 then return {503} end
+  migrateActiveSessions()
+  -- HKEYS excludes expired fields even before Redis reclaims their memory.
+  if #redis.call('HKEYS',active) >= 100 then return {503} end
   if redis.call('EXISTS','code:'..code,key) > 0 then return {409} end
   local deadline = now + 600
   redis.call('HSET',key,'version','2','host',who,'code',code,'deadline',deadline)
   redis.call('EXPIREAT',key,deadline)
   redis.call('SET','code:'..code,id,'EXAT',deadline)
-  redis.call('ZADD','active',deadline,id)
-  redis.call('EXPIREAT','active',deadline)
+  trackSession(id,deadline)
   return {201,id,deadline}
 end
 if op == 'join' then
@@ -65,8 +82,9 @@ local inviteUntil = tonumber(inviteExpires) or 0
 if inviteUntil <= now then inviteUntil = 0 end
 if op == 'end' then
   redis.call('DEL',key)
-  if not guest then releaseCode(lookup,id) end
+  releaseCode(lookup,id)
   releaseCode(invite,id)
+  redis.call('HDEL',active,id)
   redis.call('ZREM','active',id)
   return {200}
 end

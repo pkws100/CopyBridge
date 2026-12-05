@@ -11,6 +11,8 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     mem_limit: 192m
+    memswap_limit: 192m
+    ulimits: {core: 0}
     cpus: 1
     depends_on:
       redis:
@@ -19,7 +21,26 @@ services:
       test: ["CMD", "node", "-e", "fetch('http://localhost:8080/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
   redis:
     image: redis:8.2-alpine@sha256:da23c2478319ceb4903857d77a2fd7aa5137d9e9d4c8165dafbacedac6403e95
-    command: ["redis-server","--save","","--appendonly","no","--maxmemory","48mb","--maxmemory-policy","noeviction","--slowlog-log-slower-than","-1","--latency-tracking","no"]
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 48mb
+      - --maxmemory-policy
+      - noeviction
+      - --loglevel
+      - warning
+      - --slowlog-log-slower-than
+      - "-1"
+      - --latency-tracking
+      - "no"
+      - --crash-log-enabled
+      - "no"
+      - --crash-memcheck-enabled
+      - "no"
     networks: [storage]
     user: redis
     tmpfs: [/data]
@@ -28,6 +49,8 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     mem_limit: 96m
+    memswap_limit: 96m
+    ulimits: {core: 0}
     cpus: 0.5
     healthcheck:
       test: ["CMD","redis-cli","ping"]

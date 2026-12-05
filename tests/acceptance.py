@@ -34,6 +34,10 @@ def state(r, token):
     return api("GET", "/"+r["id"]+"/state", token=token)[0]
 
 
+def active_deadline(room):
+    return int(redis("HEXPIRETIME", "active:sessions", "FIELDS", "1", room["id"]))
+
+
 def static_asset(path, mime_type):
     with urllib.request.urlopen(origin+path, context=tls) as response:
         assert response.headers.get_content_type() == mime_type
@@ -62,6 +66,7 @@ for path, language, title in [
 started = time.time()
 status, host = api("POST",data={})
 assert status == 201 and 598 <= host["deadline"]-started <= 601
+assert active_deadline(host) == host["deadline"]
 with concurrent.futures.ThreadPoolExecutor(2) as pool:
     attempts = list(pool.map(lambda _: api("POST","/join",{"code":host["code"]}),range(2)))
 assert sorted(s for s,_ in attempts) == [200,404]
@@ -78,6 +83,42 @@ assert redis("HEXISTS",key,"message:1") == "1"
 assert redis("HGET",key,"sent:host:1") == "1"
 assert api("POST",data={},source="https://elsewhere.invalid")[0] == 403
 assert api("POST","/join",{"code":host["code"]})[0] == 404
+
+# Simulate an existing session indexed by the older release.
+assert redis("HDEL", "active:sessions", host["id"]) == "1"
+assert redis("ZADD", "active", str(host["deadline"]), host["id"], "1", "expired-fixture") == "2"
+assert redis("EXPIREAT", "active", str(host["deadline"])) == "1"
+status, pressure_room = api("POST", data={})
+assert status == 201
+assert redis("EXISTS", "active") == "0"
+assert active_deadline(host) == int(redis("EXPIRETIME", key)) == host["deadline"]
+assert api("GET",route+"/next/1",token=guest["token"]) == (200, {"text": "Ablaufprobe"})
+
+pressure_route = "/"+pressure_room["id"]
+status, pressure_guest = api("POST", "/join", {"code": pressure_room["code"]})
+assert status == 200
+assert api("POST", pressure_route+"/send", {"index": 1, "text": "Speicherprobe"}, pressure_guest["token"])[0] == 200
+status, pending_invite = api("POST", pressure_route+"/invite", token=pressure_room["token"])
+assert status == 201
+prior_maxmemory = redis("CONFIG", "GET", "maxmemory").splitlines()[-1]
+try:
+    assert redis("CONFIG", "SET", "maxmemory", "1") == "OK"
+    assert api("POST", pressure_route+"/send", {"index": 2, "text": "Speichergrenze"}, pressure_guest["token"])[0] == 503
+finally:
+    assert redis("CONFIG", "SET", "maxmemory", prior_maxmemory) == "OK"
+
+assert redis("SET", "limit:all", "12000", "EX", "60") == "OK"
+try:
+    assert api("POST", pressure_route+"/send", {"index": 2, "text": "Anfragelimit"}, pressure_guest["token"])[0] == 429
+    assert redis("CONFIG", "SET", "maxmemory", "1") == "OK"
+    assert api("DELETE", pressure_route, token=host["token"])[0] == 401
+    assert api("DELETE", pressure_route, token=pressure_guest["token"])[0] == 200
+finally:
+    assert redis("CONFIG", "SET", "maxmemory", prior_maxmemory) == "OK"
+    redis("DEL", "limit:all")
+assert redis("EXISTS", "session:"+pressure_room["id"], "code:"+pending_invite["code"]) == "0"
+assert active_deadline(pressure_room) == -2
+print("PASS legacy index migration and complete authorized deletion under Redis memory pressure", flush=True)
 
 with sync_playwright() as p:
     spki = subprocess.check_output("openssl x509 -in /tmp/cb-mvp-cert -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl base64 -A",shell=True,text=True)
@@ -207,6 +248,7 @@ with sync_playwright() as p:
     expect(pb.locator("#entry")).to_be_visible()
     expect(pc.locator("#entry")).to_be_visible()
     assert redis("EXISTS","session:"+r["id"]) == "0"
+    assert active_deadline(r) == -2
     assert state(r,r["token"]) == state(r,other["token"]) == 401
     assert state(r,third["token"]) == state(r,fourth["token"]) == 401
     assert not a.cookies() and not b.cookies()
@@ -223,8 +265,14 @@ print("PASS supplemental invitation expires within 60 seconds with unchanged ses
 time.sleep(max(0,host["deadline"]-time.time()-7))
 assert api("POST",route+"/send",{"index":1,"text":"kurz vor Ende"},guest["token"])[0] == 200
 assert 0 < int(redis("TTL",key)) <= 8
+status, later = api("POST",data={})
+assert status == 201
 time.sleep(max(0,host["deadline"]-time.time()+1))
 assert state(host,host["token"]) == state(host,guest["token"]) == 401
 assert api("GET",route+"/next/1",token=guest["token"])[0] == 401
 assert redis("EXISTS",key,"code:"+host["code"]) == "0"
-print("PASS real 600-second expiry after late activity, both tokens rejected and payload deleted", flush=True)
+assert active_deadline(host) == -2
+assert active_deadline(later) == later["deadline"]
+assert state(later,later["token"]) == 200
+assert api("DELETE", "/"+later["id"], token=later["token"])[0] == 200
+print("PASS real 600-second expiry after late activity, payload and session index deleted while newer session kept", flush=True)

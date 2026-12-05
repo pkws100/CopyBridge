@@ -10,6 +10,8 @@ Das Web-App-Manifest, Startbildschirm-Icons und Favicon ermöglichen die Install
 
 Die zweisprachigen Nutzungsbedingungen regeln die zulässige Nutzung und die Haftung. Die Datenschutzseiten beschreiben die Verarbeitung durch CopyBridge und verlinken auf die Anbieterangaben von PoW24. Vor Start und Beitritt fragt die Weboberfläche nach einer Bestätigung, die für die geöffnete Seite gilt. Ein Beitritt per QR-Code wartet gegebenenfalls auf diese Bestätigung.
 
+Für die Sitzungsgrenze verwendet der HTTPS-MVP Redis-Hash-Felder mit derselben individuellen Ablaufzeit wie der zugehörige Sitzungsdatensatz. Beim Beenden werden der Datensatz, der Indexeintrag und die verbleibenden Code-Zuordnungen entfernt. Die Compose-Dienste deaktivieren Swap und Core-Dumps. Redis protokolliert nur Warnungen und schwerere Meldungen, und Compose speichert keine Container-Ausgabe der beiden Dienste.
+
 Lokale Prüfung mit Chromium, Node und Redis bestanden. Die Startseite blieb bei 320, 390, 412, 768 und 1280 Pixeln ohne horizontalen Überlauf. Hell-/Dunkelmodus, reduzierte Bewegung, Beitritt, Unicode-Texttransfer in beide Richtungen, Kopieraufruf und manueller Fallback bei simulierter Clipboard-API sowie das Sitzungsende wurden geprüft. Beide Compose-Konfigurationen waren gültig.
 
 Der getrennte HTTPS-MVP unterstützt serverlesbaren Text und den einmaligen Beitritt per Tippcode. README dokumentiert Produktentscheidung, Start, Grenzen und Abbau. Die frühere E2EE-Arbeit bleibt in PR #1.
