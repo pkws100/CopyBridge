@@ -1,20 +1,20 @@
 const cachePrefix = "copybridge-static-";
-const cacheName = cachePrefix + "v3";
+const cacheName = cachePrefix + "v4";
 const staticTypes = new Map([
   ["/app.js", "text/javascript"],
-  ["/app.js?v=3", "text/javascript"],
+  ["/app.js?v=4", "text/javascript"],
   ["/style.css", "text/css"],
-  ["/style.css?v=3", "text/css"],
+  ["/style.css?v=4", "text/css"],
   ["/assets/api.js", "text/javascript"],
   ["/assets/dark.css", "text/css"],
   ["/assets/i18n.js", "text/javascript"],
-  ["/assets/i18n.js?v=3", "text/javascript"],
+  ["/assets/i18n.js?v=4", "text/javascript"],
   ["/assets/invite.js", "text/javascript"],
   ["/assets/pwa.js", "text/javascript"],
   ["/assets/qrcode.mjs", "text/javascript"],
   ["/assets/theme.js", "text/javascript"],
   ["/assets/view.js", "text/javascript"],
-  ["/assets/view.js?v=3", "text/javascript"],
+  ["/assets/view.js?v=4", "text/javascript"],
   ["/favicon.svg", "image/svg+xml"],
   ["/apple-touch-icon.png", "image/png"],
   ["/assets/icons/icon-192.png", "image/png"],
