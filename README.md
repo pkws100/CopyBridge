@@ -4,7 +4,7 @@ Bestätige die Nutzungsbedingungen und starte auf einem Gerät eine Sitzung. Sca
 
 Gesendeter Text erreicht alle anderen Geräte, die zu diesem Zeitpunkt verbunden sind. Neu beigetretene Geräte erhalten danach gesendete Texte. Der zuletzt empfangene Text lässt sich kopieren. Nach zehn Minuten ab Erstellung endet die Sitzung. „Sitzung für alle beenden“ löscht die Texte sofort.
 
-Die Oberfläche wählt Deutsch oder Englisch anhand der Browsersprache. Mit **DE** und **EN** lässt sich die Sprache auch in einer laufenden Sitzung wechseln. Die Auswahl wird lokal im Browser gespeichert. Die Oberfläche nutzt das helle oder dunkle Systemdesign und berücksichtigt reduzierte Bewegung.
+Die Oberfläche wählt Deutsch oder Englisch anhand der Browsersprache. Mit **DE** und **EN** lässt sich die Sprache auch in einer laufenden Sitzung wechseln. Unter **Design** stehen **System**, **Hell** und **Dunkel** zur Auswahl. Die Sprache und ein manuell gewähltes Design bleiben lokal im Browser gespeichert. **System** folgt dem Gerät und entfernt die gespeicherte Design-Auswahl. Die Oberfläche berücksichtigt reduzierte Bewegung.
 
 **Der Server kann den Text lesen.** HTTPS schützt die Übertragung bis zum Betreiber. Keine Passwörter oder privaten Schlüssel eingeben. Wer den Code zuerst einlöst, erhält den zweiten Platz. In Zwischenablagen und Editoren können Kopien erhalten bleiben.
 

@@ -3,14 +3,16 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#f3f6fd" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#101725" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#101725" media="(prefers-color-scheme: dark)" data-dark-theme>
+    <meta name="theme-color" content="#f3f6fd">
     <meta name="apple-mobile-web-app-title" content="CopyBridge">
     <title>CopyBridge – Text zwischen Geräten senden</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/assets/dark.css" media="(prefers-color-scheme: dark)" blocking="render" data-dark-theme>
+    <script src="/assets/theme.js"></script>
     <script type="module" src="/app.js"></script>
     <script type="module" src="/assets/pwa.js"></script>
   </head>
@@ -21,13 +23,23 @@
           <span class="brand-mark" aria-hidden="true"></span>
           <span>CopyBridge</span>
         </div>
-        <div class="language-switch" role="group" aria-label="Sprache wählen" data-i18n-label="chooseLanguage">
-          <button class="language-option" type="button" lang="de" data-language="de" aria-label="Deutsch" aria-pressed="true">
-            <span class="language-flag flag-de" aria-hidden="true"></span> DE
-          </button>
-          <button class="language-option" type="button" lang="en" data-language="en" aria-label="English" aria-pressed="false">
-            <span class="language-flag flag-en" aria-hidden="true"></span> EN
-          </button>
+        <div class="site-preferences">
+          <label class="theme-setting">
+            <span data-i18n="themeLabel">Design</span>
+            <select id="theme-select" disabled>
+              <option value="system" data-i18n="themeSystem">System</option>
+              <option value="light" data-i18n="themeLight">Hell</option>
+              <option value="dark" data-i18n="themeDark">Dunkel</option>
+            </select>
+          </label>
+          <div class="language-switch" role="group" aria-label="Sprache wählen" data-i18n-label="chooseLanguage">
+            <button class="language-option" type="button" lang="de" data-language="de" aria-label="Deutsch" aria-pressed="true">
+              <span class="language-flag flag-de" aria-hidden="true"></span> DE
+            </button>
+            <button class="language-option" type="button" lang="en" data-language="en" aria-label="English" aria-pressed="false">
+              <span class="language-flag flag-en" aria-hidden="true"></span> EN
+            </button>
+          </div>
         </div>
       </header>
 
@@ -148,7 +160,7 @@
             <summary data-i18n="privacyHeading">Datenschutz auf einen Blick</summary>
             <div class="footer-details">
               <p data-i18n="privacyService">CopyBridge verarbeitet Texte und Sitzungsdaten zum Übertragen zwischen Geräten. Zur Missbrauchsabwehr verwenden wir kurzlebige Anfragelimits mit pseudonymisierten Verbindungsdaten.</p>
-              <p data-i18n="privacyDevice">Dein Browser speichert eine ausdrücklich gewählte Sprache. Beim Start als Web-App kann er Symbole, Stylesheets und Skripte zwischenspeichern. Texte, Einmalcodes und Sitzungstokens werden dabei nicht zwischengespeichert.</p>
+              <p data-i18n="privacyDevice">Dein Browser speichert die von dir gewählte Sprache und ein ausdrücklich gewähltes helles oder dunkles Design. Beim Start als Web-App kann er Symbole, Stylesheets und Skripte zwischenspeichern. Texte, Einmalcodes und Sitzungstokens werden dabei nicht zwischengespeichert.</p>
               <p data-i18n="termsStorage">Die Bestätigung der Nutzungsbedingungen gilt für die geöffnete Seite und wird beim Neuladen zurückgesetzt.</p>
             </div>
           </details>

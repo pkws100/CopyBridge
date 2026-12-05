@@ -2,6 +2,8 @@
 
 Start, Beitritt und Texttransfer verwenden ein Mobile-First-Layout mit größeren Touch-Zielen, Systemdesign und reduzierbarer Bewegung. Browser-API, Anzeige, HTTP-Dateiliste und Redis-Zugriff liegen in separaten Modulen.
 
+Das Design lässt sich oben zwischen System, Hell und Dunkel umschalten. Eine manuelle Auswahl bleibt lokal im Browser gespeichert und gilt auch für die CopyBridge-Rechtstexte. Das Systemdesign folgt dem Gerät.
+
 Die Oberfläche verwendet Deutsch oder Englisch anhand der Browsersprache und speichert eine ausdrücklich gewählte Sprache lokal. Ein Sprachwechsel erhält die laufende Sitzung. Der Datenschutzhinweis erklärt den serverseitigen Ablauf der Sitzungsinhalte nach zehn Minuten und das frühere Löschen beim Beenden. Ein lokaler Chromium-Test mit Node und Redis prüfte deutsche und englische Browserprofile, englische Vorauswahl für Französisch, Speicherung der Auswahl und Sprachwechsel während eines Texttransfers.
 
 Der HTTPS-MVP zeigt Einmalcodes in zwei Vierergruppen und erzeugt QR-Codes für denselben Beitritt. Der Sitzungsstarter kann bis zu drei andere Geräte einzeln einladen. Zusätzliche Einladungen verfallen nach höchstens 60 Sekunden. Lokale Tests mit Node, Redis und Chromium prüften den gruppierten Code, konkurrierende Beitritte, vier Plätze, die unveränderte Sitzungsfrist, Texttransfer und Kopieren. Ein unabhängiger Decoder las beide QR-Codes aus dem Canvas. Ein weiterer Test bestätigte, dass bestehende Zwei-Geräte-Sitzungen mit ihrer ursprünglichen Frist weiterlaufen.
