@@ -8,7 +8,7 @@ Die Oberfläche wählt Deutsch oder Englisch anhand der Browsersprache. Mit **DE
 
 **Der Server kann den Text lesen.** HTTPS schützt die Übertragung bis zum Betreiber. Keine Passwörter oder privaten Schlüssel eingeben. Wer den Code zuerst einlöst, erhält den zweiten Platz. In Zwischenablagen und Editoren können Kopien erhalten bleiben.
 
-Über **Tutorial ansehen** erreichst du eine kurze Demo mit der Oberfläche, Beispielen, Untertiteln und einer Textanleitung in der gewählten Sprache. Die Videos, Vorschaubilder und Untertitel liegen in `public/tutorial/` und werden von CopyBridge ausgeliefert.
+Über **Tutorial ansehen** erreichst du eine kurze Demo mit der Oberfläche, Beispielen, Sprachausgabe, Untertiteln und einer Textanleitung in der gewählten Sprache. Beide Videos enthalten leise Hintergrundmusik. Die Videos, Vorschaubilder und Untertitel liegen in `public/tutorial/` und werden von CopyBridge ausgeliefert.
 
 ## Produktentscheidung
 
