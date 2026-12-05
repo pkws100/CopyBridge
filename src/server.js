@@ -43,7 +43,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   );
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -60,7 +60,7 @@ const server = http.createServer(async (req, res) => {
     if (req.headers.host !== local.host && !(path === "/health/ready" && req.headers.host === "localhost:8080")) fail(403);
     if (req.method === "GET" && files.has(path)) {
       const [type, bytes] = files.get(path);
-      res.writeHead(200, { "Content-Type": type + "; charset=utf-8" });
+      res.writeHead(200, { "Content-Type": type.startsWith("text/") ? type + "; charset=utf-8" : type });
       return res.end(bytes);
     }
     if (req.method === "GET" && path === "/health/live") return send(200);

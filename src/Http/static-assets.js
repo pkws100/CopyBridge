@@ -32,10 +32,18 @@ export async function loadStaticAssets() {
     ["/", "index.html", "text/html"],
     ["/app.js", "app.js", "text/javascript"],
     ["/style.css", "style.css", "text/css"],
+    ["/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json"],
+    ["/sw.js", "sw.js", "text/javascript"],
+    ["/favicon.svg", "favicon.svg", "image/svg+xml"],
+    ["/apple-touch-icon.png", "apple-touch-icon.png", "image/png"],
     ["/assets/api.js", "assets/api.js", "text/javascript"],
     ["/assets/i18n.js", "assets/i18n.js", "text/javascript"],
     ["/assets/invite.js", "assets/invite.js", "text/javascript"],
+    ["/assets/pwa.js", "assets/pwa.js", "text/javascript"],
     ["/assets/view.js", "assets/view.js", "text/javascript"],
+    ["/assets/icons/icon-192.png", "assets/icons/icon-192.png", "image/png"],
+    ["/assets/icons/icon-512.png", "assets/icons/icon-512.png", "image/png"],
+    ["/assets/icons/icon-maskable-512.png", "assets/icons/icon-maskable-512.png", "image/png"],
   ]) {
     const bytes = await readFile(new URL("../../public/" + file, import.meta.url));
     files.set(path, [type, bytes]);

@@ -483,6 +483,44 @@ textarea {
   margin-block-start: .45rem;
 }
 
+.footer-section {
+  margin-block-start: .65rem;
+  padding-block: .2rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.footer-section summary,
+.legal-link {
+  color: var(--accent-ink);
+  font-weight: 660;
+}
+
+.footer-section summary {
+  min-block-size: 2.75rem;
+  cursor: pointer;
+  padding-block: .45rem;
+}
+
+.footer-section a {
+  color: var(--accent-ink);
+}
+
+.legal-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+}
+
+.install-button {
+  inline-size: auto;
+  margin-block: .45rem;
+}
+
+.site-footer :is(summary, a):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
 #entry:not([hidden]),
 #room:not([hidden]) {
   animation: arrive 340ms cubic-bezier(.2, .7, .3, 1) both;

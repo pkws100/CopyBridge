@@ -3,9 +3,16 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f3f6fd" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#101725" media="(prefers-color-scheme: dark)">
+    <meta name="apple-mobile-web-app-title" content="CopyBridge">
     <title>CopyBridge – Text zwischen Geräten senden</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
     <link rel="stylesheet" href="/style.css">
     <script type="module" src="/app.js"></script>
+    <script type="module" src="/assets/pwa.js"></script>
   </head>
   <body>
     <div class="page-shell">
@@ -111,6 +118,25 @@
       <footer class="site-footer">
         <p data-i18n="footerRetention">Der Server löscht Sitzungsinhalte beim Beenden, spätestens zehn Minuten nach Sitzungsstart. Kopierter Text bleibt auf deinem Gerät.</p>
         <p data-i18n="footerTransport">HTTPS schützt die Übertragung. Der Server kann den Text lesen. Sende keine Passwörter oder privaten Schlüssel.</p>
+
+        <div id="app-installation" class="footer-section">
+          <button id="install-app" class="button secondary install-button" type="button" data-i18n="installApp" hidden>App installieren</button>
+          <details id="install-help">
+            <summary data-i18n="installHelp">Zum Home-Bildschirm hinzufügen</summary>
+            <p data-i18n="installIos">iPhone und iPad: Öffne CopyBridge in Safari. Wähle im Teilen-Menü „Zu Home-Bildschirm hinzufügen“. Aktiviere „Als Web-App öffnen“, falls diese Option erscheint.</p>
+            <p data-i18n="installAndroid">Android: Öffne das Menü in Chrome und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.</p>
+          </details>
+        </div>
+
+        <details id="privacy-notice" class="footer-section">
+          <summary data-i18n="privacyHeading">Datenschutz</summary>
+          <p data-i18n="privacyService">CopyBridge verarbeitet Texte und Sitzungsdaten zum Übertragen zwischen Geräten. Zur Missbrauchsabwehr verwenden wir kurzlebige Anfragelimits mit pseudonymisierten Verbindungsdaten.</p>
+          <p data-i18n="privacyDevice">Dein Browser speichert eine ausdrücklich gewählte Sprache. Beim Start als Web-App kann er Symbole, Stylesheets und Skripte zwischenspeichern. Texte, Einmalcodes und Sitzungstokens werden dabei nicht zwischengespeichert.</p>
+          <p><a href="https://pow24.org/de/datenschutz/" target="_blank" rel="noopener noreferrer"
+            data-i18n="privacyContact" data-i18n-href="privacyContactUrl">Datenschutzkontakt und deine Rechte bei PoW24</a></p>
+        </details>
+        <a id="legal-notice" class="legal-link" href="https://pow24.org/de/impressum/" target="_blank"
+          rel="noopener noreferrer" data-i18n="legalNotice" data-i18n-href="legalNoticeUrl">Impressum</a>
       </footer>
     </div>
   </body>

@@ -18,6 +18,18 @@ Docker und Compose ab 2.24.4 verwenden. Mit `docker compose up --build -d --wait
 
 Für HTTPS setzt der Betreiber HTTPS_ORIGIN auf den exakten Ursprung und kombiniert compose.yaml mit compose.proxy.yaml. Ein TLS-Proxy am internen ingress-Netz leitet den Original-Host weiter. App und Redis veröffentlichen dabei keine Ports. Die CI-Probe bindet an Loopback und verwendet ein vergängliches Testzertifikat.
 
+## Als Web-App verwenden
+
+Auf iPhone und iPad öffnet Safari die Installation über das Teilen-Menü. Wähle „Zu Home-Bildschirm hinzufügen“ und aktiviere „Als Web-App öffnen“, falls angeboten. In Chrome auf Android findest du die Installationsoption im Browsermenü. Die App startet mit eigenem Symbol. [Apple-Anleitung](https://support.apple.com/de-de/guide/iphone/iphea86e5236/ios) · [Chrome-Anleitung](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=de)
+
+In der gestarteten Web-App zwischenspeichert der Service Worker ausschließlich die freigegebenen statischen Skripte, Stylesheets und Icons. Er versucht zuerst den Abruf vom Server und verwendet den Cache bei fehlgeschlagenem Netzabruf. Einladungsnavigationen, API-Anfragen und Sitzungsinhalte laufen außerhalb des Caches. Für Sitzungen ist eine Verbindung erforderlich.
+
+## Web-Build für Capacitor
+
+Nach `npm ci --ignore-scripts` erzeugt `npm run build:web` in `dist/` dieselben Web-Dateien, die der Server ausliefert. Das Verzeichnis enthält `index.html`, Module, Icons und Manifest und kann später als `webDir` eines Capacitor-Projekts verwendet werden. [Capacitor-Buildanleitung](https://capacitorjs.com/docs/v8/getting-started)
+
+Für eine native App sind der HTTPS-API-Ursprung im API-Modul, die öffentlichen QR-Links und die Zwischenablage gezielt an die native Umgebung anzubinden. Der Browserbetrieb nutzt die bestehende Origin-Prüfung. Bei der späteren Anbindung bleiben Teilnehmer-Tokens im Arbeitsspeicher. [Capacitor-Konfiguration](https://capacitorjs.com/docs/v8/config) · [Capacitor-Zwischenablage](https://capacitorjs.com/docs/v8/apis/clipboard)
+
 ## Codeaufteilung
 
 Der Browser-Einstieg in `public/app.js` steuert die Sitzung. `public/assets/` trennt API-Aufrufe und Anzeige. `src/server.js` behandelt HTTP-Anfragen, `src/Http/` listet die öffentlich ausgelieferten Dateien, und `src/Redis/` verwaltet die Verbindung zur Sitzungsspeicherung.

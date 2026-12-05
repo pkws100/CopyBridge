@@ -3,6 +3,7 @@ import concurrent.futures
 import json
 import re
 import ssl
+import struct
 import subprocess
 import time
 import urllib.error
@@ -31,6 +32,24 @@ def redis(*args):
 
 def state(r, token):
     return api("GET", "/"+r["id"]+"/state", token=token)[0]
+
+
+def static_asset(path, mime_type):
+    with urllib.request.urlopen(origin+path, context=tls) as response:
+        assert response.headers.get_content_type() == mime_type
+        return response.read()
+
+
+manifest = json.loads(static_asset("/manifest.webmanifest", "application/manifest+json"))
+assert manifest["id"] == manifest["scope"] == manifest["start_url"] == "/"
+assert manifest["display"] == "standalone"
+icons = {(icon["sizes"], icon["purpose"]) for icon in manifest["icons"]}
+assert {("192x192","any"),("512x512","any"),("512x512","maskable")} <= icons
+for icon in [*manifest["icons"], {"src":"/apple-touch-icon.png","sizes":"180x180"}]:
+    png = static_asset(icon["src"], "image/png")
+    assert png[:8] == b"\x89PNG\r\n\x1a\n"
+    assert struct.unpack(">II", png[16:24]) == tuple(map(int, icon["sizes"].split("x")))
+assert b"<svg" in static_asset("/favicon.svg", "image/svg+xml")
 
 started = time.time()
 status, host = api("POST",data={})
@@ -69,8 +88,16 @@ with sync_playwright() as p:
     expect(pb.locator("#entry")).to_have_css("animation-name", "none")
     expect(pa.locator("html")).to_have_attribute("lang", "de")
     expect(pb.locator("html")).to_have_attribute("lang", "en")
+    expect(pa.locator("link[rel=manifest]")).to_have_attribute("href", "/manifest.webmanifest")
+    expect(pa.locator("#legal-notice")).to_have_attribute("href", "https://pow24.org/de/impressum/")
+    expect(pb.locator("#legal-notice")).to_have_attribute("href", "https://pow24.org/en/legal-notice/")
+    pa.locator("#install-help summary").click()
+    expect(pa.locator("#install-help")).to_contain_text("Als Web-App öffnen")
+    pb.locator("#privacy-notice summary").click()
+    expect(pb.locator("#privacy-notice")).to_contain_text("one-time codes or session tokens")
     pb.get_by_role("button", name="Deutsch", exact=True).click()
     expect(pb.get_by_role("button", name="Beitreten", exact=True)).to_be_visible()
+    expect(pb.locator("#legal-notice")).to_have_attribute("href", "https://pow24.org/de/impressum/")
     pb.reload()
     expect(pb.locator("html")).to_have_attribute("lang", "de")
     pb.get_by_role("button", name="English", exact=True).click()

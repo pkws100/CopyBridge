@@ -6,6 +6,8 @@ Die Oberfläche verwendet Deutsch oder Englisch anhand der Browsersprache und sp
 
 Der HTTPS-MVP zeigt Einmalcodes in zwei Vierergruppen und erzeugt QR-Codes für denselben Beitritt. Der Sitzungsstarter kann bis zu drei andere Geräte einzeln einladen. Zusätzliche Einladungen verfallen nach höchstens 60 Sekunden. Lokale Tests mit Node, Redis und Chromium prüften den gruppierten Code, konkurrierende Beitritte, vier Plätze, die unveränderte Sitzungsfrist, Texttransfer und Kopieren. Ein unabhängiger Decoder las beide QR-Codes aus dem Canvas. Ein weiterer Test bestätigte, dass bestehende Zwei-Geräte-Sitzungen mit ihrer ursprünglichen Frist weiterlaufen.
 
+Das Web-App-Manifest, Startbildschirm-Icons und Favicon ermöglichen die Installation im Browser. Der Service Worker kann beim Start als Web-App freigegebene statische Dateien zwischenspeichern. Installationshilfe, CopyBridge-Datenschutzhinweis und Verweise auf PoW24 sind auf Deutsch und Englisch verfügbar. Der Web-Build stellt die installierbaren Web-Dateien für einen späteren Capacitor-Wrapper zusammen.
+
 Lokale Prüfung mit Chromium, Node und Redis bestanden. Die Startseite blieb bei 320, 390, 412, 768 und 1280 Pixeln ohne horizontalen Überlauf. Hell-/Dunkelmodus, reduzierte Bewegung, Beitritt, Unicode-Texttransfer in beide Richtungen, Kopieraufruf und manueller Fallback bei simulierter Clipboard-API sowie das Sitzungsende wurden geprüft. Beide Compose-Konfigurationen waren gültig.
 
 Der getrennte HTTPS-MVP unterstützt serverlesbaren Text und den einmaligen Beitritt per Tippcode. README dokumentiert Produktentscheidung, Start, Grenzen und Abbau. Die frühere E2EE-Arbeit bleibt in PR #1.

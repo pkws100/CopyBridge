@@ -67,6 +67,9 @@ export function renderLanguage({ deadline, deviceCount, inviteSeconds } = {}) {
   for (const element of document.querySelectorAll("[data-i18n-label]")) {
     element.setAttribute("aria-label", translate(element.dataset.i18nLabel));
   }
+  for (const element of document.querySelectorAll("[data-i18n-href]")) {
+    element.href = translate(element.dataset.i18nHref);
+  }
   for (const option of languageOptions) {
     option.setAttribute("aria-pressed", String(option.dataset.language === language));
   }
