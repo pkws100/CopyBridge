@@ -59,30 +59,38 @@ for path, language, title in [
     ("/en/terms/", "en", "Terms of use"),
     ("/de/datenschutz/", "de", "Datenschutzerklärung"),
     ("/en/privacy/", "en", "Privacy policy"),
-    ("/de/tutorial/", "de", "Zwei Geräte verbinden"),
-    ("/en/tutorial/", "en", "Connect two devices"),
 ]:
     document = static_asset(path, "text/html").decode("utf-8")
     assert f'<html lang="{language}">' in document and f"<h1>{title}</h1>" in document
 
-video_url = origin+"/tutorial/demo.mp4"
-with urllib.request.urlopen(urllib.request.Request(video_url, method="HEAD"), context=tls) as response:
-    size = int(response.headers["Content-Length"])
-    assert response.status == 200 and size > 16 and response.read() == b""
-    assert response.headers.get_content_type() == "video/mp4"
-    assert response.headers["Accept-Ranges"] == "bytes"
-probe = urllib.request.Request(video_url, headers={"Range": "bytes=0-1"})
-with urllib.request.urlopen(probe, context=tls) as response:
-    assert response.status == 206 and len(response.read()) == 2
-    assert response.headers["Content-Range"] == f"bytes 0-1/{size}"
-probe = urllib.request.Request(video_url, headers={"Range": f"bytes={size}-"})
-try:
-    with urllib.request.urlopen(probe, context=tls):
-        raise AssertionError("Expected an unsatisfiable video range")
-except urllib.error.HTTPError as error:
-    assert error.code == 416 and error.headers["Content-Range"] == f"bytes */{size}"
-for language in ("de", "en"):
+for language, suffix, title in [
+    ("de", "", "Zwei Geräte verbinden"),
+    ("en", "-en", "Connect two devices"),
+]:
+    video_path = f"/tutorial/demo{suffix}.mp4"
+    poster_path = f"/tutorial/poster{suffix}.webp"
+    document = static_asset(f"/{language}/tutorial/", "text/html").decode("utf-8")
+    assert f'<html lang="{language}">' in document and f"<h1>{title}</h1>" in document
+    assert f'<source src="{video_path}" type="video/mp4">' in document
+    assert f'poster="{poster_path}"' in document
+    assert static_asset(poster_path, "image/webp")[8:12] == b"WEBP"
     assert static_asset(f"/tutorial/captions-{language}.vtt", "text/vtt").startswith(b"WEBVTT")
+    video_url = origin+video_path
+    with urllib.request.urlopen(urllib.request.Request(video_url, method="HEAD"), context=tls) as response:
+        size = int(response.headers["Content-Length"])
+        assert response.status == 200 and size > 16 and response.read() == b""
+        assert response.headers.get_content_type() == "video/mp4"
+        assert response.headers["Accept-Ranges"] == "bytes"
+    probe = urllib.request.Request(video_url, headers={"Range": "bytes=0-1"})
+    with urllib.request.urlopen(probe, context=tls) as response:
+        assert response.status == 206 and len(response.read()) == 2
+        assert response.headers["Content-Range"] == f"bytes 0-1/{size}"
+    probe = urllib.request.Request(video_url, headers={"Range": f"bytes={size}-"})
+    try:
+        with urllib.request.urlopen(probe, context=tls):
+            raise AssertionError("Expected an unsatisfiable video range")
+    except urllib.error.HTTPError as error:
+        assert error.code == 416 and error.headers["Content-Range"] == f"bytes */{size}"
 
 started = time.time()
 status, host = api("POST",data={})
