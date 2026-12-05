@@ -8,6 +8,8 @@ Der HTTPS-MVP zeigt Einmalcodes in zwei Vierergruppen und erzeugt QR-Codes für 
 
 Das Web-App-Manifest, Startbildschirm-Icons und Favicon ermöglichen die Installation im Browser. Der Service Worker kann beim Start als Web-App freigegebene statische Dateien zwischenspeichern. Installationshilfe, CopyBridge-Datenschutzhinweis und Verweise auf PoW24 sind auf Deutsch und Englisch verfügbar. Der Web-Build stellt die installierbaren Web-Dateien für einen späteren Capacitor-Wrapper zusammen.
 
+Die zweisprachigen Nutzungsbedingungen regeln die zulässige Nutzung und die Haftung. Die Datenschutzseiten beschreiben die Verarbeitung durch CopyBridge und verlinken auf die Anbieterangaben von PoW24. Vor Start und Beitritt fragt die Weboberfläche nach einer Bestätigung, die für die geöffnete Seite gilt. Ein Beitritt per QR-Code wartet gegebenenfalls auf diese Bestätigung.
+
 Lokale Prüfung mit Chromium, Node und Redis bestanden. Die Startseite blieb bei 320, 390, 412, 768 und 1280 Pixeln ohne horizontalen Überlauf. Hell-/Dunkelmodus, reduzierte Bewegung, Beitritt, Unicode-Texttransfer in beide Richtungen, Kopieraufruf und manueller Fallback bei simulierter Clipboard-API sowie das Sitzungsende wurden geprüft. Beide Compose-Konfigurationen waren gültig.
 
 Der getrennte HTTPS-MVP unterstützt serverlesbaren Text und den einmaligen Beitritt per Tippcode. README dokumentiert Produktentscheidung, Start, Grenzen und Abbau. Die frühere E2EE-Arbeit bleibt in PR #1.

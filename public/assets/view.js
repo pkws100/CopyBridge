@@ -4,6 +4,7 @@ import { drawInviteQr, formatInviteCode } from "./invite.js";
 const byId = id => document.getElementById(id);
 
 export const controls = {
+  acceptTerms: byId("accept-terms"),
   create: byId("create"),
   join: byId("join"),
   code: byId("code"),
@@ -16,6 +17,7 @@ export const controls = {
 };
 
 const entry = byId("entry");
+const termsBanner = byId("terms-banner");
 const room = byId("room");
 const invite = byId("invite");
 const invitePanel = byId("invite-panel");
@@ -79,8 +81,17 @@ export function renderLanguage({ deadline, deviceCount, inviteSeconds } = {}) {
   note(notice);
 }
 
-export function setEntryPending(pending) {
-  for (const button of entry.querySelectorAll("button")) button.disabled = pending;
+export function setEntryDisabled(disabled) {
+  controls.create.disabled = disabled;
+  for (const button of controls.join.querySelectorAll('button[type="submit"]')) {
+    button.disabled = disabled;
+  }
+}
+
+export function renderTerms(accepted) {
+  if (termsBanner) termsBanner.hidden = accepted;
+  if (controls.acceptTerms) controls.acceptTerms.disabled = accepted;
+  if (accepted) byId("entry-heading")?.focus();
 }
 
 export function showInvite(code) {
@@ -144,7 +155,6 @@ export function resetView(noticeKey, focusEntry) {
   showInviteAction(false);
   room.hidden = true;
   entry.hidden = false;
-  setEntryPending(false);
   note(noticeKey);
   if (focusEntry) byId("entry-heading")?.focus();
 }

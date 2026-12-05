@@ -203,6 +203,22 @@ h2 {
   color: var(--muted);
 }
 
+.terms-banner {
+  display: grid;
+  gap: .55rem;
+  align-items: center;
+  margin-block-end: 1rem;
+  padding: clamp(.85rem, 3vw, 1.25rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-accent);
+}
+
+.terms-banner p {
+  margin-block-start: .25rem;
+  color: var(--muted);
+}
+
 .entry-options,
 .transfer-grid {
   display: grid;
@@ -511,6 +527,46 @@ textarea {
   min-block-size: 2.75rem;
 }
 
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.15rem;
+}
+
+.legal-page {
+  max-inline-size: 47rem;
+}
+
+.legal-content {
+  margin-block: clamp(1.75rem, 6vw, 3.5rem) 1rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.legal-content h1 {
+  max-inline-size: none;
+  font-size: clamp(1.8rem, 6vw, 3.1rem);
+  text-wrap: initial;
+}
+
+.legal-content h2 {
+  margin-block: 1.65rem .45rem;
+}
+
+.legal-content p + p {
+  margin-block-start: .65rem;
+}
+
+.legal-content a {
+  color: var(--accent-ink);
+}
+
+.terms-banner a:focus-visible,
+.legal-page a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
 .install-button {
   inline-size: auto;
   margin-block: .45rem;
@@ -539,6 +595,11 @@ textarea {
 
   .room-header {
     padding-block-start: 2.5rem;
+  }
+
+  .terms-banner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1rem;
   }
 
   .invite-panel {

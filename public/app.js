@@ -6,8 +6,9 @@ import {
   languageOptions,
   note,
   renderLanguage,
+  renderTerms,
   resetView,
-  setEntryPending,
+  setEntryDisabled,
   showConnection,
   showInvite,
   showInviteAction,
@@ -17,14 +18,21 @@ import {
   showRoom,
 } from "./assets/view.js";
 
-let session, pendingEntry, pollTimer, inviteTimer;
+let session, pendingEntry, pendingInvite, pollTimer, inviteTimer;
+let acceptedTerms = false;
+
+function updateEntryControls() {
+  setEntryDisabled(!acceptedTerms || Boolean(pendingEntry));
+}
 
 function clear(noticeKey, focusEntry = false) {
   session = undefined;
   pendingEntry = undefined;
+  pendingInvite = undefined;
   clearTimeout(pollTimer);
   clearTimeout(inviteTimer);
   resetView(noticeKey, focusEntry);
+  updateEntryControls();
 }
 
 function clearRevokedSession(current) {
@@ -112,10 +120,10 @@ async function poll(current) {
 }
 
 async function enter(code) {
-  if (session || pendingEntry) return;
+  if (session || pendingEntry || !acceptedTerms) return;
   const attempt = {};
   pendingEntry = attempt;
-  setEntryPending(true);
+  updateEntryControls();
 
   try {
     const data = await openSession(code);
@@ -133,7 +141,7 @@ async function enter(code) {
   } finally {
     if (pendingEntry === attempt) {
       pendingEntry = undefined;
-      setEntryPending(false);
+      updateEntryControls();
     }
   }
 }
@@ -153,10 +161,27 @@ for (const option of languageOptions) {
 controls.create.addEventListener("click", () => enter());
 controls.join.addEventListener("submit", event => {
   event.preventDefault();
+  if (!acceptedTerms) return;
   const code = normalizeInviteCode(controls.code.value);
   if (code) void enter(code);
   else note("invalidInvite");
 });
+
+controls.acceptTerms?.addEventListener("click", event => {
+  if (!event.isTrusted || acceptedTerms) return;
+  acceptedTerms = true;
+  renderTerms(true);
+  updateEntryControls();
+  const code = pendingInvite;
+  pendingInvite = undefined;
+  if (code) {
+    note();
+    void enter(code);
+  }
+});
+
+renderTerms(false);
+updateEntryControls();
 
 controls.inviteMore?.addEventListener("click", async () => {
   const current = session;
@@ -265,6 +290,11 @@ window.addEventListener("pagehide", () => clear());
 function joinFromFragment() {
   const code = takeInviteFromUrl();
   if (code === undefined || session || pendingEntry) return;
+  if (!acceptedTerms) {
+    pendingInvite = code;
+    note(code ? "termsInviteWaiting" : "invalidInvite");
+    return;
+  }
   if (code) void enter(code);
   else note("invalidInvite");
 }

@@ -50,6 +50,14 @@ for icon in [*manifest["icons"], {"src":"/apple-touch-icon.png","sizes":"180x180
     assert png[:8] == b"\x89PNG\r\n\x1a\n"
     assert struct.unpack(">II", png[16:24]) == tuple(map(int, icon["sizes"].split("x")))
 assert b"<svg" in static_asset("/favicon.svg", "image/svg+xml")
+for path, language, title in [
+    ("/de/nutzungsbedingungen/", "de", "Nutzungsbedingungen"),
+    ("/en/terms/", "en", "Terms of use"),
+    ("/de/datenschutz/", "de", "Datenschutzerklärung"),
+    ("/en/privacy/", "en", "Privacy policy"),
+]:
+    document = static_asset(path, "text/html").decode("utf-8")
+    assert f'<html lang="{language}">' in document and f"<h1>{title}</h1>" in document
 
 started = time.time()
 status, host = api("POST",data={})
@@ -84,6 +92,9 @@ with sync_playwright() as p:
         assert page.evaluate("window.isSecureContext")
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         expect(page.locator("#room")).to_be_hidden()
+        expect(page.locator("#terms-banner")).to_be_visible()
+        expect(page.locator("#create")).to_be_disabled()
+        expect(page.locator("#join button")).to_be_disabled()
         assert page.locator("#create").bounding_box()["height"] >= 44
     expect(pb.locator("#entry")).to_have_css("animation-name", "none")
     expect(pa.locator("html")).to_have_attribute("lang", "de")
@@ -91,6 +102,9 @@ with sync_playwright() as p:
     expect(pa.locator("link[rel=manifest]")).to_have_attribute("href", "/manifest.webmanifest")
     expect(pa.locator("#legal-notice")).to_have_attribute("href", "https://pow24.org/de/impressum/")
     expect(pb.locator("#legal-notice")).to_have_attribute("href", "https://pow24.org/en/legal-notice/")
+    expect(pa.locator("#terms-banner a")).to_have_attribute("href", "/de/nutzungsbedingungen/")
+    expect(pb.locator("#terms-banner a")).to_have_attribute("href", "/en/terms/")
+    expect(pb.locator("[data-i18n-href=privacyPageUrl]")).to_have_attribute("href", "/en/privacy/")
     pa.locator("#install-help summary").click()
     expect(pa.locator("#install-help")).to_contain_text("Als Web-App öffnen")
     pb.locator("#privacy-notice summary").click()
@@ -98,9 +112,17 @@ with sync_playwright() as p:
     pb.get_by_role("button", name="Deutsch", exact=True).click()
     expect(pb.get_by_role("button", name="Beitreten", exact=True)).to_be_visible()
     expect(pb.locator("#legal-notice")).to_have_attribute("href", "https://pow24.org/de/impressum/")
+    pb.locator("#accept-terms").click()
+    expect(pb.locator("#terms-banner")).to_be_hidden()
     pb.reload()
     expect(pb.locator("html")).to_have_attribute("lang", "de")
+    expect(pb.locator("#terms-banner")).to_be_visible()
     pb.get_by_role("button", name="English", exact=True).click()
+    for page in (pa,pb):
+        page.locator("#accept-terms").click()
+        expect(page.locator("#terms-banner")).to_be_hidden()
+        expect(page.locator("#create")).to_be_enabled()
+        assert page.evaluate("!Object.hasOwn(localStorage, 'copybridge.terms') && sessionStorage.length === 0")
     with pa.expect_response(lambda res: res.url.endswith(base) and res.status == 201) as created:
         pa.locator("#create").click()
     r = created.value.json()
@@ -149,8 +171,12 @@ with sync_playwright() as p:
     c = browser.new_context(permissions=["clipboard-write"], locale="de-DE")
     pc = c.new_page()
     pc.goto(origin)
+    pc.goto(origin+"/#join="+extra["code"])
+    expect(pc.locator("#terms-banner")).to_be_visible()
+    expect(pc.locator("#room")).to_be_hidden()
+    expect(pc).to_have_url(origin+"/")
     with pc.expect_response(lambda res: res.url.endswith("/join") and res.status == 200) as joined_by_qr:
-        pc.goto(origin+"/#join="+extra["code"])
+        pc.locator("#accept-terms").click()
     third = joined_by_qr.value.json()
     assert third["deadline"] == r["deadline"] and pc.url == origin+"/"
     expect(pa.locator("#invite-panel")).to_be_hidden()

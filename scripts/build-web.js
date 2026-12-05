@@ -16,7 +16,7 @@ try {
 }
 
 for (const [route, [, bytes]] of assets) {
-  const file = join(output, route === "/" ? "index.html" : route.slice(1));
+  const file = join(output, route.slice(1) + (route.endsWith("/") ? "index.html" : ""));
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, bytes);
 }
