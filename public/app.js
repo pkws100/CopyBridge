@@ -1,7 +1,10 @@
 import { openSession, sessionRequest } from "./assets/api.js";
+import { setLanguage } from "./assets/i18n.js";
 import {
   controls,
+  languageOptions,
   note,
+  renderLanguage,
   resetView,
   setEntryPending,
   showPaired,
@@ -11,21 +14,21 @@ import {
 
 let session, pendingEntry, pollTimer;
 
-function clear(message, focusEntry = false) {
+function clear(noticeKey, focusEntry = false) {
   session = undefined;
   pendingEntry = undefined;
   clearTimeout(pollTimer);
-  resetView(message, focusEntry);
+  resetView(noticeKey, focusEntry);
 }
 
 function clearRevokedSession(current) {
-  clear(current.ending ? "Sitzung beendet." : "Sitzung beendet oder abgelaufen.", current.ending);
+  clear(current.ending ? "sessionEnded" : "sessionRevoked", current.ending);
 }
 
 async function poll(current) {
   if (session !== current) return;
   if (Date.now() >= current.deadline * 1000) {
-    clear("Sitzung abgelaufen.");
+    clear("sessionExpired");
     return;
   }
 
@@ -50,7 +53,7 @@ async function poll(current) {
       clearRevokedSession(current);
       return;
     }
-    note("Verbindung unterbrochen. Neuer Versuch läuft.");
+    note("networkInterrupted");
   }
 
   pollTimer = setTimeout(() => poll(current), 800);
@@ -71,15 +74,21 @@ async function enter(code) {
     void poll(session);
   } catch (error) {
     if (pendingEntry !== attempt) return;
-    note(error.status === 429
-      ? "Zu viele Versuche. Bitte später erneut versuchen."
-      : "Sitzung konnte nicht geöffnet werden. Einmalcode prüfen.");
+    note(error.status === 429 ? "tooManyAttempts" : "sessionOpenFailed");
   } finally {
     if (pendingEntry === attempt) {
       pendingEntry = undefined;
       setEntryPending(false);
     }
   }
+}
+
+renderLanguage();
+for (const option of languageOptions) {
+  option.addEventListener("click", () => {
+    setLanguage(option.dataset.language);
+    renderLanguage(session?.deadline);
+  });
 }
 
 controls.create.addEventListener("click", () => enter());
@@ -93,7 +102,7 @@ controls.send.addEventListener("click", async () => {
   const text = controls.draft.value;
   if (!current?.paired || controls.send.disabled || !text) return;
   if (new TextEncoder().encode(text).length > 8192) {
-    note("Maximal 8192 Byte pro Text.");
+    note("messageTooLarge");
     return;
   }
 
@@ -102,7 +111,7 @@ controls.send.addEventListener("click", async () => {
     await sessionRequest(current, "/send", "POST", { index: current.index, text });
     if (session === current) {
       current.index++;
-      note(current.index > 32 ? "Sendelimit erreicht." : "Text gesendet.");
+      note(current.index > 32 ? "sendLimit" : "sent");
     }
   } catch (error) {
     if (session !== current) return;
@@ -110,7 +119,7 @@ controls.send.addEventListener("click", async () => {
       clearRevokedSession(current);
       return;
     }
-    note("Versand fehlgeschlagen. Unveränderten Text erneut senden.");
+    note("sendFailed");
   } finally {
     if (session === current) controls.send.disabled = current.index > 32;
   }
@@ -121,12 +130,12 @@ controls.copy.addEventListener("click", async () => {
   if (!current || controls.copy.disabled) return;
   try {
     await navigator.clipboard.writeText(controls.received.value);
-    if (session === current) note("Kopiert.");
+    if (session === current) note("copied");
   } catch {
     if (session !== current) return;
     controls.received.focus();
     controls.received.select();
-    note("Text markiert. Bitte über das Gerätemenü kopieren.");
+    note("copyFallback");
   }
 });
 
@@ -137,7 +146,7 @@ controls.end.addEventListener("click", async () => {
   controls.end.disabled = true;
   try {
     await sessionRequest(current, "", "DELETE");
-    if (session === current) clear("Sitzung beendet.", true);
+    if (session === current) clear("sessionEnded", true);
   } catch (error) {
     if (session !== current) return;
     if (error.status === 401) {
@@ -146,8 +155,8 @@ controls.end.addEventListener("click", async () => {
     }
     current.ending = false;
     controls.end.disabled = false;
-    note("Beenden fehlgeschlagen. Bitte erneut versuchen.");
+    note("endFailed");
   }
 });
 
-window.addEventListener("pagehide", () => clear(""));
+window.addEventListener("pagehide", () => clear());

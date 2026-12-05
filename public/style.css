@@ -69,10 +69,19 @@ body {
   padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
 }
 
-.site-header {
+.site-header,
+.site-brand {
   display: flex;
   align-items: center;
   gap: .65rem;
+}
+
+.site-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.site-brand {
   font-size: 1.1rem;
   font-weight: 760;
   letter-spacing: -.025em;
@@ -104,6 +113,62 @@ body {
 .brand-mark::after {
   inset-block-start: .8rem;
   inset-inline-start: .78rem;
+}
+
+.language-switch {
+  display: flex;
+  gap: .15rem;
+  padding: .15rem;
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+  background: var(--surface);
+}
+
+.language-option {
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  padding: .3rem .44rem;
+  border: 1px solid transparent;
+  border-radius: .65rem;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  font-size: .75rem;
+  font-weight: 730;
+}
+
+.language-option[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.language-flag {
+  inline-size: 1.02rem;
+  block-size: .71rem;
+  flex: none;
+  border-radius: .11rem;
+  box-shadow: inset 0 0 0 1px #0002;
+}
+
+.flag-de {
+  background: linear-gradient(#171717 0 33.33%, #d92326 33.33% 66.67%, #ffc940 66.67%);
+}
+
+.flag-en {
+  background:
+    linear-gradient(90deg, transparent 42%, #c8102e 42% 58%, transparent 58%),
+    linear-gradient(0deg, transparent 39%, #c8102e 39% 61%, transparent 61%),
+    linear-gradient(90deg, transparent 35%, #fff 35% 65%, transparent 65%),
+    linear-gradient(0deg, transparent 30%, #fff 30% 70%, transparent 70%),
+    linear-gradient(35deg, transparent 46%, #c8102e 46% 52%, transparent 52%),
+    linear-gradient(-35deg, transparent 48%, #c8102e 48% 54%, transparent 54%),
+    linear-gradient(35deg, transparent 41%, #fff 41% 59%, transparent 59%),
+    linear-gradient(-35deg, transparent 41%, #fff 41% 59%, transparent 59%),
+    #012169;
 }
 
 h1,
@@ -277,6 +342,11 @@ textarea {
 }
 
 @media (hover: hover) {
+  .language-option[aria-pressed="false"]:hover {
+    border-color: var(--field-line);
+    color: var(--ink);
+  }
+
   .primary:enabled:hover {
     background: var(--accent-hover);
   }
@@ -383,6 +453,10 @@ textarea {
   max-inline-size: 58ch;
   margin-block-start: 1.3rem;
   color: var(--muted);
+}
+
+.site-footer p + p {
+  margin-block-start: .45rem;
 }
 
 #entry:not([hidden]),

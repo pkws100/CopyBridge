@@ -49,9 +49,10 @@ assert api("POST","/join",{"code":host["code"]})[0] == 404
 with sync_playwright() as p:
     spki = subprocess.check_output("openssl x509 -in /tmp/cb-mvp-cert -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl base64 -A",shell=True,text=True)
     browser = p.chromium.launch(args=["--ignore-certificate-errors-spki-list="+spki])
-    a = browser.new_context(permissions=["clipboard-write"], viewport={"width":390,"height":844})
+    a = browser.new_context(permissions=["clipboard-write"], viewport={"width":390,"height":844},
+                            locale="de-DE")
     b = browser.new_context(permissions=["clipboard-write"], viewport={"width":320,"height":700},
-                            color_scheme="dark", reduced_motion="reduce")
+                            color_scheme="dark", reduced_motion="reduce", locale="en-US")
     pa,pb = a.new_page(),b.new_page()
     for page in (pa,pb):
         page.goto(origin)
@@ -60,6 +61,13 @@ with sync_playwright() as p:
         expect(page.locator("#room")).to_be_hidden()
         assert page.locator("#create").bounding_box()["height"] >= 44
     expect(pb.locator("#entry")).to_have_css("animation-name", "none")
+    expect(pa.locator("html")).to_have_attribute("lang", "de")
+    expect(pb.locator("html")).to_have_attribute("lang", "en")
+    pb.get_by_role("button", name="Deutsch", exact=True).click()
+    expect(pb.get_by_role("button", name="Beitreten", exact=True)).to_be_visible()
+    pb.reload()
+    expect(pb.locator("html")).to_have_attribute("lang", "de")
+    pb.get_by_role("button", name="English", exact=True).click()
     with pa.expect_response(lambda res: res.url.endswith(base) and res.status == 201) as created:
         pa.locator("#create").click()
     r = created.value.json()
@@ -68,24 +76,28 @@ with sync_playwright() as p:
     assert api("POST","/"+r["id"]+"/send",{"index":1,"text":"Test"},r["token"])[0] == 409
     pb.locator("#code").fill(pa.locator("#invite").inner_text())
     with pb.expect_response(lambda res: res.url.endswith("/join") and res.status == 200) as joined:
-        pb.get_by_role("button",name="Beitreten").click()
+        pb.get_by_role("button",name="Join",exact=True).click()
     other = joined.value.json()
     expect(pa.locator("#invite-panel")).to_be_hidden()
     assert api("POST","/join",{"code":r["code"]})[0] == 404
-    def transfer(sender, receiver, sample):
+    def transfer(sender, receiver, sample, copy_message):
         sender.locator("#draft").fill(sample)
         sender.locator("#send").click()
         expect(receiver.locator("#received")).to_have_value(sample)
         receiver.bring_to_front()
         receiver.locator("#copy").click()
-        expect(receiver.locator("#status")).to_have_text("Kopiert.")
+        expect(receiver.locator("#status")).to_have_text(copy_message)
         editor = receiver.locator("#draft")
         editor.fill("")
         editor.press("Control+v")
         expect(editor).to_have_value(sample)
     first = "Probe ☕\n<em>Grüße</em>\nZeile drei 🦊"
-    transfer(pa,pb,first)
-    transfer(pb,pa,first.replace("Grüße","Antwort"))
+    transfer(pa,pb,first,"Copied.")
+    pb.get_by_role("button", name="Deutsch", exact=True).click()
+    expect(pb.locator("#room")).to_be_visible()
+    expect(pb.locator("#received")).to_have_value(first)
+    expect(pb.locator("#status")).to_have_text("Kopiert.")
+    transfer(pb,pa,first.replace("Grüße","Antwort"),"Kopiert.")
     assert not pa.locator("em").count() and not pb.locator("em").count()
     assert api("POST","/"+r["id"]+"/send",{"index":2,"text":"x"*8193},r["token"])[0] == 413
     for index in range(2,33):
@@ -97,7 +109,7 @@ with sync_playwright() as p:
     assert state(r,r["token"]) == state(r,other["token"]) == 401
     assert not a.cookies() and not b.cookies()
     browser.close()
-print("PASS two HTTPS browser contexts, bidirectional Unicode clipboard paste, literal markup, two seats, cross-session denial, limits and deletion", flush=True)
+print("PASS HTTPS, DE/EN selection and persistence, bidirectional Unicode clipboard paste, literal markup, two seats, cross-session denial, limits and deletion", flush=True)
 # Exercise both per-source admission limits without disturbing the active session.
 assert 429 in [api("POST","/join",{"code":"ZZZZZZZZ"})[0] for _ in range(24)]
 assert 429 in [api("POST",data={})[0] for _ in range(12)]

@@ -2,7 +2,7 @@
 
 Öffne auf zwei Geräten die Seite. Starte auf Gerät A eine Sitzung und tippe auf Gerät B den achtstelligen Einmalcode ein. Beide Geräte können mehrzeiligen Text senden und den zuletzt empfangenen Text per Klick kopieren. Nach zehn Minuten ab Erstellung endet die Sitzung automatisch. „Sitzung beenden“ löscht die Texte für beide sofort. Neuladen verliert den lokalen Zugang.
 
-Die Oberfläche nutzt das helle oder dunkle Systemdesign und berücksichtigt die Einstellung für reduzierte Bewegung. Auf schmalen Bildschirmen stehen Start und Beitritt sowie Senden und Empfangen jeweils untereinander.
+Die Oberfläche wählt Deutsch oder Englisch anhand der Browsersprache. Mit **DE** und **EN** lässt sich die Sprache auch in einer laufenden Sitzung wechseln. Die Auswahl wird lokal im Browser gespeichert. Die Oberfläche nutzt das helle oder dunkle Systemdesign und berücksichtigt reduzierte Bewegung.
 
 **Der Server kann den Text lesen.** HTTPS schützt die Übertragung bis zum Betreiber. Keine Passwörter oder privaten Schlüssel eingeben. Wer den Code zuerst einlöst, erhält den zweiten Platz. In Zwischenablagen und Editoren können Kopien erhalten bleiben.
 
@@ -14,7 +14,7 @@ Christian hat für diese erste Version ausdrücklich serverlesbare Kurzzeitsitzu
 
 Docker und Compose ab 2.24.4 verwenden. Mit `docker compose up --build -d --wait` starten und auf demselben Gerät http://localhost:8080 öffnen. Diese lokale HTTP-Ausnahme bindet an Loopback. Abbau mit `docker compose down --volumes`.
 
-Beim später separat freizugebenden HTTPS-Betrieb setzt der Betreiber HTTPS_ORIGIN auf den exakten Ursprung und kombiniert compose.yaml mit compose.proxy.yaml. Ein eigener TLS-Proxy wird an das interne ingress-Netz angeschlossen und leitet den Original-Host weiter. App und Redis veröffentlichen dann keine Ports. Die CI-Probe bindet ausschließlich an Loopback und verwendet ein vergängliches Testzertifikat.
+Für HTTPS setzt der Betreiber HTTPS_ORIGIN auf den exakten Ursprung und kombiniert compose.yaml mit compose.proxy.yaml. Ein TLS-Proxy am internen ingress-Netz leitet den Original-Host weiter. App und Redis veröffentlichen dabei keine Ports. Die CI-Probe bindet an Loopback und verwendet ein vergängliches Testzertifikat.
 
 ## Codeaufteilung
 

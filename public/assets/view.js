@@ -1,3 +1,5 @@
+import { getLanguage, translate } from "./i18n.js";
+
 const byId = id => document.getElementById(id);
 
 export const controls = {
@@ -18,9 +20,52 @@ const invitePanel = byId("invite-panel");
 const connectionState = byId("connection-state");
 const deadlineText = byId("deadline");
 const status = byId("status");
+export const languageOptions = document.querySelectorAll(".language-option");
+let notice;
 
-export function note(message) {
-  status.textContent = message;
+export function note(key) {
+  notice = key;
+  status.textContent = notice ? translate(notice) : "";
+}
+
+function showConnection() {
+  if (!connectionState) return;
+  const phase = room.dataset.state;
+  if (!phase) {
+    connectionState.textContent = "";
+    return;
+  }
+  connectionState.textContent = translate(phase === "paired" ? "connectionPaired" : "connectionWaiting");
+}
+
+function showDeadline(deadline) {
+  if (deadline === undefined) {
+    deadlineText.textContent = "";
+    return;
+  }
+  const time = new Date(deadline * 1000).toLocaleTimeString(getLanguage());
+  deadlineText.textContent = translate("deadline").replace("{time}", time);
+}
+
+export function renderLanguage(deadline) {
+  const language = getLanguage();
+  document.documentElement.lang = language;
+  document.title = translate("pageTitle");
+  for (const element of document.querySelectorAll("[data-i18n]")) {
+    element.textContent = translate(element.dataset.i18n);
+  }
+  for (const element of document.querySelectorAll("[data-i18n-placeholder]")) {
+    element.placeholder = translate(element.dataset.i18nPlaceholder);
+  }
+  for (const element of document.querySelectorAll("[data-i18n-label]")) {
+    element.setAttribute("aria-label", translate(element.dataset.i18nLabel));
+  }
+  for (const option of languageOptions) {
+    option.setAttribute("aria-pressed", String(option.dataset.language === language));
+  }
+  showConnection();
+  showDeadline(deadline);
+  note(notice);
 }
 
 export function setEntryPending(pending) {
@@ -37,40 +82,40 @@ export function showRoom({ code, deadline }) {
   entry.hidden = true;
   room.hidden = false;
   room.dataset.state = "waiting";
-  if (connectionState) connectionState.textContent = "Wartet auf Beitritt";
+  showConnection();
   showInvite(code || "");
-  deadlineText.textContent = `Endet um ${new Date(deadline * 1000).toLocaleTimeString()}.`;
+  showDeadline(deadline);
   controls.end.disabled = false;
-  note("Warte auf das zweite Gerät.");
+  note("waitingForOtherDevice");
   byId("room-heading")?.focus();
 }
 
 export function showPaired() {
   room.dataset.state = "paired";
-  if (connectionState) connectionState.textContent = "Verbunden";
+  showConnection();
   showInvite("");
   controls.send.disabled = false;
-  note("Beide Geräte sind verbunden.");
+  note("devicesConnected");
 }
 
 export function showReceived(text) {
   controls.received.value = text;
   controls.copy.disabled = false;
-  note("Text empfangen.");
+  note("received");
 }
 
-export function resetView(message, focusEntry) {
+export function resetView(noticeKey, focusEntry) {
   for (const control of [controls.code, controls.draft, controls.received]) control.value = "";
   showInvite("");
-  deadlineText.textContent = "";
-  if (connectionState) connectionState.textContent = "";
+  showDeadline();
   delete room.dataset.state;
+  showConnection();
   controls.send.disabled = true;
   controls.copy.disabled = true;
   controls.end.disabled = true;
   room.hidden = true;
   entry.hidden = false;
   setEntryPending(false);
-  note(message);
+  note(noticeKey);
   if (focusEntry) byId("entry-heading")?.focus();
 }
