@@ -30,6 +30,8 @@ Ein lokaler Lasttest mit 1000 gepaarten Sitzungen und 2000 Geräten erreichte 48
 
 Der HTTPS-MVP unterstützt serverlesbaren Text und den einmaligen Beitritt per Tippcode. README dokumentiert Produktentscheidung, Start, Grenzen und Abbau. PR #1 dokumentiert die frühere E2EE-Arbeit.
 
-Der Workflow HTTPS MVP acceptance startet Docker und prüft getrennte Chromium-Kontexte über Loopback-TLS, Kopieren und Einfügen in beide Richtungen, den gruppierten Code und den QR-Beitrittslink. Er prüft außerdem konkurrierenden Codeverbrauch, die Empfängergrenze, Zugriffstrennung, Mengenlimits, Sitzungsende und die tatsächlichen Fristen für Einladung und Sitzung. Maßgeblich für die Wiederaufnahme und das bestätigte Löschen ist der Lauf am jeweiligen PR-Kopf.
+Der Workflow HTTPS MVP acceptance startet Docker und prüft getrennte Chromium-Kontexte über Loopback-TLS, Kopieren und Einfügen in beide Richtungen, den gruppierten Code und den QR-Beitrittslink. Er prüft außerdem konkurrierenden Codeverbrauch, die Empfängergrenze, Zugriffstrennung, Mengenlimits, Wiederaufnahme, bestätigtes Löschen sowie die tatsächlichen Fristen für Einladung und Sitzung. Für das Review zählt der Lauf am jeweiligen PR-Kopf. Nach einem Push wird auch der automatisch bereitgestellte Stand auf `main` geprüft.
+
+Die Abnahme für den zuvor ausgelieferten Commit `5ebd5ae` auf `main` war erfolgreich. Der Lauf für den älteren Stand `a538716` scheiterte am damals noch auf die vorige Schwelle gesetzten Test des globalen Anfragelimits. [Bestandene Abnahme](https://github.com/pkws100/CopyBridge/actions/runs/47544223640) · [Früherer Testlauf](https://github.com/pkws100/CopyBridge/actions/runs/47543049009)
 
 Offen sind unabhängiges Review und erneute Geräteabnahme auf Windows, iPhone/Safari und Samsung/Android einschließlich manueller Zwischenablage, App-Wechsel und Wiederaufnahme nach Neuladen.
