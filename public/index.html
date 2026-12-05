@@ -10,10 +10,10 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/style.css?v=3">
     <link rel="stylesheet" href="/assets/dark.css" media="(prefers-color-scheme: dark)" blocking="render" data-dark-theme>
     <script src="/assets/theme.js"></script>
-    <script type="module" src="/app.js"></script>
+    <script type="module" src="/app.js?v=3"></script>
     <script type="module" src="/assets/pwa.js"></script>
   </head>
   <body>
@@ -98,6 +98,8 @@
             <p id="deadline" class="deadline"></p>
           </div>
 
+          <p id="resume-unavailable" class="resume-unavailable" role="status" data-i18n="sessionStorageUnavailable" hidden>Der Browser blockiert den Tab-Speicher. Nach dem Neuladen brauchst du eine neue Verbindung.</p>
+
           <button id="invite-more" class="button secondary invite-action" type="button" data-i18n="inviteMore" hidden>
             Weiteres Gerät einladen
           </button>
@@ -126,7 +128,7 @@
 
             <div class="surface text-panel incoming">
               <label for="received" data-i18n="receivedLabel">Zuletzt empfangen</label>
-              <textarea id="received" rows="5" placeholder="Empfangener Text erscheint hier" readonly
+              <textarea id="received" rows="5" autocomplete="off" placeholder="Empfangener Text erscheint hier" readonly
                 data-i18n-placeholder="receivedPlaceholder"></textarea>
               <button id="copy" class="button secondary" type="button" disabled>
                 <span data-i18n="copy">Kopieren</span> <span aria-hidden="true">↗</span>
@@ -134,7 +136,15 @@
             </div>
           </div>
 
-          <button id="end" class="button quiet" type="button" data-i18n="end">Sitzung für alle beenden</button>
+          <button id="end" class="button quiet" type="button" data-i18n="end">Für alle beenden und löschen</button>
+          <dialog id="end-confirmation" class="end-dialog" aria-labelledby="end-heading" aria-describedby="end-description">
+            <h2 id="end-heading" data-i18n="endHeading">Sitzung für alle beenden?</h2>
+            <p id="end-description" data-i18n="endDescription">CopyBridge löscht alle Texte und Einladungen dieser Sitzung vom Server. Bereits kopierte Texte bleiben auf den Geräten.</p>
+            <div class="end-dialog-actions">
+              <button id="cancel-end" class="button secondary" type="button" data-i18n="cancelEnd" autofocus>Abbrechen</button>
+              <button id="confirm-end" class="button primary" type="button" data-i18n="end">Für alle beenden und löschen</button>
+            </div>
+          </dialog>
         </section>
 
         <p role="status" aria-live="polite" aria-atomic="true" id="status" class="feedback"></p>
@@ -162,7 +172,8 @@
             <div class="footer-details">
               <p data-i18n="privacyService">CopyBridge verarbeitet Texte und Sitzungsdaten zum Übertragen zwischen Geräten. Zur Missbrauchsabwehr verwenden wir kurzlebige Anfragelimits mit pseudonymisierten Verbindungsdaten.</p>
               <p data-i18n="privacyDevice">Dein Browser speichert die von dir gewählte Sprache und ein ausdrücklich gewähltes helles oder dunkles Design. Beim Start als Web-App kann er Symbole, Stylesheets und Skripte zwischenspeichern. Texte, Einmalcodes und Sitzungstokens werden dabei nicht zwischengespeichert.</p>
-              <p data-i18n="termsStorage">Die Bestätigung der Nutzungsbedingungen gilt für die geöffnete Seite und wird beim Neuladen zurückgesetzt.</p>
+              <p data-i18n="resumeStorage">Für die Wiederaufnahme speichert der Tab die Sitzungskennung, deinen Teilnehmer-Token und die Ablauffrist. Nach dem Neuladen lädt CopyBridge den zuletzt empfangenen Text vom Server.</p>
+              <p data-i18n="termsStorage">Nach dem Neuladen kannst du dieselbe Sitzung direkt fortsetzen. Für eine neue Sitzung oder einen neuen Beitritt ist eine erneute Bestätigung nötig.</p>
             </div>
           </details>
           <div id="app-installation">

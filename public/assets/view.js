@@ -1,9 +1,10 @@
-import { getLanguage, translate } from "./i18n.js";
+import { getLanguage, translate } from "./i18n.js?v=3";
 import { drawInviteQr, formatInviteCode } from "./invite.js";
 
 const byId = id => document.getElementById(id);
 
 export const controls = {
+  entryHeading: byId("entry-heading"),
   acceptTerms: byId("accept-terms"),
   create: byId("create"),
   join: byId("join"),
@@ -12,7 +13,11 @@ export const controls = {
   send: byId("send"),
   received: byId("received"),
   copy: byId("copy"),
+  resumeUnavailable: byId("resume-unavailable"),
   end: byId("end"),
+  endConfirmation: byId("end-confirmation"),
+  cancelEnd: byId("cancel-end"),
+  confirmEnd: byId("confirm-end"),
   inviteMore: byId("invite-more"),
 };
 
@@ -88,10 +93,9 @@ export function setEntryDisabled(disabled) {
   }
 }
 
-export function renderTerms(accepted) {
-  if (termsBanner) termsBanner.hidden = accepted;
-  if (controls.acceptTerms) controls.acceptTerms.disabled = accepted;
-  if (accepted) byId("entry-heading")?.focus();
+export function renderTerms(visible) {
+  termsBanner.hidden = !visible;
+  controls.acceptTerms.disabled = !visible;
 }
 
 export function showInvite(code) {
@@ -117,7 +121,7 @@ export function showInviteAction(available, disabled) {
 }
 
 export function showRoom({ code, deadline }) {
-  controls.code.value = "";
+  for (const control of [controls.code, controls.draft, controls.received]) control.value = "";
   entry.hidden = true;
   room.hidden = false;
   room.dataset.state = "waiting";
@@ -144,6 +148,8 @@ export function showReceived(text) {
 }
 
 export function resetView(noticeKey, focusEntry) {
+  if (controls.endConfirmation.open) controls.endConfirmation.close();
+  controls.resumeUnavailable.hidden = true;
   for (const control of [controls.code, controls.draft, controls.received]) control.value = "";
   showInvite("");
   showDeadline();
@@ -156,5 +162,5 @@ export function resetView(noticeKey, focusEntry) {
   room.hidden = true;
   entry.hidden = false;
   note(noticeKey);
-  if (focusEntry) byId("entry-heading")?.focus();
+  if (focusEntry) controls.entryHeading.focus();
 }

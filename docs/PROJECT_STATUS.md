@@ -1,5 +1,7 @@
 # Reviewstand · 5. Dezember 2026
 
+Der HTTPS-MVP liegt seit PR #2 auf `main`. Der VPS prüft `main` alle 45 Sekunden, baut den App-Container aus dem Git-Stand und prüft die Betriebsbereitschaft über `/health/ready`. Änderungen gehen nach Review und erfolgreicher Abnahme per Pull Request auf `main`.
+
 Start, Beitritt und Texttransfer verwenden ein Mobile-First-Layout mit größeren Touch-Zielen, Systemdesign und reduzierbarer Bewegung. Browser-API, Anzeige, HTTP-Dateiliste und Redis-Zugriff liegen in separaten Modulen.
 
 Das Design lässt sich oben zwischen System, Hell und Dunkel umschalten. Eine manuelle Auswahl bleibt lokal im Browser gespeichert und gilt auch für die CopyBridge-Rechtstexte. Das Systemdesign folgt dem Gerät.
@@ -12,20 +14,22 @@ Der HTTPS-MVP zeigt Einmalcodes in zwei Vierergruppen und erzeugt QR-Codes für 
 
 Das Web-App-Manifest, Startbildschirm-Icons und Favicon ermöglichen die Installation im Browser. Der Service Worker kann beim Start als Web-App freigegebene statische Dateien zwischenspeichern. Installationshilfe, CopyBridge-Datenschutzhinweis und Verweise auf PoW24 sind auf Deutsch und Englisch verfügbar. Der Web-Build stellt die installierbaren Web-Dateien für einen späteren Capacitor-Wrapper zusammen.
 
-Die zweisprachigen Nutzungsbedingungen regeln die zulässige Nutzung und die Haftung. Die Datenschutzseiten beschreiben die Verarbeitung durch CopyBridge und verlinken auf die Anbieterangaben von PoW24. Vor Start und Beitritt fragt die Weboberfläche nach einer Bestätigung, die für die geöffnete Seite gilt. Ein Beitritt per QR-Code wartet gegebenenfalls auf diese Bestätigung.
+Die zweisprachigen Nutzungsbedingungen regeln die zulässige Nutzung und die Haftung. Die Datenschutzseiten beschreiben die Verarbeitung durch CopyBridge und verlinken auf die Anbieterangaben von PoW24. Vor Start und Beitritt fragt die Weboberfläche nach einer Bestätigung. Ein Beitritt per QR-Code wartet gegebenenfalls auf diese Bestätigung. Eine laufende Sitzung wird ohne erneute Bestätigung wiederaufgenommen.
 
 Die Startseite hält Nutzungsbedingungen, Datenschutzerklärung und Impressum in einer responsiven Fußzeile sichtbar. Die Hinweise zu Datenschutz und Installation sind dort aufklappbar. Die Datenschutzerklärung unterscheidet reguläre Weiterleitung, optionale Proxy-Protokolle außerhalb der Weiterleitung und separate Aufbewahrungsregeln beim Hosting-Dienstleister. Das Widerspruchsrecht ist in beiden Sprachfassungen gesondert hervorgehoben.
 
 Für die Sitzungsgrenze verwendet der HTTPS-MVP Redis-Hash-Felder mit derselben individuellen Ablaufzeit wie der zugehörige Sitzungsdatensatz. Beim Beenden werden der Datensatz, der Indexeintrag und die verbleibenden Code-Zuordnungen entfernt. Die Compose-Dienste deaktivieren Swap und Core-Dumps. Redis protokolliert nur Warnungen und schwerere Meldungen, und Compose speichert keine Container-Ausgabe der beiden Dienste.
 
+Beim Neuladen im selben Tab stellt die App die Verbindung bis zur ursprünglichen Zehn-Minuten-Frist wieder her und lädt den letzten empfangenen Text aus der laufenden Sitzung. Der Tab speichert dazu in `sessionStorage` ausschließlich Sitzungskennung, Teilnehmertoken und Ablaufzeit. Entwürfe, Texte und Einladungen gehören nicht zum Wiederaufnahme-Eintrag. Jedes teilnehmende Gerät kann die Sitzung nach Bestätigung für alle löschen. Die App entfernt die lokalen Sitzungsdaten, wenn sie das bestätigte Löschen oder den Ablauf erkennt.
+
 Lokale Prüfung mit Chromium, Node und Redis bestanden. Die Startseite blieb bei 320, 390, 412, 768 und 1280 Pixeln ohne horizontalen Überlauf. Hell-/Dunkelmodus, reduzierte Bewegung, Beitritt, Unicode-Texttransfer in beide Richtungen, Kopieraufruf und manueller Fallback bei simulierter Clipboard-API sowie das Sitzungsende wurden geprüft. Beide Compose-Konfigurationen waren gültig.
 
-Die Kapazität liegt bei 1000 gleichzeitigen Sitzungen. Das globale Anfragelimit wurde auf 360000 pro Minute angehoben, weil die Oberfläche im 800-ms-Takt abfragt und eine gepaarte Sitzung rund fünf Anfragen je Sekunde erzeugt; mit dem vorherigen Limit war bei etwa 40 Sitzungen Schluss. Die Grenzen pro Verbindungsgegenstelle bleiben unverändert bei 10 Sitzungen und 20 Beitrittsversuchen je Minute. Redis hält 768 MiB, App und Redis je zwei CPUs. Statische Dateien tragen jetzt Zwischenspeicher-Angaben: ein Tag für Videos, Bilder und Untertitel, eine Stunde für Skripte und Stile, no-cache für den Service Worker. HTML- und API-Antworten behalten no-store.
+Die Kapazität liegt bei 1000 gleichzeitigen Sitzungen. Pro Minute gelten global 360000 Anfragen, 2000 Sitzungsstarts und 1600 Beitrittsversuche. Je TCP-Gegenstelle gelten 30 Sitzungsstarts und 60 Beitrittsversuche. Redis hat ein Datenlimit von 768 MiB. App und Redis sind auf je zwei CPUs sowie 512 MiB beziehungsweise 1 GiB Container-Speicher begrenzt. HTML- und API-Antworten tragen `no-store`. Die Anfragelimit-Prüfung in CI liest den Grenzwert aus der Lua-Implementierung.
 
-Ein lokaler Lasttest gegen diese Konfiguration erreichte 1000 gepaarte Sitzungen mit 2000 Geräten und 4823 Anfragen je Sekunde ohne Fehler, bei p50 6 ms, p95 54 ms und p99 100 ms. Der Engpass lag beim Testgenerator, nicht beim Dienst. Ein Lasttest gegen den laufenden Betrieb wurde nicht ausgeführt: von einer einzelnen Adresse verhindert ihn das Limit pro Verbindungsgegenstelle.
+Ein lokaler Lasttest mit 1000 gepaarten Sitzungen und 2000 Geräten erreichte 4823 Anfragen je Sekunde ohne Fehler, bei p50 6 ms, p95 54 ms und p99 100 ms. Die Messwerte stammen aus der lokalen Testumgebung.
 
-Der getrennte HTTPS-MVP unterstützt serverlesbaren Text und den einmaligen Beitritt per Tippcode. README dokumentiert Produktentscheidung, Start, Grenzen und Abbau. Die frühere E2EE-Arbeit bleibt in PR #1.
+Der HTTPS-MVP unterstützt serverlesbaren Text und den einmaligen Beitritt per Tippcode. README dokumentiert Produktentscheidung, Start, Grenzen und Abbau. PR #1 dokumentiert die frühere E2EE-Arbeit.
 
-Der Workflow HTTPS MVP acceptance startet Docker und prüft getrennte Chromium-Kontexte über Loopback-TLS, Kopieren und Einfügen in beide Richtungen, den gruppierten Code und den QR-Beitrittslink. Er prüft außerdem konkurrierenden Codeverbrauch, die Empfängergrenze, Zugriffstrennung, Mengenlimits, Sitzungsende und die tatsächlichen Fristen für Einladung und Sitzung. Maßgeblich ist der Lauf am jeweiligen PR-Kopf.
+Der Workflow HTTPS MVP acceptance startet Docker und prüft getrennte Chromium-Kontexte über Loopback-TLS, Kopieren und Einfügen in beide Richtungen, den gruppierten Code und den QR-Beitrittslink. Er prüft außerdem konkurrierenden Codeverbrauch, die Empfängergrenze, Zugriffstrennung, Mengenlimits, Sitzungsende und die tatsächlichen Fristen für Einladung und Sitzung. Maßgeblich für die Wiederaufnahme und das bestätigte Löschen ist der Lauf am jeweiligen PR-Kopf.
 
-Offen sind unabhängiges Review und erneute Geräteabnahme auf Windows, iPhone/Safari und Samsung/Android einschließlich manueller Zwischenablage und App-Wechsel. Der App-Branch wird für den freigegebenen HTTPS-Testbetrieb automatisch bereitgestellt.
+Offen sind unabhängiges Review und erneute Geräteabnahme auf Windows, iPhone/Safari und Samsung/Android einschließlich manueller Zwischenablage, App-Wechsel und Wiederaufnahme nach Neuladen.

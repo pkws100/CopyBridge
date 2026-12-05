@@ -359,6 +359,37 @@ textarea {
   background: transparent;
 }
 
+.end-dialog {
+  inline-size: min(30rem, calc(100% - 2rem));
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.end-dialog::backdrop {
+  background: #10172599;
+}
+
+.end-dialog p {
+  margin-block: .65rem 1rem;
+  color: var(--muted);
+}
+
+.end-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+}
+
+.end-dialog-actions .button {
+  flex: 1 1 12rem;
+  inline-size: auto;
+  justify-content: center;
+}
+
 .button:disabled {
   border-color: var(--line);
   background: var(--field);
@@ -455,6 +486,11 @@ textarea {
 
 .invite-action {
   margin-block-end: .85rem;
+}
+
+.resume-unavailable {
+  margin-block-end: .85rem;
+  color: var(--muted);
 }
 
 .invite-qr {

@@ -1,5 +1,20 @@
 # CopyBridge — Abnahme und Docker-Deployment
 
+## Betrieb des aktuellen HTTPS-MVP
+
+Der HTTPS-MVP auf `main` verarbeitet Text über HTTPS und unterstützt bis zu vier Geräte je Sitzung. Die folgenden nummerierten Abschnitte dokumentieren das eigenständige E2EE-Konzept CB-001. Die Bedien- und Betriebsangaben für die ausgelieferte Textversion stehen im Projektstatus und in der README. [Projektstatus](PROJECT_STATUS.md) · [README](../README.md)
+
+```bash
+docker compose config --quiet
+docker compose up --build -d --wait
+docker compose ps
+curl --fail http://localhost:8080/health/ready
+```
+
+- Prüfe Änderungen in einem Pull Request mit **HTTPS MVP acceptance** und Review. Nach dem Merge prüft das VPS-Deployment `main` im 45-Sekunden-Takt und erstellt das Image aus dem übernommenen Commit. Der App-Wechsel erhält aktive Sitzungen in Redis. Gleiche Commit und laufendes Image ab und prüfe die Betriebsbereitschaft. [Öffentliche Readiness](https://cc.pow24.org/health/ready)
+- Prüfe Neuladen bei einer wartenden oder verbundenen Sitzung im selben Tab, sichtbaren zuletzt empfangenen Text nach Wiederaufnahme, Senden und Empfangen danach sowie unveränderte Ablaufzeit. Der Tab-Eintrag enthält ausschließlich Kennung, Teilnehmertoken und Ablaufzeit. Der Test prüft auch den regulären Ablauf, das Entfernen lokaler Sitzungsdaten und dass ein unversendeter Entwurf nicht wieder erscheint.
+- Prüfe Abbrechen und Bestätigen der Löschaktion von einem teilnehmenden Gerät. Nach Bestätigung müssen Datensatz, Kapazitätsindex und verbleibende Einmalcode-Zuordnungen in Redis entfernt sein. Andere Teilnehmer müssen beim nächsten Kontakt das Sitzungsende anzeigen und ihre lokale Anzeige leeren. Ein abgelehnter oder unterbrochener Löschversuch darf keinen Erfolg anzeigen.
+
 ## 1. Ziel: Installation ohne manuelle PHP-/Redis-Einrichtung
 
 Codex liefert Dockerfile, compose.yaml, .env.example, .dockerignore, .gitignore, Webserver- und Redis-Konfiguration sowie eine tatsächlich geprüfte Anleitung. Kein produktives Deployment ohne ausdrücklichen Auftrag. Docker Compose v2 und ein vorhandener VPS mit Docker werden vorausgesetzt; Installation des Docker-Daemons auf dem Host ist nicht Bestandteil des Containers.

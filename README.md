@@ -2,7 +2,11 @@
 
 Bestätige die Nutzungsbedingungen und starte auf einem Gerät eine Sitzung. Scanne auf dem anderen Gerät den QR-Code mit der Kamera oder gib den achtstelligen Einmalcode ein. Das Leerzeichen nach vier Zeichen dient der Lesbarkeit. Der Sitzungsstarter kann weitere Geräte einzeln einladen. Jede zusätzliche Einladung gilt für einen Beitritt und höchstens 60 Sekunden. Eine Sitzung fasst bis zu vier Geräte.
 
-Gesendeter Text erreicht alle anderen Geräte, die zu diesem Zeitpunkt verbunden sind. Neu beigetretene Geräte erhalten danach gesendete Texte. Der zuletzt empfangene Text lässt sich kopieren. Nach zehn Minuten ab Erstellung endet die Sitzung. „Sitzung für alle beenden“ löscht die Texte sofort.
+Gesendeter Text erreicht alle anderen Geräte, die zu diesem Zeitpunkt verbunden sind. Neu beigetretene Geräte erhalten danach gesendete Texte. Der zuletzt empfangene Text lässt sich kopieren.
+
+Lädst du denselben Tab neu, verbindet CopyBridge ihn wieder mit der laufenden Sitzung und lädt den zuletzt empfangenen Text vom Server. Die Sitzung endet zehn Minuten nach ihrer Erstellung. Einen ungesendeten Entwurf musst du nach dem Neuladen erneut eingeben.
+
+Jedes teilnehmende Gerät kann die Sitzung vorzeitig beenden und löschen. Nach der Bestätigung entfernt der Server die Sitzungsdaten und Texte sofort. Die anderen Geräte leeren ihre CopyBridge-Anzeige beim nächsten Kontakt mit dem Server.
 
 Die Oberfläche wählt Deutsch oder Englisch anhand der Browsersprache. Mit **DE** und **EN** lässt sich die Sprache auch in einer laufenden Sitzung wechseln. Unter **Design** stehen **System**, **Hell** und **Dunkel** zur Auswahl. Die Sprache und ein manuell gewähltes Design bleiben lokal im Browser gespeichert. **System** folgt dem Gerät und entfernt die gespeicherte Design-Auswahl. Die Oberfläche berücksichtigt reduzierte Bewegung.
 
@@ -12,7 +16,7 @@ Die Oberfläche wählt Deutsch oder Englisch anhand der Browsersprache. Mit **DE
 
 ## Produktentscheidung
 
-Christian hat für diese erste Version ausdrücklich serverlesbare Kurzzeitsitzungen ohne Kamera, Fingerprintvergleich oder zusätzliche Freigabe gewählt. Die bisherigen E2EE-Protokolldokumente und PR #1 beschreiben ein anderes Sicherheitsprofil für spätere Prüfung. Dieser Zweig basiert auf main e713af8. Docker-Basis, Runtime-Pins und Teile der HTTP-/Redis-Zugriffskontrolle stammen aus PR #1.
+Christian hat für diese erste Version ausdrücklich serverlesbare Kurzzeitsitzungen ohne Kamera, Fingerprintvergleich oder zusätzliche Freigabe gewählt. Der HTTPS-MVP liegt seit PR #2 auf `main`. Die E2EE-Protokolldokumente und PR #1 beschreiben ein eigenes Sicherheitsprofil für spätere Prüfung. Docker-Basis, Runtime-Pins und Teile der HTTP-/Redis-Zugriffskontrolle stammen aus PR #1.
 
 ## Lokaler Betrieb
 
@@ -20,9 +24,13 @@ Docker und Compose ab 2.24.4 verwenden. Mit `docker compose up --build -d --wait
 
 Für HTTPS setzt der Betreiber HTTPS_ORIGIN auf den exakten Ursprung und kombiniert compose.yaml mit compose.proxy.yaml. Ein TLS-Proxy am internen ingress-Netz leitet den Original-Host weiter. App und Redis veröffentlichen dabei keine Ports. Die CI-Probe bindet an Loopback und verwendet ein vergängliches Testzertifikat.
 
+## Bereitstellung
+
+Änderungen gehen nach einem Review und erfolgreicher **HTTPS MVP acceptance** per Pull Request auf `main`. Der VPS prüft `main` alle 45 Sekunden und stellt den App-Container aus dem geprüften Commit bereit. Der Wechsel erhält offene Sitzungen in Redis. Die öffentliche Betriebsprüfung erfolgt über [CopyBridge Readiness](https://cc.pow24.org/health/ready).
+
 ## Rechtliche Hinweise
 
-Die Startseite verlinkt auf die zweisprachigen CopyBridge-Nutzungsbedingungen, die CopyBridge-Datenschutzerklärung und das PoW24-Impressum. Die Weboberfläche setzt die Bestätigung vor Start und Beitritt voraus. Sie hält sie im Arbeitsspeicher der Seite und sendet sie nicht an den Server. Bei einem QR-Aufruf bleibt der Code bis zur Bestätigung im Arbeitsspeicher. Stand und Inhalt der Rechtstexte werden in `public/legal/` gepflegt.
+Die Startseite verlinkt auf die zweisprachigen CopyBridge-Nutzungsbedingungen, die CopyBridge-Datenschutzerklärung und das PoW24-Impressum. Die Weboberfläche verlangt die Bestätigung vor Start und Beitritt. Beim Wiederaufnehmen einer laufenden Sitzung entfällt die erneute Bestätigung. Die Bestätigung bleibt im Arbeitsspeicher der Seite. Bei einem QR-Aufruf bleibt der Code bis zur Bestätigung im Arbeitsspeicher. Stand und Inhalt der Rechtstexte werden in `public/legal/` gepflegt.
 
 ## Als Web-App verwenden
 
@@ -42,8 +50,8 @@ Der Browser-Einstieg in `public/app.js` steuert die Sitzung. `public/assets/` tr
 
 ## Sicherheit und Grenzen
 
-- Der Code hat 40 Zufallsbits. Redis verbraucht ihn atomar. Teilnehmer erhalten getrennte 256-Bit-Tokens, deren Hashes im Sitzungsschlüssel liegen. Tokens werden im Authorization-Header übertragen. Der Browser hält sie im Arbeitsspeicher. Antworten tragen no-store.
+- Der Code hat 40 Zufallsbits. Redis verbraucht ihn atomar. Teilnehmer erhalten getrennte 256-Bit-Tokens, deren Hashes im Sitzungsschlüssel liegen. Tokens werden im Authorization-Header übertragen. Zur Wiederaufnahme hält die App im `sessionStorage` des Tabs ausschließlich die Sitzungskennung, das Teilnehmertoken und die ursprüngliche Ablaufzeit. Sobald die App das Ende oder den Ablauf erkennt, entfernt sie den Eintrag. Sitzungsantworten tragen `Cache-Control: no-store`.
 - QR-Codes entstehen lokal im Browser mit `qrcode-generator@2.0.4` (MIT). Der Beitrittscode steht im URL-Fragment und wird vor dem Beitritt aus der Adresszeile entfernt. Wer eine gültige Einladung zuerst einlöst, belegt den jeweiligen Platz. [Bibliothek und Lizenz](https://github.com/kazuhikoarase/qrcode-generator/tree/js2.0.4)
-- Die ursprüngliche Frist gilt auch beim Einladen und Beitreten. Es gibt maximal 1000 gleichzeitige Sitzungen, 8192 UTF-8-Byte je Text, 32 Texte pro Gerät und insgesamt 64 Texte pro Sitzung. Erstellen und Raten sind pro TCP-Gegenstelle und global begrenzt. Hinter einem Proxy teilen sich Nutzer dessen Kontingent. Behauptete Weiterleitungsheader haben keine Wirkung.
+- Die ursprüngliche Frist gilt auch beim Neuladen, Einladen und Beitreten. Es gibt maximal 1000 gleichzeitige Sitzungen, 8192 UTF-8-Byte je Text, 32 Texte pro Gerät und insgesamt 64 Texte pro Sitzung. Pro Minute gelten global 360000 Anfragen, 2000 Sitzungsstarts und 1600 Beitrittsversuche sowie pro TCP-Gegenstelle 30 Sitzungsstarts und 60 Beitrittsversuche. Hinter einem Proxy teilen sich Nutzer dessen Kontingent. Behauptete Weiterleitungsheader haben keine Wirkung.
 - Der Redis-Datensatz mit den Nachrichten und der zugehörige Eintrag im Kapazitätsindex verfallen zur ursprünglichen Sitzungsfrist. Beim Beenden entfernt Redis beide sowie die noch vorhandenen Einmalcode-Zuordnungen. Eine berechtigte Löschung funktioniert auch am Redis-Speicherlimit. Redis kann den freigegebenen Arbeitsspeicher für neue Sitzungen wiederverwenden.
 - Die Browseroberfläche zeigt empfangene Daten als Text. Kopieren erfolgt auf Klick. Bei gesperrtem Clipboard-Zugriff markiert sie den Text für das Gerätemenü. App und Redis verwenden keine persistierten Container-Logs. Redis arbeitet mit einem 768-MiB-Datenlimit im Arbeitsspeicher und ohne RDB, AOF, Slowlog und Crash-Diagnosen. Die Container deaktivieren Swap und Core-Dumps. Infrastruktur-Snapshots und die Konfiguration des vorgeschalteten Proxys gehören zur Betriebsprüfung.

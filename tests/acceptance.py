@@ -43,6 +43,16 @@ def state(r, token):
     return api("GET", "/"+r["id"]+"/state", token=token)[0]
 
 
+def active_state(room):
+    status, snapshot = api("GET", "/"+room["id"]+"/state", token=room["token"])
+    assert status == 200
+    return snapshot
+
+
+def saved_session(page):
+    return page.evaluate("JSON.parse(sessionStorage.getItem('copybridge.session'))")
+
+
 def active_deadline(room):
     return int(redis("HEXPIRETIME", "active:sessions", "FIELDS", "1", room["id"]))
 
@@ -223,6 +233,17 @@ with sync_playwright() as p:
     expect(pa.locator("#invite-panel")).to_be_visible()
     expect(pa.locator("#invite")).to_have_text(re.compile(r"[0-9A-HJKMNP-TV-Z]{4} [0-9A-HJKMNP-TV-Z]{4}"))
     expect(pa.locator("#invite-qr")).to_be_visible()
+    initial_code = pa.locator("#invite").inner_text()
+    original_deadline = pa.locator("#deadline").inner_text()
+    assert saved_session(pa) == {key: r[key] for key in ("id", "token", "deadline")}
+    pa.reload()
+    expect(pa.locator("#room")).to_be_visible()
+    expect(pa.locator("#invite-qr")).to_be_visible()
+    assert pa.locator("#invite").inner_text() == initial_code
+    assert pa.locator("#deadline").inner_text() == original_deadline
+    waiting = active_state(r)
+    assert waiting["state"] == "WAITING" and waiting["deadline"] == r["deadline"]
+    assert waiting["inviteCode"] == r["code"] and waiting["sentCount"] == waiting["receivedCount"] == 0
     assert state(r,host["token"]) == 401
     assert api("POST","/"+r["id"]+"/send",{"index":1,"text":"Test"},r["token"])[0] == 409
     pb.locator("#code").fill(pa.locator("#invite").inner_text())
@@ -250,15 +271,50 @@ with sync_playwright() as p:
     expect(pb.locator("#room")).to_be_visible()
     expect(pb.locator("#received")).to_have_value(first)
     expect(pb.locator("#status")).to_have_text("Kopiert.")
-    transfer(pb,pa,first.replace("Grüße","Antwort"),"Kopiert.")
+    answer = first.replace("Grüße","Antwort")
+    transfer(pb,pa,answer,"Kopiert.")
     assert not pa.locator("em").count() and not pb.locator("em").count()
     member_route = "/"+r["id"]
+    # A transient failure during reload must not discard the saved session.
+    pb.add_init_script("""(() => {
+        const request = window.fetch.bind(window);
+        window.fetch = (url, options) => {
+            if (!window.failedResumeRequest && String(url).endsWith('/state')) {
+                window.failedResumeRequest = true;
+                return Promise.reject(new TypeError('Synthetic lost connection'));
+            }
+            return request(url, options);
+        };
+    })();""")
+    for page, participant, latest in ((pa, r, answer), (pb, other, first)):
+        page.locator("#draft").fill("Ungesendeter Entwurf")
+        page.reload()
+        expect(page.locator("#room")).to_be_visible()
+        expect(page.locator("#copy")).to_be_enabled()
+        assert page.locator("#received").input_value() == latest
+        assert page.locator("#draft").input_value() == ""
+        assert saved_session(page) == {key: participant[key] for key in ("id", "token", "deadline")}
+        snapshot = active_state(participant)
+        assert snapshot["deadline"] == r["deadline"] and snapshot["sentCount"] == snapshot["receivedCount"] == 1
+        assert snapshot["inviteCode"] is None
+    assert pb.evaluate("window.failedResumeRequest === true")
+    transfer(pb,pa,"Weiter nach F5\nZweite Zeile","Kopiert.")
+    assert active_state(other)["sentCount"] == active_state(r)["receivedCount"] == 2
+    assert pa.locator("#deadline").inner_text() == original_deadline
     expect(pb.locator("#invite-more")).to_be_hidden()
     assert api("POST",member_route+"/invite",token=other["token"])[0] == 403
     with pa.expect_response(lambda res: res.url.endswith(member_route+"/invite") and res.status == 201) as issued:
         pa.locator("#invite-more").click()
     extra = issued.value.json()
     expect(pa.locator("#invite-remaining")).to_be_visible()
+    pa.reload()
+    expect(pa.locator("#invite-remaining")).to_be_visible()
+    expect(pa.locator("#copy")).to_be_enabled()
+    assert pa.locator("#received").input_value() == "Weiter nach F5\nZweite Zeile"
+    assert pa.locator("#invite").inner_text().replace(" ", "") == extra["code"]
+    after_reload = active_state(r)
+    assert after_reload["inviteCode"] == extra["code"] and after_reload["inviteExpires"] == extra["expiresAt"]
+    assert active_state(other)["inviteCode"] is None
     assert api("POST",member_route+"/invite",token=r["token"])[0] == 409
     assert pa.locator("#invite-qr").evaluate("""canvas => {
         const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
@@ -299,16 +355,40 @@ with sync_playwright() as p:
     for index in range(3,33):
         assert api("POST",member_route+"/send",{"index":index,"text":"Mengentest"},r["token"])[0] == 200
     assert api("POST",member_route+"/send",{"index":33,"text":"Grenze"},r["token"])[0] >= 400
-    pa.locator("#end").click()
+    pb.locator("#end").click()
+    expect(pb.locator("#end-confirmation")).to_be_visible()
+    pb.locator("#cancel-end").click()
+    expect(pb.locator("#end-confirmation")).to_be_hidden()
+    assert state(r,other["token"]) == 200
+    pb.route(origin+base+member_route, lambda route: route.abort(), times=1)
+    pb.locator("#end").click()
+    with pb.expect_event("requestfailed", lambda request: request.method == "DELETE"):
+        pb.locator("#confirm-end").click()
+    expect(pb.locator("#end-confirmation")).to_be_hidden()
+    expect(pb.locator("#end")).to_be_enabled()
+    assert saved_session(pb) is not None and state(r,other["token"]) == 200
+    pb.locator("#end").click()
+    with pb.expect_response(lambda res: res.request.method == "DELETE" and res.status == 200):
+        pb.locator("#confirm-end").click()
+    for page in (pa,pb,pc):
+        expect(page.locator("#entry")).to_be_visible()
+        assert page.locator("#received").input_value() == ""
+        assert page.locator("#draft").input_value() == ""
+        assert saved_session(page) is None
+    pb.reload()
     expect(pb.locator("#entry")).to_be_visible()
-    expect(pc.locator("#entry")).to_be_visible()
-    assert redis("EXISTS","session:"+r["id"]) == "0"
+    expect(pb.locator("#terms-banner")).to_be_visible()
+    assert saved_session(pb) is None
+    codes = (r["code"], extra["code"], final_invite["code"])
+    assert redis("EXISTS", "session:"+r["id"], *("code:"+code for code in codes)) == "0"
+    for code in codes:
+        assert api("POST", "/join", {"code": code})[0] == 404
     assert active_deadline(r) == -2
     assert state(r,r["token"]) == state(r,other["token"]) == 401
     assert state(r,third["token"]) == state(r,fourth["token"]) == 401
     assert not a.cookies() and not b.cookies()
     browser.close()
-print("PASS HTTPS, DE/EN, grouped code, QR link, four seats, future-only broadcast, clipboard, isolation, limits and deletion", flush=True)
+print("PASS HTTPS, DE/EN, QR, four seats, F5 recovery, broadcasts, clipboard, limits and confirmed deletion", flush=True)
 # Exercise both per-source admission limits without disturbing the active session.
 assert 429 in [api("POST","/join",{"code":"ZZZZZZZZ"})[0] for _ in range(join_budget + 4)]
 assert 429 in [api("POST",data={})[0] for _ in range(create_budget + 2)]

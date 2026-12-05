@@ -143,7 +143,9 @@ const server = http.createServer(async (req, res) => {
     const ip = createHmac("sha256", pepper)
       .update(req.socket.remoteAddress || "")
       .digest("hex");
-    const [status, value, deadline, deviceCount, canInvite, inviteExpires] = await sessions.run([
+    const [
+      status, value, deadline, deviceCount, canInvite, inviteExpires, sentCount, receivedCount, inviteCode,
+    ] = await sessions.run([
       op, id, code, hash(token), ip, payload, String(index),
     ]);
     if (status >= 400) fail(status);
@@ -154,6 +156,9 @@ const server = http.createServer(async (req, res) => {
         deviceCount,
         canInvite: Boolean(canInvite),
         inviteExpires: inviteExpires || null,
+        sentCount,
+        receivedCount,
+        inviteCode: inviteCode || null,
       });
     }
     if (op === "invite") return send(status, { code: value, expiresAt: deadline, deviceCount });

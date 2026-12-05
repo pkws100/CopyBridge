@@ -1,5 +1,5 @@
 import { openSession, sessionRequest } from "./assets/api.js";
-import { setLanguage } from "./assets/i18n.js";
+import { setLanguage } from "./assets/i18n.js?v=3";
 import { normalizeInviteCode, takeInviteFromUrl } from "./assets/invite.js";
 import {
   controls,
@@ -16,27 +16,82 @@ import {
   showPaired,
   showReceived,
   showRoom,
-} from "./assets/view.js";
+} from "./assets/view.js?v=3";
 
-let session, pendingEntry, pendingInvite, pollTimer, inviteTimer;
+const sessionKey = "copybridge.session";
+let session, pendingEntry, pendingInvite, pollTimer, inviteTimer, expiryTimer;
 let acceptedTerms = false;
 
 function updateEntryControls() {
-  setEntryDisabled(!acceptedTerms || Boolean(pendingEntry));
+  renderTerms(!acceptedTerms && !session);
+  setEntryDisabled(!acceptedTerms || Boolean(pendingEntry || session));
 }
 
-function clear(noticeKey, focusEntry = false) {
+function forgetSession() {
+  try {
+    sessionStorage.removeItem(sessionKey);
+  } catch {
+    // The browser may block access to tab storage.
+  }
+}
+
+function readSession() {
+  try {
+    const raw = sessionStorage.getItem(sessionKey);
+    if (raw === null) return;
+    const saved = JSON.parse(raw);
+    if (typeof saved?.id === "string" && /^[a-f0-9]{32}$/.test(saved.id) &&
+        typeof saved.token === "string" && /^[\w-]{43}$/.test(saved.token) &&
+        Number.isSafeInteger(saved.deadline) && saved.deadline > 0) {
+      return { id: saved.id, token: saved.token, deadline: saved.deadline };
+    }
+  } catch {
+    // Invalid data or unavailable storage cannot resume a session.
+  }
+  forgetSession();
+}
+
+function saveSession({ id, token, deadline }) {
+  try {
+    sessionStorage.setItem(sessionKey, JSON.stringify({ id, token, deadline }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resetSessionView(noticeKey, focusEntry) {
   session = undefined;
   pendingEntry = undefined;
-  pendingInvite = undefined;
   clearTimeout(pollTimer);
   clearTimeout(inviteTimer);
+  clearTimeout(expiryTimer);
   resetView(noticeKey, focusEntry);
   updateEntryControls();
 }
 
-function clearRevokedSession(current) {
-  clear(current.ending ? "sessionEnded" : "sessionRevoked", current.ending);
+function clear(noticeKey, focusEntry) {
+  if (!session?.restoring) pendingInvite = undefined;
+  forgetSession();
+  resetSessionView(noticeKey, focusEntry);
+  usePendingInvite();
+}
+
+function activate({ id, token, deadline }, restoring = false) {
+  const current = {
+    id, token, deadline, restoring, paired: false, ending: false, sending: false, next: 1, index: 1,
+    deviceCount: 1, canInvite: false, invitePending: false,
+  };
+  session = current;
+  expiryTimer = setTimeout(() => {
+    if (session === current) clear("sessionExpired");
+  }, Math.min(600000, Math.max(0, deadline * 1000 - Date.now())));
+  updateEntryControls();
+  return current;
+}
+
+function updateSendControl(current) {
+  controls.send.disabled = !current.paired || current.ending || current.sending || current.index > 32;
 }
 
 function updateInviteAction(current) {
@@ -70,6 +125,13 @@ function updateInviteCountdown(current) {
   inviteTimer = setTimeout(() => updateInviteCountdown(current), delay);
 }
 
+function showAdditionalInvite(current, code, expiresAt, deviceCount) {
+  current.additionalInvite = { expiresAt, deviceCount };
+  showInvite(code);
+  updateInviteCountdown(current);
+  updateInviteAction(current);
+}
+
 function updatePairedRoom(current, state) {
   const reportedCount = Number.isInteger(state.deviceCount) ? state.deviceCount : 2;
   current.deviceCount = Math.max(current.deviceCount, reportedCount);
@@ -86,37 +148,86 @@ function updatePairedRoom(current, state) {
     note("additionalDeviceJoined");
   }
   updateInviteAction(current);
+  updateSendControl(current);
 }
 
 async function poll(current) {
   if (session !== current) return;
-  if (Date.now() >= current.deadline * 1000) {
-    clear("sessionExpired");
-    return;
-  }
-
   try {
+    if (current.ending) return;
     const state = await sessionRequest(current, "/state");
-    if (session !== current) return;
+    if (session !== current || current.ending) return;
     if (state.state === "PAIRED") {
       updatePairedRoom(current, state);
       const { text } = await sessionRequest(current, `/next/${current.next}`);
-      if (session !== current) return;
+      if (session !== current || current.ending) return;
       if (typeof text === "string") {
         current.next++;
         showReceived(text);
       }
     }
   } catch (error) {
-    if (session !== current) return;
+    if (session !== current || current.ending) return;
     if (error.status === 401) {
-      clearRevokedSession(current);
+      clear("sessionRevoked");
       return;
     }
     note("networkInterrupted");
+  } finally {
+    if (session === current) pollTimer = setTimeout(() => poll(current), 800);
   }
+}
 
-  pollTimer = setTimeout(() => poll(current), 800);
+async function restore(current) {
+  if (session !== current) return;
+  try {
+    const state = await sessionRequest(current, "/state");
+    if (session !== current) return;
+    const { sentCount, receivedCount } = state;
+    if ((state.state !== "WAITING" && state.state !== "PAIRED") ||
+        !Number.isInteger(sentCount) || !Number.isInteger(receivedCount) ||
+        sentCount < 0 || sentCount > 32 || receivedCount < 0 || receivedCount > 64 ||
+        current.deadline !== state.deadline) throw new Error();
+
+    const recent = receivedCount ? await sessionRequest(current, `/next/${receivedCount}`) : undefined;
+    if (session !== current) return;
+    if (receivedCount && typeof recent?.text !== "string") throw new Error();
+    current.index = sentCount + 1;
+    current.next = receivedCount + 1;
+    current.restoring = false;
+    pendingInvite = undefined;
+    const code = normalizeInviteCode(state.inviteCode);
+    showRoom({ code: state.state === "WAITING" ? code : "", deadline: current.deadline });
+    if (state.state === "PAIRED") {
+      updatePairedRoom(current, state);
+      if (code && Number.isFinite(state.inviteExpires) && state.inviteExpires * 1000 > Date.now()) {
+        showAdditionalInvite(current, code, state.inviteExpires, state.deviceCount);
+      }
+    }
+    if (typeof recent?.text === "string") showReceived(recent.text);
+    note("sessionRestored");
+    void poll(current);
+  } catch (error) {
+    if (session !== current) return;
+    if (error.status === 401) {
+      clear("sessionRevoked");
+      return;
+    }
+    note("sessionRestoreRetry");
+    pollTimer = setTimeout(() => restore(current), 2000);
+  }
+}
+
+function resumeSavedSession() {
+  const saved = readSession();
+  if (!saved) return;
+  if (Date.now() >= saved.deadline * 1000) {
+    clear("sessionExpired");
+    return;
+  }
+  const current = activate(saved, true);
+  note("sessionRestoring");
+  void restore(current);
 }
 
 async function enter(code) {
@@ -128,13 +239,10 @@ async function enter(code) {
   try {
     const data = await openSession(code);
     if (pendingEntry !== attempt) return;
-    const { id, token, deadline } = data;
-    session = {
-      id, token, deadline, paired: false, ending: false, next: 1, index: 1,
-      deviceCount: 1, canInvite: false, invitePending: false,
-    };
+    const current = activate(data);
     showRoom(data);
-    void poll(session);
+    controls.resumeUnavailable.hidden = saveSession(current);
+    void poll(current);
   } catch (error) {
     if (pendingEntry !== attempt) return;
     note(error.status === 429 ? "tooManyAttempts" : "sessionOpenFailed");
@@ -168,19 +276,13 @@ controls.join.addEventListener("submit", event => {
 });
 
 controls.acceptTerms?.addEventListener("click", event => {
-  if (!event.isTrusted || acceptedTerms) return;
+  if (!event.isTrusted || acceptedTerms || session) return;
   acceptedTerms = true;
-  renderTerms(true);
   updateEntryControls();
-  const code = pendingInvite;
-  pendingInvite = undefined;
-  if (code) {
-    note();
-    void enter(code);
-  }
+  controls.entryHeading.focus();
+  usePendingInvite();
 });
 
-renderTerms(false);
 updateEntryControls();
 
 controls.inviteMore?.addEventListener("click", async () => {
@@ -190,7 +292,7 @@ controls.inviteMore?.addEventListener("click", async () => {
   updateInviteAction(current);
   try {
     const data = await sessionRequest(current, "/invite", "POST");
-    if (session !== current) return;
+    if (session !== current || current.ending) return;
     const code = normalizeInviteCode(data.code);
     const { deviceCount } = data;
     const expiresAt = Math.min(data.expiresAt, current.deadline);
@@ -202,14 +304,12 @@ controls.inviteMore?.addEventListener("click", async () => {
 
     current.deviceCount = deviceCount;
     showConnection(deviceCount);
-    current.additionalInvite = { expiresAt, deviceCount };
-    showInvite(code);
     note("inviteReady");
-    updateInviteCountdown(current);
+    showAdditionalInvite(current, code, expiresAt, deviceCount);
   } catch (error) {
-    if (session !== current) return;
+    if (session !== current || current.ending) return;
     if (error.status === 401) {
-      clearRevokedSession(current);
+      clear("sessionRevoked");
       return;
     }
     note(error.status === 429 ? "tooManyAttempts" : "inviteFailed");
@@ -221,6 +321,17 @@ controls.inviteMore?.addEventListener("click", async () => {
   }
 });
 
+async function syncSendIndex(current) {
+  try {
+    const { sentCount } = await sessionRequest(current, "/state");
+    if (session === current && Number.isInteger(sentCount)) {
+      current.index = Math.max(current.index, sentCount + 1);
+    }
+  } catch (error) {
+    if (session === current && !current.ending && error.status === 401) clear("sessionRevoked");
+  }
+}
+
 controls.send.addEventListener("click", async () => {
   const current = session;
   const text = controls.draft.value;
@@ -230,22 +341,32 @@ controls.send.addEventListener("click", async () => {
     return;
   }
 
-  controls.send.disabled = true;
+  const index = current.index;
+  current.sending = true;
+  updateSendControl(current);
   try {
-    await sessionRequest(current, "/send", "POST", { index: current.index, text });
+    await sessionRequest(current, "/send", "POST", { index, text });
     if (session === current) {
-      current.index++;
-      note(current.index > 32 ? "sendLimit" : "sent");
+      current.index = index + 1;
+      if (!current.ending) note(current.index > 32 ? "sendLimit" : "sent");
     }
   } catch (error) {
-    if (session !== current) return;
+    if (session !== current || current.ending) return;
     if (error.status === 401) {
-      clearRevokedSession(current);
+      clear("sessionRevoked");
       return;
     }
-    note("sendFailed");
+    if (error.status === 409) {
+      await syncSendIndex(current);
+      if (session === current && !current.ending) note("sendConflict");
+    } else {
+      note("sendFailed");
+    }
   } finally {
-    if (session === current) controls.send.disabled = current.index > 32;
+    if (session === current) {
+      current.sending = false;
+      updateSendControl(current);
+    }
   }
 });
 
@@ -263,11 +384,20 @@ controls.copy.addEventListener("click", async () => {
   }
 });
 
-controls.end.addEventListener("click", async () => {
+controls.end.addEventListener("click", () => {
+  if (session && !session.ending) controls.endConfirmation.showModal();
+});
+
+controls.cancelEnd.addEventListener("click", () => controls.endConfirmation.close());
+
+controls.confirmEnd.addEventListener("click", async () => {
   const current = session;
-  if (!current || current.ending) return;
+  if (!current || current.ending || !controls.endConfirmation.open) return;
+  controls.endConfirmation.close();
   current.ending = true;
   controls.end.disabled = true;
+  controls.copy.disabled = true;
+  updateSendControl(current);
   updateInviteAction(current);
   try {
     await sessionRequest(current, "", "DELETE");
@@ -275,29 +405,44 @@ controls.end.addEventListener("click", async () => {
   } catch (error) {
     if (session !== current) return;
     if (error.status === 401) {
-      clearRevokedSession(current);
+      clear("sessionRevoked", true);
       return;
     }
     current.ending = false;
     controls.end.disabled = false;
+    controls.copy.disabled = !controls.received.value;
+    updateSendControl(current);
     updateInviteAction(current);
     note("endFailed");
   }
 });
 
-window.addEventListener("pagehide", () => clear());
-
-function joinFromFragment() {
-  const code = takeInviteFromUrl();
-  if (code === undefined || session || pendingEntry) return;
+function usePendingInvite() {
+  if (pendingInvite === undefined || session || pendingEntry) return;
   if (!acceptedTerms) {
-    pendingInvite = code;
-    note(code ? "termsInviteWaiting" : "invalidInvite");
+    note(pendingInvite ? "termsInviteWaiting" : "invalidInvite");
     return;
   }
+  const code = pendingInvite;
+  pendingInvite = undefined;
   if (code) void enter(code);
   else note("invalidInvite");
 }
 
+function joinFromFragment() {
+  const code = takeInviteFromUrl();
+  if (code === undefined || (session && !session.restoring) || pendingEntry) return;
+  pendingInvite = code;
+  usePendingInvite();
+}
+
+window.addEventListener("pagehide", () => {
+  pendingInvite = undefined;
+  resetSessionView();
+});
+window.addEventListener("pageshow", event => {
+  if (event.persisted) resumeSavedSession();
+});
 window.addEventListener("hashchange", joinFromFragment);
+resumeSavedSession();
 joinFromFragment();

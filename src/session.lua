@@ -91,7 +91,23 @@ if op == 'end' then
   return {200}
 end
 if op == 'state' then
-  return {200,guest and 'PAIRED' or 'WAITING',deadline,deviceCount,canInvite and 1 or 0,inviteUntil}
+  local receivedField = 'received:'..role
+  if not groupRoom then
+    local peer = role == 'host' and 'guest' or 'host'
+    receivedField = 'count:'..peer
+  end
+  local sentCount,receivedCount = unpack(redis.call('HMGET',key,'count:'..role,receivedField))
+  local inviteCode = false
+  if role == 'host' then
+    local candidate
+    if not guest then candidate = lookup
+    elseif inviteUntil > 0 then candidate = invite end
+    if candidate and redis.call('GET','code:'..candidate) == id then inviteCode = candidate end
+  end
+  return {
+    200,guest and 'PAIRED' or 'WAITING',deadline,deviceCount,canInvite and 1 or 0,inviteUntil,
+    tonumber(sentCount or '0'),tonumber(receivedCount or '0'),inviteCode
+  }
 end
 if op == 'invite' then
   if role ~= 'host' then return {403} end
