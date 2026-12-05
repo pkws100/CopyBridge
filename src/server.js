@@ -67,6 +67,17 @@ const server = http.createServer(async (req, res) => {
     const path = req.url.split("?")[0];
     if (req.headers.host !== local.host && !(path === "/health/ready" && req.headers.host === "localhost:8080")) fail(403);
     const asset = files.get(path);
+    // Statische Dateien sind oeffentlich und enthalten keine Sitzungsdaten.
+    // Ohne Zwischenspeicherung laedt jeder Aufruf die Tutorial-Videos neu.
+    if (asset && !asset[0].startsWith("text/html")) {
+      const media =
+        asset[0] === "video/mp4" || asset[0].startsWith("image/") || asset[0] === "text/vtt";
+      // Der Service Worker muss Aktualisierungen sofort sehen.
+      res.setHeader(
+        "Cache-Control",
+        path === "/sw.js" ? "no-cache" : media ? "public, max-age=86400" : "public, max-age=3600",
+      );
+    }
     if (asset?.[0] === "video/mp4" && (req.method === "GET" || req.method === "HEAD")) {
       return serveVideo(req, res, asset[1]);
     }

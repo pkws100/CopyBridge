@@ -29,13 +29,13 @@ local function migrateActiveSessions()
   redis.call('DEL','active')
 end
 -- Ending a session must not allocate a counter or wait for rate limits to reset.
-if op ~= 'end' and limited('limit:all',12000) then return {429} end
+if op ~= 'end' and limited('limit:all',360000) then return {429} end
 local key = 'session:' .. id
 if op == 'create' then
-  if limited('limit:create',200) or limited('create:'..ip,10) then return {429} end
+  if limited('limit:create',2000) or limited('create:'..ip,10) then return {429} end
   migrateActiveSessions()
   -- HKEYS excludes expired fields even before Redis reclaims their memory.
-  if #redis.call('HKEYS',active) >= 100 then return {503} end
+  if #redis.call('HKEYS',active) >= 1000 then return {503} end
   if redis.call('EXISTS','code:'..code,key) > 0 then return {409} end
   local deadline = now + 600
   redis.call('HSET',key,'version','2','host',who,'code',code,'deadline',deadline)
@@ -45,7 +45,7 @@ if op == 'create' then
   return {201,id,deadline}
 end
 if op == 'join' then
-  if limited('limit:join',160) or limited('join:'..ip,20) then return {429} end
+  if limited('limit:join',1600) or limited('join:'..ip,20) then return {429} end
   id = redis.call('GET','code:'..code)
   if not id then return {404} end
   key = 'session:'..id

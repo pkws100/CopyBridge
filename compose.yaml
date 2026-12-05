@@ -10,10 +10,10 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    mem_limit: 192m
-    memswap_limit: 192m
+    mem_limit: 512m
+    memswap_limit: 512m
     ulimits: {core: 0}
-    cpus: 1
+    cpus: 2
     depends_on:
       redis:
         condition: service_healthy
@@ -28,7 +28,7 @@ services:
       - --appendonly
       - "no"
       - --maxmemory
-      - 96mb
+      - 768mb
       - --maxmemory-policy
       - noeviction
       - --loglevel
@@ -48,10 +48,10 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    mem_limit: 192m
-    memswap_limit: 192m
+    mem_limit: 1g
+    memswap_limit: 1g
     ulimits: {core: 0}
-    cpus: 0.5
+    cpus: 2
     healthcheck:
       test: ["CMD","redis-cli","ping"]
 networks:
