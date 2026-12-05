@@ -21,6 +21,8 @@
   --shadow: 0 1px 2px #172b4d08, 0 12px 30px #172b4d0d;
   --radius: 1.25rem;
   font: 1rem/1.5 system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 * {
@@ -39,10 +41,19 @@ body {
 }
 
 .page-shell {
+  --page-gutter: 1rem;
+  --page-left: max(var(--page-gutter), env(safe-area-inset-left, 0px));
+  --page-right: max(var(--page-gutter), env(safe-area-inset-right, 0px));
+  --page-top: max(1.25rem, env(safe-area-inset-top, 0px));
   max-inline-size: 64rem;
   margin-inline: auto;
-  padding-block: max(1.25rem, env(safe-area-inset-top)) max(2rem, env(safe-area-inset-bottom));
-  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+  padding-block: var(--page-top) max(2rem, env(safe-area-inset-bottom, 0px));
+  padding-left: var(--page-left);
+  padding-right: var(--page-right);
+}
+
+.app-shell {
+  overflow-wrap: anywhere;
 }
 
 .site-header,
@@ -59,7 +70,10 @@ body {
 
 .site-preferences {
   display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   align-items: center;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: .45rem .65rem;
   margin-inline-start: auto;
@@ -67,6 +81,8 @@ body {
 
 .theme-setting {
   display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   flex-wrap: wrap;
   align-items: center;
   gap: .4rem;
@@ -232,6 +248,7 @@ h2 {
 .entry-options,
 .transfer-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: .85rem;
 }
 
@@ -239,7 +256,7 @@ h2 {
 .invite-panel {
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: clamp(1rem, 3vw, 1.6rem);
+  padding: var(--card-inset, clamp(1rem, 3vw, 1.6rem));
 }
 
 .surface {
@@ -435,6 +452,11 @@ textarea {
   padding-block: 1.8rem 1.15rem;
 }
 
+.room-header > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
 .room-header h1 {
   font-size: clamp(1.95rem, 6vw, 3.1rem);
 }
@@ -469,6 +491,7 @@ textarea {
 
 .invite-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: .75rem 1.25rem;
   margin-block-end: .85rem;
@@ -476,12 +499,37 @@ textarea {
   color: var(--accent-ink);
 }
 
-#invite {
-  display: block;
+.invite-text {
+  min-inline-size: 0;
+}
+
+.invite-code-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem .65rem;
   margin-block-start: .55rem;
-  font: 750 clamp(1.65rem, 8vw, 2.55rem)/1.2 ui-monospace, "SFMono-Regular", Consolas, monospace;
-  letter-spacing: .075em;
-  white-space: nowrap;
+}
+
+#invite {
+  inline-size: min(100%, calc(12ch + 1.5rem));
+  min-block-size: 2.75rem;
+  padding: .4rem .58rem;
+  background: var(--surface);
+  color: var(--accent-ink);
+  font: 750 clamp(1.25rem, 6vw, 2rem)/1.2 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  letter-spacing: .065em;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.invite-code-row .button {
+  inline-size: auto;
+  max-inline-size: 100%;
+}
+
+.invite-copy-status:empty {
+  margin: 0;
 }
 
 .invite-action {
@@ -495,7 +543,9 @@ textarea {
 
 .invite-qr {
   display: block;
+  justify-self: center;
   inline-size: clamp(8.5rem, 38vw, 10.5rem);
+  max-inline-size: 100%;
   block-size: auto;
   aspect-ratio: 1;
   border-radius: .5rem;
@@ -726,7 +776,7 @@ textarea {
 
 @media (min-width: 40rem) {
   .page-shell {
-    padding-inline: max(1.8rem, env(safe-area-inset-left)) max(1.8rem, env(safe-area-inset-right));
+    --page-gutter: 1.8rem;
   }
 
   .entry-options,
@@ -745,7 +795,7 @@ textarea {
   }
 
   .invite-panel {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 
   .invite-action {
@@ -760,6 +810,213 @@ textarea {
 
   .footer-links {
     justify-content: flex-end;
+  }
+}
+
+@media (max-width: 22rem) {
+  .app-shell {
+    --page-gutter: .75rem;
+    --card-inset: .85rem;
+  }
+
+  .app-shell .site-preferences {
+    justify-content: flex-start;
+    margin-inline-start: 0;
+  }
+}
+
+@media (max-width: 39.99rem), (max-height: 34rem) {
+  .app-shell .feedback {
+    position: static;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 34rem) {
+  .app-shell {
+    --page-top: max(.75rem, env(safe-area-inset-top, 0px));
+    --card-inset: .85rem;
+  }
+
+  .app-shell .entry-intro {
+    padding-block: .85rem .55rem;
+  }
+
+  .app-shell h1 {
+    max-inline-size: 28ch;
+    font-size: clamp(1.65rem, 7.5vh, 2.4rem);
+  }
+
+  .app-shell .entry-intro p {
+    max-inline-size: 58ch;
+    margin-block-start: .45rem;
+    font-size: 1rem;
+  }
+
+  .app-shell .tutorial-link {
+    margin-block-start: 0;
+  }
+
+  .app-shell .terms-banner {
+    margin-block-end: .75rem;
+    padding: .65rem .85rem;
+  }
+
+  .app-shell .room-header {
+    padding-block: .9rem .65rem;
+  }
+
+  .app-shell .start-card {
+    align-content: start;
+  }
+
+  .app-shell .invite-qr {
+    inline-size: clamp(7rem, 32vh, 9rem);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 34rem) and (min-width: 37rem) {
+  .app-shell #entry {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+    gap: .75rem;
+    padding-block-start: .65rem;
+  }
+
+  .app-shell .entry-intro {
+    padding-block: 0;
+  }
+
+  .app-shell .terms-banner {
+    grid-area: 1 / 2;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .4rem;
+    margin: 0;
+  }
+
+  .app-shell .entry-options {
+    grid-area: 1 / 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+  }
+
+  .app-shell :where(.terms-banner:not([hidden])) + .entry-options {
+    grid-area: 2 / 1 / auto / -1;
+  }
+
+  .app-shell .entry-options .surface {
+    gap: .5rem;
+    padding: .65rem;
+  }
+}
+
+@media (horizontal-viewport-segments: 2) {
+  .app-shell {
+    /* Leave a small content gutter on both sides of the reported hinge. */
+    --book-inset: .65rem;
+    --book-pane: calc(env(viewport-segment-right 0 0) - var(--page-left) - var(--book-inset));
+    --book-gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 2 * var(--book-inset));
+    --book-columns: minmax(0, var(--book-pane)) minmax(0, 1fr);
+    max-inline-size: none;
+  }
+
+  .app-shell :is(.site-header, #entry, .entry-options, .transfer-grid) {
+    display: grid;
+    grid-template-columns: var(--book-columns);
+    column-gap: var(--book-gap);
+  }
+
+  .app-shell .site-preferences {
+    margin-inline-start: 0;
+  }
+
+  .app-shell #entry {
+    row-gap: 0;
+    padding-block-start: 0;
+  }
+
+  .app-shell .entry-intro {
+    grid-column: 1;
+    padding-block: 1.25rem .75rem;
+  }
+
+  .app-shell .entry-intro h1 {
+    font-size: clamp(1.65rem, 4vw, 2.5rem);
+  }
+
+  .app-shell .terms-banner {
+    grid-area: auto / 2;
+    grid-template-columns: minmax(0, 1fr);
+    align-self: end;
+    margin-block: 1.25rem .75rem;
+  }
+
+  .app-shell .entry-options {
+    grid-area: auto / 1 / auto / -1;
+  }
+
+  .app-shell :is(.room-header, .invite-action, .resume-unavailable, #end, .feedback, .site-footer) {
+    max-inline-size: var(--book-pane);
+  }
+
+  .app-shell .room-header {
+    padding-block-start: 1.25rem;
+  }
+
+  .app-shell .invite-panel {
+    --card-inset: .85rem;
+    grid-template-columns: minmax(0, calc(var(--book-pane) - var(--card-inset) - 1px)) minmax(0, 1fr);
+    column-gap: var(--book-gap);
+  }
+
+  .app-shell .end-dialog {
+    position: fixed;
+    inset-inline: var(--page-left) auto;
+    inline-size: min(30rem, var(--book-pane));
+    margin-inline: 0;
+  }
+}
+
+@media (vertical-viewport-segments: 2) and (min-width: 40rem) and (min-height: 34rem),
+       (vertical-viewport-segments: 2) and (min-height: 44rem) {
+  .app-shell {
+    /* The intro and room status fill the rest of the upper panel at page start. */
+    --tabletop-header: 3.25rem;
+    --tabletop-top: calc(env(viewport-segment-bottom 0 0) - var(--page-top) - var(--tabletop-header));
+    --tabletop-gap: calc(env(viewport-segment-top 0 1) - env(viewport-segment-bottom 0 0) + .75rem);
+  }
+
+  .app-shell .site-header {
+    min-block-size: var(--tabletop-header);
+  }
+
+  .app-shell :is(.entry-intro, .room-header) {
+    min-block-size: var(--tabletop-top);
+    align-content: center;
+    margin-block-end: var(--tabletop-gap);
+    padding-block: .65rem;
+  }
+
+  .app-shell .entry-intro {
+    display: grid;
+    justify-items: start;
+  }
+
+  .app-shell h1 {
+    max-inline-size: 28ch;
+    font-size: clamp(1.65rem, 4vw, 2.4rem);
+  }
+
+  .app-shell .end-dialog {
+    position: fixed;
+    inset-block: env(viewport-segment-top 0 1) 0;
+    max-block-size: calc(env(viewport-segment-height 0 1) - 2rem);
+  }
+}
+
+@media (vertical-viewport-segments: 2) and (max-width: 27rem) and (min-height: 44rem) {
+  .app-shell {
+    --tabletop-header: 5.75rem;
   }
 }
 

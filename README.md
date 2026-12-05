@@ -1,6 +1,6 @@
 # CopyBridge · HTTPS-MVP
 
-Bestätige die Nutzungsbedingungen und starte auf einem Gerät eine Sitzung. Scanne auf dem anderen Gerät den QR-Code mit der Kamera oder gib den achtstelligen Einmalcode ein. Das Leerzeichen nach vier Zeichen dient der Lesbarkeit. Der Sitzungsstarter kann weitere Geräte einzeln einladen. Jede zusätzliche Einladung gilt für einen Beitritt und höchstens 60 Sekunden. Eine Sitzung fasst bis zu vier Geräte.
+Bestätige die Nutzungsbedingungen und starte auf einem Gerät eine Sitzung. Scanne auf dem anderen Gerät den QR-Code mit der Kamera oder gib den achtstelligen Einmalcode ein. **Code kopieren** übernimmt den Einmalcode mit dem Leerzeichen nach vier Zeichen. Du kannst ihn auch direkt im Codefeld markieren. Der Sitzungsstarter kann weitere Geräte einzeln einladen. Jede zusätzliche Einladung gilt für einen Beitritt und höchstens 60 Sekunden. Eine Sitzung fasst bis zu vier Geräte.
 
 Gesendeter Text erreicht alle anderen Geräte, die zu diesem Zeitpunkt verbunden sind. Neu beigetretene Geräte erhalten danach gesendete Texte. Der zuletzt empfangene Text lässt sich kopieren.
 

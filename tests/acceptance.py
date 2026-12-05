@@ -227,26 +227,59 @@ with sync_playwright() as p:
         expect(page.locator("#terms-banner")).to_be_hidden()
         expect(page.locator("#create")).to_be_enabled()
         assert page.evaluate("!Object.hasOwn(localStorage, 'copybridge.terms') && sessionStorage.length === 0")
+    pb.set_viewport_size({"width": 667, "height": 280})
+    pb.evaluate("window.scrollTo(0, 0)")
+    assert pb.evaluate("""['#create', '#join button'].every(selector =>
+      document.querySelector(selector).getBoundingClientRect().bottom <= innerHeight)""")
+    pb.set_viewport_size({"width": 320, "height": 700})
     with pa.expect_response(lambda res: res.url.endswith(base) and res.status == 201) as created:
         pa.locator("#create").click()
     r = created.value.json()
     expect(pa.locator("#invite-panel")).to_be_visible()
-    expect(pa.locator("#invite")).to_have_text(re.compile(r"[0-9A-HJKMNP-TV-Z]{4} [0-9A-HJKMNP-TV-Z]{4}"))
+    invite_field = pa.locator("#invite")
+    expect(invite_field).to_have_value(re.compile(r"[0-9A-HJKMNP-TV-Z]{4} [0-9A-HJKMNP-TV-Z]{4}"))
+    expect(invite_field).to_have_attribute("readonly", "")
     expect(pa.locator("#invite-qr")).to_be_visible()
-    initial_code = pa.locator("#invite").inner_text()
+    pa.set_viewport_size({"width": 280, "height": 700})
+    assert pa.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert pa.locator("#invite-qr").evaluate("""qr => {
+      const {x, width} = qr.getBoundingClientRect();
+      const panel = qr.parentElement.getBoundingClientRect();
+      return Math.abs(x + width / 2 - (panel.x + panel.width / 2)) <= 1;
+    }""")
+    pa.set_viewport_size({"width": 390, "height": 844})
+    initial_code = invite_field.input_value()
     original_deadline = pa.locator("#deadline").inner_text()
     assert saved_session(pa) == {key: r[key] for key in ("id", "token", "deadline")}
     pa.reload()
     expect(pa.locator("#room")).to_be_visible()
     expect(pa.locator("#invite-qr")).to_be_visible()
-    assert pa.locator("#invite").inner_text() == initial_code
+    expect(invite_field).to_have_value(initial_code)
     assert pa.locator("#deadline").inner_text() == original_deadline
     waiting = active_state(r)
     assert waiting["state"] == "WAITING" and waiting["deadline"] == r["deadline"]
     assert waiting["inviteCode"] == r["code"] and waiting["sentCount"] == waiting["receivedCount"] == 0
     assert state(r,host["token"]) == 401
     assert api("POST","/"+r["id"]+"/send",{"index":1,"text":"Test"},r["token"])[0] == 409
-    pb.locator("#code").fill(pa.locator("#invite").inner_text())
+    pa.bring_to_front()
+    pa.get_by_role("button", name="Code kopieren", exact=True).click()
+    invite_status = pa.locator("#invite-copy-status")
+    expect(invite_status).to_have_text("Einmalcode kopiert.")
+    pa.evaluate("""() => Object.defineProperty(navigator.clipboard, 'writeText', {
+      configurable: true, value: () => Promise.reject(new Error('Clipboard unavailable'))
+    })""")
+    pa.get_by_role("button", name="Code kopieren", exact=True).click()
+    expect(invite_status).to_contain_text("Einmalcode markiert.")
+    assert invite_field.evaluate("field => field.value.slice(field.selectionStart, field.selectionEnd)") == initial_code
+    pa.evaluate("() => delete navigator.clipboard.writeText")
+    pa.get_by_role("button", name="English", exact=True).click()
+    expect(pa.get_by_role("button", name="Copy code", exact=True)).to_be_enabled()
+    expect(invite_status).to_contain_text("Code selected.")
+    pa.get_by_role("button", name="Deutsch", exact=True).click()
+    pb.bring_to_front()
+    guest_code = pb.locator("#code")
+    guest_code.press("Control+v")
+    expect(guest_code).to_have_value(initial_code)
     with pb.expect_response(lambda res: res.url.endswith("/join") and res.status == 200) as joined:
         pb.get_by_role("button",name="Join",exact=True).click()
     other = joined.value.json()
@@ -311,7 +344,7 @@ with sync_playwright() as p:
     expect(pa.locator("#invite-remaining")).to_be_visible()
     expect(pa.locator("#copy")).to_be_enabled()
     assert pa.locator("#received").input_value() == "Weiter nach F5\nZweite Zeile"
-    assert pa.locator("#invite").inner_text().replace(" ", "") == extra["code"]
+    assert invite_field.input_value().replace(" ", "") == extra["code"]
     after_reload = active_state(r)
     assert after_reload["inviteCode"] == extra["code"] and after_reload["inviteExpires"] == extra["expiresAt"]
     assert active_state(other)["inviteCode"] is None
@@ -343,7 +376,7 @@ with sync_playwright() as p:
     expect(pb.locator("#received")).to_have_value(reply)
     status, final_invite = api("POST",member_route+"/invite",token=r["token"])
     assert status == 201
-    expect(pa.locator("#invite")).to_have_text(final_invite["code"][:4]+" "+final_invite["code"][4:])
+    expect(invite_field).to_have_value(final_invite["code"][:4]+" "+final_invite["code"][4:])
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         final_attempts = list(pool.map(lambda _: api("POST","/join",{"code":final_invite["code"]}),range(2)))
     assert sorted(s for s,_ in final_attempts) == [200,404]

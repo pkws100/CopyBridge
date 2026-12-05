@@ -10,14 +10,14 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=4">
+    <link rel="stylesheet" href="/style.css?v=5">
     <link rel="stylesheet" href="/assets/dark.css" media="(prefers-color-scheme: dark)" blocking="render" data-dark-theme>
     <script src="/assets/theme.js"></script>
-    <script type="module" src="/app.js?v=4"></script>
+    <script type="module" src="/app.js?v=5"></script>
     <script type="module" src="/assets/pwa.js"></script>
   </head>
   <body>
-    <div class="page-shell">
+    <div class="page-shell app-shell">
       <header class="site-header">
         <div class="site-brand">
           <span class="brand-mark" aria-hidden="true"></span>
@@ -105,10 +105,14 @@
           </button>
 
           <section class="invite-panel" id="invite-panel" aria-labelledby="invite-heading" hidden>
-            <div>
+            <div class="invite-text">
               <h2 id="invite-heading" data-i18n="inviteHeading">Einmalcode</h2>
               <p data-i18n="inviteHelp">Scanne den QR-Code am anderen Gerät oder gib dort den Einmalcode ein.</p>
-              <output id="invite" aria-labelledby="invite-heading"></output>
+              <div class="invite-code-row">
+                <input id="invite" type="text" readonly autocomplete="off" spellcheck="false" aria-labelledby="invite-heading">
+                <button class="button secondary" id="copy-invite" type="button" data-i18n="copyInvite" disabled>Code kopieren</button>
+              </div>
+              <p id="invite-copy-status" class="invite-copy-status" role="status"></p>
               <p id="invite-remaining" class="invite-remaining" hidden></p>
             </div>
             <canvas id="invite-qr" class="invite-qr" role="img" aria-label="QR-Code zum Beitreten"

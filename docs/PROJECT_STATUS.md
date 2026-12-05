@@ -38,4 +38,6 @@ Christian hat den Betrieb am 5. Dezember 2026 auf eigenen Geräten erprobt: zwis
 
 Die Formulierungen zum Gerätespeicher wurden präzisiert. Der Satz zum Web-App-Zwischenspeicher nennt jetzt ausdrücklich diesen Zwischenspeicher, weil er neben dem Absatz zur Wiederaufnahme wie ein Widerspruch zu lesen war. Datenschutzerklärung und Fußzeile halten in beiden Sprachen fest, dass der Browser den Eintrag für die Wiederherstellung des Tabs aufbewahren kann.
 
+Die Einladung zeigt den Einmalcode in einem eigenen markierbaren Feld und bietet einen deutsch und englisch beschrifteten Kopierbutton. Der QR-Code steht mittig in seinem Bereich. Die Oberfläche nutzt den Platz auf schmalen und niedrigen Displays und richtet Start, Beitritt und Texttransfer an den sichtbaren Bereichen eines Foldables aus, wenn der Browser die Displaysegmente meldet.
+
 Offen sind ein unabhängiges Sicherheitsreview, eine Ausfallüberwachung des Dienstes und eine protokollierte Geräteabnahme einschließlich manueller Zwischenablage, App-Wechsel und Wiederaufnahme nach Neuladen.
