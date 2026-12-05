@@ -23,7 +23,10 @@ const fail = (status) => {
   throw Object.assign(Error(), { status });
 };
 async function body(req, allowEmpty = false) {
-  const isJson = req.headers["content-type"] === "application/json";
+  // Parameter wie "; charset=utf-8" sind zulaessig und werden ignoriert.
+  const isJson =
+    (req.headers["content-type"] || "").split(";")[0].trim().toLowerCase() ===
+    "application/json";
   if (!isJson && !allowEmpty) fail(415);
   const chunks = [];
   let size = 0;
@@ -48,6 +51,8 @@ const server = http.createServer(async (req, res) => {
   );
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("X-Content-Type-Options", "nosniff");
+  // Browser beachten HSTS nur auf HTTPS-Antworten; der Proxy leitet HTTP um.
+  res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   res.setHeader(
     "Permissions-Policy",
     "camera=(), microphone=(), geolocation=(), clipboard-read=()",
@@ -57,16 +62,22 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify(data));
   }
   try {
-    const path = req.url;
+    // Query-String abtrennen: er gehoert nicht zum Pfad und wuerde sonst
+    // Dateisuche und Routen-Erkennung scheitern lassen.
+    const path = req.url.split("?")[0];
     if (req.headers.host !== local.host && !(path === "/health/ready" && req.headers.host === "localhost:8080")) fail(403);
     const asset = files.get(path);
     if (asset?.[0] === "video/mp4" && (req.method === "GET" || req.method === "HEAD")) {
       return serveVideo(req, res, asset[1]);
     }
-    if (req.method === "GET" && asset) {
+    if ((req.method === "GET" || req.method === "HEAD") && asset) {
       const [type, bytes] = asset;
-      res.writeHead(200, { "Content-Type": type.startsWith("text/") ? type + "; charset=utf-8" : type });
-      return res.end(bytes);
+      res.writeHead(200, {
+        "Content-Type": type.startsWith("text/") ? type + "; charset=utf-8" : type,
+        "Content-Length": bytes.length,
+      });
+      // HEAD liefert dieselben Kopfzeilen, aber keinen Inhalt.
+      return res.end(req.method === "HEAD" ? undefined : bytes);
     }
     if (req.method === "GET" && path === "/health/live") return send(200);
     if (!sessions.isReady) fail(503);

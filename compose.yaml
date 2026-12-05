@@ -28,7 +28,7 @@ services:
       - --appendonly
       - "no"
       - --maxmemory
-      - 48mb
+      - 96mb
       - --maxmemory-policy
       - noeviction
       - --loglevel
@@ -48,8 +48,8 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    mem_limit: 96m
-    memswap_limit: 96m
+    mem_limit: 192m
+    memswap_limit: 192m
     ulimits: {core: 0}
     cpus: 0.5
     healthcheck:
