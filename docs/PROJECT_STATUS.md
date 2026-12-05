@@ -34,4 +34,8 @@ Der Workflow HTTPS MVP acceptance startet Docker und prüft getrennte Chromium-K
 
 Die Abnahme für den zuvor ausgelieferten Commit `5ebd5ae` auf `main` war erfolgreich. Der Lauf für den älteren Stand `a538716` scheiterte am damals noch auf die vorige Schwelle gesetzten Test des globalen Anfragelimits. [Bestandene Abnahme](https://github.com/pkws100/CopyBridge/actions/runs/47544223640) · [Früherer Testlauf](https://github.com/pkws100/CopyBridge/actions/runs/47543049009)
 
-Offen sind unabhängiges Review und erneute Geräteabnahme auf Windows, iPhone/Safari und Samsung/Android einschließlich manueller Zwischenablage, App-Wechsel und Wiederaufnahme nach Neuladen.
+Christian hat den Betrieb am 5. Dezember 2026 auf eigenen Geräten erprobt: zwischen iPhone und Samsung sowie zwischen iPhone und einem Windows-PC. Die Übertragung lief in beide Richtungen zügig und wie vorgesehen. Diese Erprobung ist der Bericht des Betreibers, kein Protokoll aus der automatisierten Abnahme.
+
+Die Formulierungen zum Gerätespeicher wurden präzisiert. Der Satz zum Web-App-Zwischenspeicher nennt jetzt ausdrücklich diesen Zwischenspeicher, weil er neben dem Absatz zur Wiederaufnahme wie ein Widerspruch zu lesen war. Datenschutzerklärung und Fußzeile halten in beiden Sprachen fest, dass der Browser den Eintrag für die Wiederherstellung des Tabs aufbewahren kann.
+
+Offen sind ein unabhängiges Sicherheitsreview, eine Ausfallüberwachung des Dienstes und eine protokollierte Geräteabnahme einschließlich manueller Zwischenablage, App-Wechsel und Wiederaufnahme nach Neuladen.
