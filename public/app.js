@@ -1,93 +1,153 @@
-const $ = id => document.getElementById(id);
-const api = "/api/v1/sessions";
-let room, pollTimer;
-const note = value => { $("status").textContent = value; };
-function clear(message) {
-  room = undefined;
+import { openSession, sessionRequest } from "./assets/api.js";
+import {
+  controls,
+  note,
+  resetView,
+  setEntryPending,
+  showPaired,
+  showReceived,
+  showRoom,
+} from "./assets/view.js";
+
+let session, pendingEntry, pollTimer;
+
+function clear(message, focusEntry = false) {
+  session = undefined;
+  pendingEntry = undefined;
   clearTimeout(pollTimer);
-  for (const id of ["code","draft","received"]) $(id).value = "";
-  $("invite").textContent = "";
-  $("deadline").textContent = "";
-  $("send").disabled = $("copy").disabled = true;
-  $("entry").hidden = false;
-  $("room").hidden = true;
-  note(message);
+  resetView(message, focusEntry);
 }
-async function request(path, method, data, token) {
-  const headers = {};
-  if (data !== undefined) headers["Content-Type"] = "application/json";
-  if (token) headers.Authorization = "Bearer " + token;
-  const res = await fetch(path, {method, headers, body:JSON.stringify(data), cache:"no-store", credentials:"omit"});
-  if (!res.ok) throw Object.assign(new Error(), {status:res.status});
-  return res.json();
+
+function clearRevokedSession(current) {
+  clear(current.ending ? "Sitzung beendet." : "Sitzung beendet oder abgelaufen.", current.ending);
 }
-const call = (r, suffix, method = "GET", data) => request(api+"/"+r.id+suffix,method,data,r.token);
-async function poll(r) {
-  if (room !== r) return;
-  if (Date.now() >= r.deadline*1000) return clear("Sitzung abgelaufen.");
+
+async function poll(current) {
+  if (session !== current) return;
+  if (Date.now() >= current.deadline * 1000) {
+    clear("Sitzung abgelaufen.");
+    return;
+  }
+
   try {
-    const {state} = await call(r,"/state");
-    if (room !== r) return;
+    const { state } = await sessionRequest(current, "/state");
+    if (session !== current) return;
     if (state === "PAIRED") {
-      if (!r.paired) {
-        r.paired = true;
-        $("invite").textContent = "";
-        $("send").disabled = false;
-        note("Beide Geräte sind verbunden.");
+      if (!current.paired) {
+        current.paired = true;
+        showPaired();
       }
-      const {text} = await call(r,"/next/"+r.next);
-      if (room !== r) return;
+      const { text } = await sessionRequest(current, `/next/${current.next}`);
+      if (session !== current) return;
       if (typeof text === "string") {
-        $("received").value = text;
-        $("copy").disabled = false;
-        r.next++;
-        note("Text empfangen.");
+        current.next++;
+        showReceived(text);
       }
     }
-  } catch (e) {
-    if (room === r && e.status === 401) return clear("Sitzung beendet oder abgelaufen.");
-    if (room === r) note("Verbindung unterbrochen. Neuer Versuch läuft.");
+  } catch (error) {
+    if (session !== current) return;
+    if (error.status === 401) {
+      clearRevokedSession(current);
+      return;
+    }
+    note("Verbindung unterbrochen. Neuer Versuch läuft.");
   }
-  if (room === r) pollTimer = setTimeout(() => poll(r), 800);
+
+  pollTimer = setTimeout(() => poll(current), 800);
 }
-async function enter(join) {
-  const controls = $("entry").querySelectorAll("button");
-  controls.forEach(b => b.disabled = true);
+
+async function enter(code) {
+  if (session || pendingEntry) return;
+  const attempt = {};
+  pendingEntry = attempt;
+  setEntryPending(true);
+
   try {
-    const data = await request(api+(join?"/join":""),"POST",join?{code:$("code").value.trim().toUpperCase()}:{});
-    room = {...data, next:1, index:1};
-    $("code").value = "";
-    $("entry").hidden = true;
-    $("room").hidden = false;
-    $("invite").textContent = data.code || "";
-    $("deadline").textContent = "Endet um "+new Date(data.deadline*1000).toLocaleTimeString()+".";
-    note("Warte auf das zweite Gerät.");
-    poll(room);
-  } catch (e) { note(e.status === 429 ? "Zu viele Versuche. Bitte später erneut versuchen." : "Sitzung konnte nicht geöffnet werden. Einmalcode prüfen."); }
-  finally { controls.forEach(b => b.disabled = false); }
+    const data = await openSession(code);
+    if (pendingEntry !== attempt) return;
+    const { id, token, deadline } = data;
+    session = { id, token, deadline, paired: false, ending: false, next: 1, index: 1 };
+    showRoom(data);
+    void poll(session);
+  } catch (error) {
+    if (pendingEntry !== attempt) return;
+    note(error.status === 429
+      ? "Zu viele Versuche. Bitte später erneut versuchen."
+      : "Sitzung konnte nicht geöffnet werden. Einmalcode prüfen.");
+  } finally {
+    if (pendingEntry === attempt) {
+      pendingEntry = undefined;
+      setEntryPending(false);
+    }
+  }
 }
-$("create").onclick = () => enter(false);
-$("join").onsubmit = e => { e.preventDefault(); enter(true); };
-$("send").onclick = async () => {
-  const r = room, text = $("draft").value;
-  if (!r?.paired || !text) return;
-  if (new TextEncoder().encode(text).length > 8192) return note("Maximal 8192 Byte pro Text.");
-  $("send").disabled = true;
+
+controls.create.addEventListener("click", () => enter());
+controls.join.addEventListener("submit", event => {
+  event.preventDefault();
+  void enter(controls.code.value.trim().toUpperCase());
+});
+
+controls.send.addEventListener("click", async () => {
+  const current = session;
+  const text = controls.draft.value;
+  if (!current?.paired || controls.send.disabled || !text) return;
+  if (new TextEncoder().encode(text).length > 8192) {
+    note("Maximal 8192 Byte pro Text.");
+    return;
+  }
+
+  controls.send.disabled = true;
   try {
-    await call(r,"/send","POST",{index:r.index,text});
-    if (room === r) { r.index++; note(r.index > 32 ? "Sendelimit erreicht." : "Text gesendet."); }
-  } catch (e) {
-    if (room === r && e.status === 401) return clear("Sitzung beendet oder abgelaufen.");
-    if (room === r) note("Versand fehlgeschlagen. Unveränderten Text erneut senden.");
-  } finally { if (room === r) $("send").disabled = r.index > 32; }
-};
-$("copy").onclick = async () => {
-  try { await navigator.clipboard.writeText($("received").value); note("Kopiert."); }
-  catch { $("received").focus(); $("received").select(); note("Text markiert. Bitte über das Gerätemenü kopieren."); }
-};
-$("end").onclick = async () => {
-  const r = room;
-  try { await call(r,"","DELETE"); if (room === r) clear("Sitzung beendet."); }
-  catch (e) { if (room === r) { if (e.status === 401) clear("Sitzung beendet."); else note("Beenden fehlgeschlagen. Bitte erneut versuchen."); } }
-};
+    await sessionRequest(current, "/send", "POST", { index: current.index, text });
+    if (session === current) {
+      current.index++;
+      note(current.index > 32 ? "Sendelimit erreicht." : "Text gesendet.");
+    }
+  } catch (error) {
+    if (session !== current) return;
+    if (error.status === 401) {
+      clearRevokedSession(current);
+      return;
+    }
+    note("Versand fehlgeschlagen. Unveränderten Text erneut senden.");
+  } finally {
+    if (session === current) controls.send.disabled = current.index > 32;
+  }
+});
+
+controls.copy.addEventListener("click", async () => {
+  const current = session;
+  if (!current || controls.copy.disabled) return;
+  try {
+    await navigator.clipboard.writeText(controls.received.value);
+    if (session === current) note("Kopiert.");
+  } catch {
+    if (session !== current) return;
+    controls.received.focus();
+    controls.received.select();
+    note("Text markiert. Bitte über das Gerätemenü kopieren.");
+  }
+});
+
+controls.end.addEventListener("click", async () => {
+  const current = session;
+  if (!current || current.ending) return;
+  current.ending = true;
+  controls.end.disabled = true;
+  try {
+    await sessionRequest(current, "", "DELETE");
+    if (session === current) clear("Sitzung beendet.", true);
+  } catch (error) {
+    if (session !== current) return;
+    if (error.status === 401) {
+      clearRevokedSession(current);
+      return;
+    }
+    current.ending = false;
+    controls.end.disabled = false;
+    note("Beenden fehlgeschlagen. Bitte erneut versuchen.");
+  }
+});
+
 window.addEventListener("pagehide", () => clear(""));

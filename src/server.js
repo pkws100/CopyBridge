@@ -1,7 +1,7 @@
 import http from "node:http";
 import { randomBytes, createHash, createHmac } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { createClient } from "@redis/client";
+import { loadStaticAssets } from "./Http/static-assets.js";
+import { connectSessionStore } from "./Redis/session-store.js";
 
 const origin = process.env.PUBLIC_ORIGIN || "http://localhost:8080";
 const local = new URL(origin);
@@ -10,27 +10,10 @@ if (
   (local.protocol !== "https:" && origin !== "http://localhost:8080")
 )
   throw Error("Invalid origin");
-const redis = createClient({
-  url: process.env.REDIS_URL || "redis://127.0.0.1:6379",
-  disableOfflineQueue: true,
-});
-redis.on("error", () => {});
-redis.connect().catch(() => {});
-const script = await readFile(
-  new URL("./session.lua", import.meta.url),
-  "utf8",
+const sessions = await connectSessionStore(
+  process.env.REDIS_URL || "redis://127.0.0.1:6379",
 );
-const files = new Map();
-for (const [path, file, type] of [
-  ["/", "index.html", "text/html"],
-  ["/app.js", "app.js", "text/javascript"],
-  ["/style.css", "style.css", "text/css"],
-]) {
-  files.set(path, [
-    type,
-    await readFile(new URL("../public/" + file, import.meta.url)),
-  ]);
-}
+const files = await loadStaticAssets();
 const pepper = randomBytes(32);
 const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const hash = (token) => createHash("sha256").update(token).digest("hex");
@@ -77,9 +60,9 @@ const server = http.createServer(async (req, res) => {
       return res.end(bytes);
     }
     if (req.method === "GET" && path === "/health/live") return send(200);
-    if (!redis.isReady) fail(503);
+    if (!sessions.isReady) fail(503);
     if (req.method === "GET" && path === "/health/ready")
-      return send((await redis.ping()) === "PONG" ? 200 : 503);
+      return send((await sessions.ping()) === "PONG" ? 200 : 503);
     if (req.method !== "GET" && req.headers.origin !== origin) fail(403);
     const prefix = "/api/v1/sessions";
     let id = "",
@@ -124,10 +107,9 @@ const server = http.createServer(async (req, res) => {
     const ip = createHmac("sha256", pepper)
       .update(req.socket.remoteAddress || "")
       .digest("hex");
-    const [status, value, deadline] = await redis.eval(script, {
-      keys: [],
-      arguments: [op, id, code, hash(token), ip, payload, String(index)],
-    });
+    const [status, value, deadline] = await sessions.run([
+      op, id, code, hash(token), ip, payload, String(index),
+    ]);
     if (status >= 400) fail(status);
     if (op === "state")
       return send(status, { state: value, deadline: Number(deadline) });

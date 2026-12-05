@@ -1,7 +1,95 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CopyBridge</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head><body><main>
-<h1>CopyBridge</h1><p>Text für zehn Minuten zwischen zwei Geräten austauschen.</p>
-<p>HTTPS schützt den Transport. Der Server kann den Text lesen. Keine Passwörter oder privaten Schlüssel senden.</p>
-<section id="entry"><button id="create">Sitzung starten</button><form id="join"><label for="code">Einmalcode vom anderen Gerät</label><input id="code" required minlength="8" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Beitreten</button></form></section>
-<section id="room" hidden><output id="invite"></output><p id="deadline"></p><label for="draft">Dein Text</label><textarea id="draft" rows="5" autocomplete="off"></textarea><button id="send" disabled>Senden</button>
-<label for="received">Zuletzt empfangen</label><textarea id="received" rows="5" readonly></textarea><button id="copy" disabled>Kopieren</button><p><button id="end">Sitzung beenden</button></p></section>
-<p role="status" aria-live="polite" id="status"></p></main></body></html>
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>CopyBridge</title>
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="site-header">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>CopyBridge</span>
+      </header>
+
+      <main>
+        <section id="entry" aria-labelledby="entry-heading">
+          <div class="entry-intro">
+            <h1 id="entry-heading" tabindex="-1">Text zwischen Geräten senden</h1>
+            <p>Öffne CopyBridge auf beiden Geräten. Der Einmalcode verbindet sie für zehn Minuten.</p>
+          </div>
+
+          <div class="entry-options">
+            <section class="surface start-card" aria-labelledby="create-heading">
+              <div>
+                <h2 id="create-heading">Neue Sitzung</h2>
+                <p>Erzeuge den Code für dein zweites Gerät.</p>
+              </div>
+              <button id="create" class="button primary" type="button">
+                Sitzung starten <span aria-hidden="true">↗</span>
+              </button>
+            </section>
+
+            <form id="join" class="surface join-card">
+              <h2>Beitreten</h2>
+              <div class="field">
+                <label for="code">Einmalcode vom anderen Gerät</label>
+                <input id="code" required minlength="8" maxlength="8" autocomplete="off"
+                  autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="8 Zeichen">
+              </div>
+              <button class="button secondary" type="submit">
+                Beitreten <span aria-hidden="true">→</span>
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <section id="room" data-state="waiting" aria-labelledby="room-heading" hidden>
+          <div class="room-header">
+            <div>
+              <h1 id="room-heading" tabindex="-1">Deine Sitzung</h1>
+              <p class="connection"><span id="connection-state">Warte auf das zweite Gerät.</span></p>
+            </div>
+            <p id="deadline" class="deadline"></p>
+          </div>
+
+          <section class="invite-panel" id="invite-panel" aria-labelledby="invite-heading" hidden>
+            <div>
+              <h2 id="invite-heading">Einmalcode</h2>
+              <p>Gib diesen Code am zweiten Gerät ein.</p>
+            </div>
+            <output id="invite" aria-labelledby="invite-heading"></output>
+          </section>
+
+          <div class="transfer-grid">
+            <div class="surface text-panel">
+              <label for="draft">Dein Text</label>
+              <textarea id="draft" rows="5" autocomplete="off" placeholder="Text schreiben oder einfügen"></textarea>
+              <button id="send" class="button primary" type="button" disabled>
+                Senden <span aria-hidden="true">→</span>
+              </button>
+            </div>
+
+            <div class="surface text-panel incoming">
+              <label for="received">Zuletzt empfangen</label>
+              <textarea id="received" rows="5" placeholder="Empfangener Text erscheint hier" readonly></textarea>
+              <button id="copy" class="button secondary" type="button" disabled>
+                Kopieren <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          </div>
+
+          <button id="end" class="button quiet" type="button">Sitzung beenden</button>
+        </section>
+
+        <p role="status" aria-live="polite" aria-atomic="true" id="status" class="feedback"></p>
+      </main>
+
+      <footer class="site-footer">
+        <p>HTTPS schützt die Übertragung. Der Server kann den Text lesen. Sende keine Passwörter oder privaten Schlüssel.</p>
+      </footer>
+    </div>
+  </body>
+</html>

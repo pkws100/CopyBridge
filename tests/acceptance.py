@@ -49,20 +49,28 @@ assert api("POST","/join",{"code":host["code"]})[0] == 404
 with sync_playwright() as p:
     spki = subprocess.check_output("openssl x509 -in /tmp/cb-mvp-cert -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl base64 -A",shell=True,text=True)
     browser = p.chromium.launch(args=["--ignore-certificate-errors-spki-list="+spki])
-    a,b = [browser.new_context(permissions=["clipboard-write"]) for _ in range(2)]
+    a = browser.new_context(permissions=["clipboard-write"], viewport={"width":390,"height":844})
+    b = browser.new_context(permissions=["clipboard-write"], viewport={"width":320,"height":700},
+                            color_scheme="dark", reduced_motion="reduce")
     pa,pb = a.new_page(),b.new_page()
     for page in (pa,pb):
         page.goto(origin)
         assert page.evaluate("window.isSecureContext")
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        expect(page.locator("#room")).to_be_hidden()
+        assert page.locator("#create").bounding_box()["height"] >= 44
+    expect(pb.locator("#entry")).to_have_css("animation-name", "none")
     with pa.expect_response(lambda res: res.url.endswith(base) and res.status == 201) as created:
         pa.locator("#create").click()
     r = created.value.json()
+    expect(pa.locator("#invite-panel")).to_be_visible()
     assert state(r,host["token"]) == 401
     assert api("POST","/"+r["id"]+"/send",{"index":1,"text":"Test"},r["token"])[0] == 409
     pb.locator("#code").fill(pa.locator("#invite").inner_text())
     with pb.expect_response(lambda res: res.url.endswith("/join") and res.status == 200) as joined:
         pb.get_by_role("button",name="Beitreten").click()
     other = joined.value.json()
+    expect(pa.locator("#invite-panel")).to_be_hidden()
     assert api("POST","/join",{"code":r["code"]})[0] == 404
     def transfer(sender, receiver, sample):
         sender.locator("#draft").fill(sample)
