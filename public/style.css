@@ -877,7 +877,7 @@ textarea {
 @media (orientation: landscape) and (max-height: 34rem) and (min-width: 37rem) {
   .app-shell #entry {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     align-items: start;
     gap: .75rem;
     padding-block-start: .65rem;
@@ -906,8 +906,17 @@ textarea {
   }
 
   .app-shell .entry-options .surface {
-    gap: .5rem;
-    padding: .65rem;
+    gap: .4rem;
+    padding: .5rem .65rem;
+  }
+
+  .app-shell .entry-options :is(label, p) {
+    line-height: 1.25;
+  }
+
+  .app-shell .entry-options :is(#code, .button) {
+    min-block-size: 2.75rem;
+    padding-block: .5rem;
   }
 }
 

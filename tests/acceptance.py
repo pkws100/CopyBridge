@@ -229,8 +229,12 @@ with sync_playwright() as p:
         assert page.evaluate("!Object.hasOwn(localStorage, 'copybridge.terms') && sessionStorage.length === 0")
     pb.set_viewport_size({"width": 667, "height": 280})
     pb.evaluate("window.scrollTo(0, 0)")
-    assert pb.evaluate("""['#create', '#join button'].every(selector =>
-      document.querySelector(selector).getBoundingClientRect().bottom <= innerHeight)""")
+    landscape = pb.evaluate("""() => ({
+      viewportHeight: innerHeight,
+      buttons: ['#create', '#join button'].map(selector =>
+        document.querySelector(selector).getBoundingClientRect().bottom),
+    })""")
+    assert max(landscape["buttons"]) <= landscape["viewportHeight"], landscape
     pb.set_viewport_size({"width": 320, "height": 700})
     with pa.expect_response(lambda res: res.url.endswith(base) and res.status == 201) as created:
         pa.locator("#create").click()
