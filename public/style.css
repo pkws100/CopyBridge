@@ -892,6 +892,7 @@ textarea {
     grid-template-columns: minmax(0, 1fr);
     gap: .4rem;
     margin: 0;
+    padding-block: .45rem;
   }
 
   .app-shell .entry-options {
@@ -1016,7 +1017,7 @@ textarea {
 
 @media (vertical-viewport-segments: 2) and (max-width: 27rem) and (min-height: 44rem) {
   .app-shell {
-    --tabletop-header: 5.75rem;
+    --tabletop-header: 6rem;
   }
 }
 
