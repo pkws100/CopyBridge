@@ -412,20 +412,44 @@ textarea {
 }
 
 .invite-panel {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
   align-items: center;
-  gap: .45rem 1rem;
+  gap: .75rem 1.25rem;
   margin-block-end: .85rem;
   background: var(--accent-soft);
   color: var(--accent-ink);
 }
 
 #invite {
+  display: block;
+  margin-block-start: .55rem;
   font: 750 clamp(1.65rem, 8vw, 2.55rem)/1.2 ui-monospace, "SFMono-Regular", Consolas, monospace;
-  letter-spacing: .1em;
+  letter-spacing: .075em;
   white-space: nowrap;
+}
+
+.invite-action {
+  margin-block-end: .85rem;
+}
+
+.invite-qr {
+  display: block;
+  inline-size: clamp(8.5rem, 38vw, 10.5rem);
+  block-size: auto;
+  aspect-ratio: 1;
+  border-radius: .5rem;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
+.invite-remaining {
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.text-panel .transfer-hint {
+  margin: 0;
+  font-size: .88rem;
 }
 
 .text-panel .button {
@@ -477,6 +501,14 @@ textarea {
 
   .room-header {
     padding-block-start: 2.5rem;
+  }
+
+  .invite-panel {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .invite-action {
+    inline-size: auto;
   }
 }
 

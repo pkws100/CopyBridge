@@ -1,6 +1,7 @@
 """Synthetic end-to-end acceptance. Never print payloads, codes or tokens."""
 import concurrent.futures
 import json
+import re
 import ssl
 import subprocess
 import time
@@ -40,9 +41,14 @@ assert sorted(s for s,_ in attempts) == [200,404]
 guest = next(g for s,g in attempts if s == 200)
 assert host["token"] != guest["token"] and guest["deadline"] == host["deadline"]
 route = "/"+host["id"]
+status, short_invite = api("POST",route+"/invite",token=host["token"])
+assert status == 201 and short_invite["deviceCount"] == 2
+assert 0 < short_invite["expiresAt"] - time.time() <= 60
+assert int(redis("TTL","code:"+short_invite["code"])) in range(1,61)
 assert api("POST",route+"/send",{"index":1,"text":"Ablaufprobe"},host["token"])[0] == 200
 key = "session:"+host["id"]
-assert redis("HEXISTS",key,"host:1") == "1"
+assert redis("HEXISTS",key,"message:1") == "1"
+assert redis("HGET",key,"sent:host:1") == "1"
 assert api("POST",data={},source="https://elsewhere.invalid")[0] == 403
 assert api("POST","/join",{"code":host["code"]})[0] == 404
 
@@ -72,6 +78,8 @@ with sync_playwright() as p:
         pa.locator("#create").click()
     r = created.value.json()
     expect(pa.locator("#invite-panel")).to_be_visible()
+    expect(pa.locator("#invite")).to_have_text(re.compile(r"[0-9A-HJKMNP-TV-Z]{4} [0-9A-HJKMNP-TV-Z]{4}"))
+    expect(pa.locator("#invite-qr")).to_be_visible()
     assert state(r,host["token"]) == 401
     assert api("POST","/"+r["id"]+"/send",{"index":1,"text":"Test"},r["token"])[0] == 409
     pb.locator("#code").fill(pa.locator("#invite").inner_text())
@@ -99,20 +107,66 @@ with sync_playwright() as p:
     expect(pb.locator("#status")).to_have_text("Kopiert.")
     transfer(pb,pa,first.replace("Grüße","Antwort"),"Kopiert.")
     assert not pa.locator("em").count() and not pb.locator("em").count()
-    assert api("POST","/"+r["id"]+"/send",{"index":2,"text":"x"*8193},r["token"])[0] == 413
-    for index in range(2,33):
-        assert api("POST","/"+r["id"]+"/send",{"index":index,"text":"Mengentest"},r["token"])[0] == 200
-    assert api("POST","/"+r["id"]+"/send",{"index":33,"text":"Grenze"},r["token"])[0] >= 400
+    member_route = "/"+r["id"]
+    expect(pb.locator("#invite-more")).to_be_hidden()
+    assert api("POST",member_route+"/invite",token=other["token"])[0] == 403
+    with pa.expect_response(lambda res: res.url.endswith(member_route+"/invite") and res.status == 201) as issued:
+        pa.locator("#invite-more").click()
+    extra = issued.value.json()
+    expect(pa.locator("#invite-remaining")).to_be_visible()
+    assert api("POST",member_route+"/invite",token=r["token"])[0] == 409
+    assert pa.locator("#invite-qr").evaluate("""canvas => {
+        const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+        return pixels[0] === 255 && pixels.some((channel, index) => index % 4 === 0 && channel === 0);
+    }""")
+    c = browser.new_context(permissions=["clipboard-write"], locale="de-DE")
+    pc = c.new_page()
+    pc.goto(origin)
+    with pc.expect_response(lambda res: res.url.endswith("/join") and res.status == 200) as joined_by_qr:
+        pc.goto(origin+"/#join="+extra["code"])
+    third = joined_by_qr.value.json()
+    assert third["deadline"] == r["deadline"] and pc.url == origin+"/"
+    expect(pa.locator("#invite-panel")).to_be_hidden()
+    assert api("POST","/join",{"code":extra["code"]})[0] == 404
+    assert api("GET",member_route+"/next/1",token=third["token"]) == (200, {"text": None})
+    assert api("GET",member_route+"/state",token=third["token"])[1]["deviceCount"] == 3
+    broadcast = "An alle Geräte\nZweite Zeile"
+    transfer(pa,pb,broadcast,"Kopiert.")
+    expect(pc.locator("#received")).to_have_value(broadcast)
+    reply = "Antwort vom dritten Gerät\nZweite Zeile"
+    transfer(pc,pa,reply,"Kopiert.")
+    expect(pb.locator("#received")).to_have_value(reply)
+    status, final_invite = api("POST",member_route+"/invite",token=r["token"])
+    assert status == 201
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        final_attempts = list(pool.map(lambda _: api("POST","/join",{"code":final_invite["code"]}),range(2)))
+    assert sorted(s for s,_ in final_attempts) == [200,404]
+    fourth = next(device for s,device in final_attempts if s == 200)
+    assert fourth["deadline"] == r["deadline"]
+    assert api("GET",member_route+"/state",token=r["token"])[1]["deviceCount"] == 4
+    expect(pa.locator("#invite-more")).to_be_hidden()
+    assert api("POST",member_route+"/invite",token=r["token"])[0] == 409
+    assert api("POST",member_route+"/send",{"index":3,"text":"x"*8193},r["token"])[0] == 413
+    for index in range(3,33):
+        assert api("POST",member_route+"/send",{"index":index,"text":"Mengentest"},r["token"])[0] == 200
+    assert api("POST",member_route+"/send",{"index":33,"text":"Grenze"},r["token"])[0] >= 400
     pa.locator("#end").click()
     expect(pb.locator("#entry")).to_be_visible()
+    expect(pc.locator("#entry")).to_be_visible()
     assert redis("EXISTS","session:"+r["id"]) == "0"
     assert state(r,r["token"]) == state(r,other["token"]) == 401
+    assert state(r,third["token"]) == state(r,fourth["token"]) == 401
     assert not a.cookies() and not b.cookies()
     browser.close()
-print("PASS HTTPS, DE/EN selection and persistence, bidirectional Unicode clipboard paste, literal markup, two seats, cross-session denial, limits and deletion", flush=True)
+print("PASS HTTPS, DE/EN, grouped code, QR link, four seats, future-only broadcast, clipboard, isolation, limits and deletion", flush=True)
 # Exercise both per-source admission limits without disturbing the active session.
 assert 429 in [api("POST","/join",{"code":"ZZZZZZZZ"})[0] for _ in range(24)]
 assert 429 in [api("POST",data={})[0] for _ in range(12)]
+time.sleep(max(0, short_invite["expiresAt"]-time.time()+1))
+assert redis("EXISTS","code:"+short_invite["code"]) == "0"
+assert api("POST","/join",{"code":short_invite["code"]})[0] == 404
+assert api("GET",route+"/state",token=host["token"])[1]["deadline"] == host["deadline"]
+print("PASS supplemental invitation expires within 60 seconds with unchanged session deadline", flush=True)
 time.sleep(max(0,host["deadline"]-time.time()-7))
 assert api("POST",route+"/send",{"index":1,"text":"kurz vor Ende"},guest["token"])[0] == 200
 assert 0 < int(redis("TTL",key)) <= 8

@@ -1,4 +1,5 @@
 import { getLanguage, translate } from "./i18n.js";
+import { drawInviteQr, formatInviteCode } from "./invite.js";
 
 const byId = id => document.getElementById(id);
 
@@ -11,12 +12,15 @@ export const controls = {
   received: byId("received"),
   copy: byId("copy"),
   end: byId("end"),
+  inviteMore: byId("invite-more"),
 };
 
 const entry = byId("entry");
 const room = byId("room");
 const invite = byId("invite");
 const invitePanel = byId("invite-panel");
+const inviteQr = byId("invite-qr");
+const inviteRemaining = byId("invite-remaining");
 const connectionState = byId("connection-state");
 const deadlineText = byId("deadline");
 const status = byId("status");
@@ -28,14 +32,17 @@ export function note(key) {
   status.textContent = notice ? translate(notice) : "";
 }
 
-function showConnection() {
+export function showConnection(deviceCount) {
   if (!connectionState) return;
   const phase = room.dataset.state;
   if (!phase) {
     connectionState.textContent = "";
     return;
   }
-  connectionState.textContent = translate(phase === "paired" ? "connectionPaired" : "connectionWaiting");
+  const message = deviceCount > 2
+    ? translate("connectionGroup").replace("{count}", String(deviceCount))
+    : translate(phase === "paired" ? "connectionPaired" : "connectionWaiting");
+  if (connectionState.textContent !== message) connectionState.textContent = message;
 }
 
 function showDeadline(deadline) {
@@ -47,7 +54,7 @@ function showDeadline(deadline) {
   deadlineText.textContent = translate("deadline").replace("{time}", time);
 }
 
-export function renderLanguage(deadline) {
+export function renderLanguage({ deadline, deviceCount, inviteSeconds } = {}) {
   const language = getLanguage();
   document.documentElement.lang = language;
   document.title = translate("pageTitle");
@@ -63,8 +70,9 @@ export function renderLanguage(deadline) {
   for (const option of languageOptions) {
     option.setAttribute("aria-pressed", String(option.dataset.language === language));
   }
-  showConnection();
+  showConnection(deviceCount);
   showDeadline(deadline);
+  showInviteRemaining(inviteSeconds);
   note(notice);
 }
 
@@ -72,9 +80,26 @@ export function setEntryPending(pending) {
   for (const button of entry.querySelectorAll("button")) button.disabled = pending;
 }
 
-function showInvite(code) {
-  invite.textContent = code;
-  if (invitePanel) invitePanel.hidden = !code;
+export function showInvite(code) {
+  const groupedCode = formatInviteCode(code);
+  invite.textContent = groupedCode;
+  if (invitePanel) invitePanel.hidden = !groupedCode;
+  if (inviteQr) inviteQr.hidden = !drawInviteQr(inviteQr, groupedCode ? code : "");
+  showInviteRemaining();
+}
+
+export function showInviteRemaining(seconds) {
+  if (!inviteRemaining) return;
+  inviteRemaining.hidden = !seconds;
+  inviteRemaining.textContent = seconds
+    ? translate("inviteRemaining").replace("{seconds}", String(seconds))
+    : "";
+}
+
+export function showInviteAction(available, disabled) {
+  if (!controls.inviteMore) return;
+  controls.inviteMore.hidden = !available;
+  controls.inviteMore.disabled = !available || disabled;
 }
 
 export function showRoom({ code, deadline }) {
@@ -90,9 +115,9 @@ export function showRoom({ code, deadline }) {
   byId("room-heading")?.focus();
 }
 
-export function showPaired() {
+export function showPaired(deviceCount) {
   room.dataset.state = "paired";
-  showConnection();
+  showConnection(deviceCount);
   showInvite("");
   controls.send.disabled = false;
   note("devicesConnected");
@@ -113,6 +138,7 @@ export function resetView(noticeKey, focusEntry) {
   controls.send.disabled = true;
   controls.copy.disabled = true;
   controls.end.disabled = true;
+  showInviteAction(false);
   room.hidden = true;
   entry.hidden = false;
   setEntryPending(false);

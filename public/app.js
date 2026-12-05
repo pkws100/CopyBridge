@@ -1,5 +1,6 @@
 import { openSession, sessionRequest } from "./assets/api.js";
 import { setLanguage } from "./assets/i18n.js";
+import { normalizeInviteCode, takeInviteFromUrl } from "./assets/invite.js";
 import {
   controls,
   languageOptions,
@@ -7,22 +8,76 @@ import {
   renderLanguage,
   resetView,
   setEntryPending,
+  showConnection,
+  showInvite,
+  showInviteAction,
+  showInviteRemaining,
   showPaired,
   showReceived,
   showRoom,
 } from "./assets/view.js";
 
-let session, pendingEntry, pollTimer;
+let session, pendingEntry, pollTimer, inviteTimer;
 
 function clear(noticeKey, focusEntry = false) {
   session = undefined;
   pendingEntry = undefined;
   clearTimeout(pollTimer);
+  clearTimeout(inviteTimer);
   resetView(noticeKey, focusEntry);
 }
 
 function clearRevokedSession(current) {
   clear(current.ending ? "sessionEnded" : "sessionRevoked", current.ending);
+}
+
+function updateInviteAction(current) {
+  const available = current.paired && current.canInvite && current.deviceCount < 4;
+  const disabled = current.ending || current.invitePending || Boolean(current.additionalInvite);
+  showInviteAction(available, disabled);
+}
+
+function inviteSeconds(additionalInvite) {
+  if (!additionalInvite) return;
+  return Math.max(0, Math.ceil(additionalInvite.expiresAt - Date.now() / 1000));
+}
+
+function clearAdditionalInvite(current) {
+  current.additionalInvite = undefined;
+  clearTimeout(inviteTimer);
+  showInvite("");
+}
+
+function updateInviteCountdown(current) {
+  if (session !== current || !current.additionalInvite) return;
+  const seconds = inviteSeconds(current.additionalInvite);
+  if (!seconds) {
+    clearAdditionalInvite(current);
+    updateInviteAction(current);
+    note("inviteExpired");
+    return;
+  }
+  showInviteRemaining(seconds);
+  const delay = Math.min(1000, current.additionalInvite.expiresAt * 1000 - Date.now());
+  inviteTimer = setTimeout(() => updateInviteCountdown(current), delay);
+}
+
+function updatePairedRoom(current, state) {
+  const reportedCount = Number.isInteger(state.deviceCount) ? state.deviceCount : 2;
+  current.deviceCount = Math.max(current.deviceCount, reportedCount);
+  current.canInvite = state.canInvite === true;
+  if (!current.paired) {
+    current.paired = true;
+    showPaired(current.deviceCount);
+  } else {
+    showConnection(current.deviceCount);
+  }
+
+  if (current.additionalInvite && current.deviceCount > current.additionalInvite.deviceCount) {
+    clearAdditionalInvite(current);
+    note("additionalDeviceJoined");
+  }
+  updateInviteAction(current);
 }
 
 async function poll(current) {
@@ -33,13 +88,10 @@ async function poll(current) {
   }
 
   try {
-    const { state } = await sessionRequest(current, "/state");
+    const state = await sessionRequest(current, "/state");
     if (session !== current) return;
-    if (state === "PAIRED") {
-      if (!current.paired) {
-        current.paired = true;
-        showPaired();
-      }
+    if (state.state === "PAIRED") {
+      updatePairedRoom(current, state);
       const { text } = await sessionRequest(current, `/next/${current.next}`);
       if (session !== current) return;
       if (typeof text === "string") {
@@ -69,7 +121,10 @@ async function enter(code) {
     const data = await openSession(code);
     if (pendingEntry !== attempt) return;
     const { id, token, deadline } = data;
-    session = { id, token, deadline, paired: false, ending: false, next: 1, index: 1 };
+    session = {
+      id, token, deadline, paired: false, ending: false, next: 1, index: 1,
+      deviceCount: 1, canInvite: false, invitePending: false,
+    };
     showRoom(data);
     void poll(session);
   } catch (error) {
@@ -87,14 +142,58 @@ renderLanguage();
 for (const option of languageOptions) {
   option.addEventListener("click", () => {
     setLanguage(option.dataset.language);
-    renderLanguage(session?.deadline);
+    renderLanguage({
+      deadline: session?.deadline,
+      deviceCount: session?.deviceCount,
+      inviteSeconds: inviteSeconds(session?.additionalInvite),
+    });
   });
 }
 
 controls.create.addEventListener("click", () => enter());
 controls.join.addEventListener("submit", event => {
   event.preventDefault();
-  void enter(controls.code.value.trim().toUpperCase());
+  const code = normalizeInviteCode(controls.code.value);
+  if (code) void enter(code);
+  else note("invalidInvite");
+});
+
+controls.inviteMore?.addEventListener("click", async () => {
+  const current = session;
+  if (!current || controls.inviteMore.hidden || controls.inviteMore.disabled) return;
+  current.invitePending = true;
+  updateInviteAction(current);
+  try {
+    const data = await sessionRequest(current, "/invite", "POST");
+    if (session !== current) return;
+    const code = normalizeInviteCode(data.code);
+    const { deviceCount } = data;
+    const expiresAt = Math.min(data.expiresAt, current.deadline);
+    if (!code || !Number.isFinite(expiresAt) || !Number.isInteger(deviceCount)) {
+      note("inviteFailed");
+      return;
+    }
+    if (current.deviceCount > deviceCount) return;
+
+    current.deviceCount = deviceCount;
+    showConnection(deviceCount);
+    current.additionalInvite = { expiresAt, deviceCount };
+    showInvite(code);
+    note("inviteReady");
+    updateInviteCountdown(current);
+  } catch (error) {
+    if (session !== current) return;
+    if (error.status === 401) {
+      clearRevokedSession(current);
+      return;
+    }
+    note(error.status === 429 ? "tooManyAttempts" : "inviteFailed");
+  } finally {
+    if (session === current) {
+      current.invitePending = false;
+      updateInviteAction(current);
+    }
+  }
 });
 
 controls.send.addEventListener("click", async () => {
@@ -144,6 +243,7 @@ controls.end.addEventListener("click", async () => {
   if (!current || current.ending) return;
   current.ending = true;
   controls.end.disabled = true;
+  updateInviteAction(current);
   try {
     await sessionRequest(current, "", "DELETE");
     if (session === current) clear("sessionEnded", true);
@@ -155,8 +255,19 @@ controls.end.addEventListener("click", async () => {
     }
     current.ending = false;
     controls.end.disabled = false;
+    updateInviteAction(current);
     note("endFailed");
   }
 });
 
 window.addEventListener("pagehide", () => clear());
+
+function joinFromFragment() {
+  const code = takeInviteFromUrl();
+  if (code === undefined || session || pendingEntry) return;
+  if (code) void enter(code);
+  else note("invalidInvite");
+}
+
+window.addEventListener("hashchange", joinFromFragment);
+joinFromFragment();

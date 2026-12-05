@@ -1,6 +1,8 @@
 # CopyBridge · HTTPS-MVP
 
-Öffne auf zwei Geräten die Seite. Starte auf Gerät A eine Sitzung und tippe auf Gerät B den achtstelligen Einmalcode ein. Beide Geräte können mehrzeiligen Text senden und den zuletzt empfangenen Text per Klick kopieren. Nach zehn Minuten ab Erstellung endet die Sitzung automatisch. „Sitzung beenden“ löscht die Texte für beide sofort. Neuladen verliert den lokalen Zugang.
+Starte auf einem Gerät eine Sitzung. Scanne auf dem anderen Gerät den QR-Code mit der Kamera oder gib den achtstelligen Einmalcode ein. Das Leerzeichen nach vier Zeichen dient der Lesbarkeit. Der Sitzungsstarter kann weitere Geräte einzeln einladen. Jede zusätzliche Einladung gilt für einen Beitritt und höchstens 60 Sekunden. Eine Sitzung fasst bis zu vier Geräte.
+
+Gesendeter Text erreicht alle anderen Geräte, die zu diesem Zeitpunkt verbunden sind. Neu beigetretene Geräte erhalten danach gesendete Texte. Der zuletzt empfangene Text lässt sich kopieren. Nach zehn Minuten ab Erstellung endet die Sitzung. „Sitzung für alle beenden“ löscht die Texte sofort.
 
 Die Oberfläche wählt Deutsch oder Englisch anhand der Browsersprache. Mit **DE** und **EN** lässt sich die Sprache auch in einer laufenden Sitzung wechseln. Die Auswahl wird lokal im Browser gespeichert. Die Oberfläche nutzt das helle oder dunkle Systemdesign und berücksichtigt reduzierte Bewegung.
 
@@ -23,5 +25,6 @@ Der Browser-Einstieg in `public/app.js` steuert die Sitzung. `public/assets/` tr
 ## Sicherheit und Grenzen
 
 - Der Code hat 40 Zufallsbits. Redis verbraucht ihn atomar. Teilnehmer erhalten getrennte 256-Bit-Tokens, deren Hashes im Sitzungsschlüssel liegen. Tokens werden im Authorization-Header übertragen. Der Browser hält sie im Arbeitsspeicher. Antworten tragen no-store.
-- Die ursprüngliche Frist gilt durchgehend. Es gibt maximal 100 gleichzeitige Sitzungen, 8192 UTF-8-Byte je Text und 32 Texte pro Richtung. Erstellen und Raten sind pro TCP-Gegenstelle und global begrenzt. Hinter einem Proxy teilen sich Nutzer dessen Kontingent. Behauptete Weiterleitungsheader haben keine Wirkung.
+- QR-Codes entstehen lokal im Browser mit `qrcode-generator@2.0.4` (MIT). Der Beitrittscode steht im URL-Fragment und wird vor dem Beitritt aus der Adresszeile entfernt. Wer eine gültige Einladung zuerst einlöst, belegt den jeweiligen Platz. [Bibliothek und Lizenz](https://github.com/kazuhikoarase/qrcode-generator/tree/js2.0.4)
+- Die ursprüngliche Frist gilt auch beim Einladen und Beitreten. Es gibt maximal 100 gleichzeitige Sitzungen, 8192 UTF-8-Byte je Text, 32 Texte pro Gerät und insgesamt 64 Texte pro Sitzung. Erstellen und Raten sind pro TCP-Gegenstelle und global begrenzt. Hinter einem Proxy teilen sich Nutzer dessen Kontingent. Behauptete Weiterleitungsheader haben keine Wirkung.
 - Die Browseroberfläche zeigt empfangene Daten als Text. Kopieren erfolgt auf Klick. Bei gesperrtem Clipboard-Zugriff markiert sie den Text für das Gerätemenü. Der Stack deaktiviert Docker-Logging, Redis-Slowlog, RDB und AOF. Host-Swap, Core-Dumps, VM-Snapshots und Proxy-Logs gehören vor echtem Betrieb zur Betriebsprüfung.

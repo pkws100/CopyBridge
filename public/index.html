@@ -28,7 +28,7 @@
         <section id="entry" aria-labelledby="entry-heading">
           <div class="entry-intro">
             <h1 id="entry-heading" tabindex="-1" data-i18n="entryHeading">Text zwischen Geräten senden</h1>
-            <p data-i18n="intro">Sende Texte oder Links zwischen zwei Geräten. Starte eine Sitzung und gib den Einmalcode am zweiten Gerät ein.</p>
+            <p data-i18n="intro">Sende Texte oder Links zwischen bis zu vier Geräten. Starte eine Sitzung. Auf weiteren Geräten kannst du per QR-Code oder Einmalcode beitreten.</p>
           </div>
 
           <div class="entry-options">
@@ -46,8 +46,8 @@
               <h2 data-i18n="join">Beitreten</h2>
               <div class="field">
                 <label for="code" data-i18n="codeLabel">Einmalcode vom anderen Gerät</label>
-                <input id="code" required minlength="8" maxlength="8" autocomplete="off"
-                  autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="8 Zeichen"
+                <input id="code" required minlength="8" maxlength="18" autocomplete="off"
+                  autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCD EFGH"
                   data-i18n-placeholder="codePlaceholder">
               </div>
               <button class="button secondary" type="submit">
@@ -66,12 +66,19 @@
             <p id="deadline" class="deadline"></p>
           </div>
 
+          <button id="invite-more" class="button secondary invite-action" type="button" data-i18n="inviteMore" hidden>
+            Weiteres Gerät einladen
+          </button>
+
           <section class="invite-panel" id="invite-panel" aria-labelledby="invite-heading" hidden>
             <div>
               <h2 id="invite-heading" data-i18n="inviteHeading">Einmalcode</h2>
-              <p data-i18n="inviteHelp">Gib diesen Code am zweiten Gerät ein.</p>
+              <p data-i18n="inviteHelp">Scanne den QR-Code am anderen Gerät oder gib dort den Einmalcode ein.</p>
+              <output id="invite" aria-labelledby="invite-heading"></output>
+              <p id="invite-remaining" class="invite-remaining" hidden></p>
             </div>
-            <output id="invite" aria-labelledby="invite-heading"></output>
+            <canvas id="invite-qr" class="invite-qr" role="img" aria-label="QR-Code zum Beitreten"
+              data-i18n-label="inviteQrLabel" hidden></canvas>
           </section>
 
           <div class="transfer-grid">
@@ -79,6 +86,7 @@
               <label for="draft" data-i18n="draftLabel">Dein Text</label>
               <textarea id="draft" rows="5" autocomplete="off" placeholder="Text schreiben oder einfügen"
                 data-i18n-placeholder="draftPlaceholder"></textarea>
+              <p id="send-audience" class="transfer-hint" data-i18n="sendAudience">Dein Text geht an alle anderen verbundenen Geräte.</p>
               <button id="send" class="button primary" type="button" disabled>
                 <span data-i18n="send">Senden</span> <span aria-hidden="true">→</span>
               </button>
@@ -94,7 +102,7 @@
             </div>
           </div>
 
-          <button id="end" class="button quiet" type="button" data-i18n="end">Sitzung beenden</button>
+          <button id="end" class="button quiet" type="button" data-i18n="end">Sitzung für alle beenden</button>
         </section>
 
         <p role="status" aria-live="polite" aria-atomic="true" id="status" class="feedback"></p>
