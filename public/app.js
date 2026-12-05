@@ -126,10 +126,10 @@ function updateInviteCountdown(current) {
 }
 
 function showAdditionalInvite(current, code, expiresAt, deviceCount) {
+  clearTimeout(inviteTimer);
   current.additionalInvite = { expiresAt, deviceCount };
   showInvite(code);
   updateInviteCountdown(current);
-  updateInviteAction(current);
 }
 
 function updatePairedRoom(current, state) {
@@ -146,6 +146,13 @@ function updatePairedRoom(current, state) {
   if (current.additionalInvite && current.deviceCount > current.additionalInvite.deviceCount) {
     clearAdditionalInvite(current);
     note("additionalDeviceJoined");
+  }
+  if (!current.additionalInvite && reportedCount === current.deviceCount) {
+    const code = normalizeInviteCode(state.inviteCode);
+    const { inviteExpires } = state;
+    if (code && Number.isFinite(inviteExpires) && inviteExpires * 1000 > Date.now()) {
+      showAdditionalInvite(current, code, inviteExpires, reportedCount);
+    }
   }
   updateInviteAction(current);
   updateSendControl(current);
@@ -198,12 +205,7 @@ async function restore(current) {
     pendingInvite = undefined;
     const code = normalizeInviteCode(state.inviteCode);
     showRoom({ code: state.state === "WAITING" ? code : "", deadline: current.deadline });
-    if (state.state === "PAIRED") {
-      updatePairedRoom(current, state);
-      if (code && Number.isFinite(state.inviteExpires) && state.inviteExpires * 1000 > Date.now()) {
-        showAdditionalInvite(current, code, state.inviteExpires, state.deviceCount);
-      }
-    }
+    if (state.state === "PAIRED") updatePairedRoom(current, state);
     if (typeof recent?.text === "string") showReceived(recent.text);
     note("sessionRestored");
     void poll(current);

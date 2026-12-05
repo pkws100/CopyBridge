@@ -343,6 +343,7 @@ with sync_playwright() as p:
     expect(pb.locator("#received")).to_have_value(reply)
     status, final_invite = api("POST",member_route+"/invite",token=r["token"])
     assert status == 201
+    expect(pa.locator("#invite")).to_have_text(final_invite["code"][:4]+" "+final_invite["code"][4:])
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         final_attempts = list(pool.map(lambda _: api("POST","/join",{"code":final_invite["code"]}),range(2)))
     assert sorted(s for s,_ in final_attempts) == [200,404]
