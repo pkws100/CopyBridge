@@ -263,8 +263,7 @@ label {
   font-weight: 660;
 }
 
-.field label,
-.site-footer {
+.field label {
   font-size: .9rem;
 }
 
@@ -490,35 +489,55 @@ textarea {
 }
 
 .site-footer {
-  max-inline-size: 58ch;
-  margin-block-start: 1.3rem;
+  margin-block-start: clamp(1.5rem, 5vw, 2.75rem);
+  padding: clamp(.85rem, 3vw, 1.35rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
   color: var(--muted);
+  font-size: .92rem;
+  overflow-wrap: anywhere;
+}
+
+.footer-overview {
+  display: grid;
+  gap: .55rem 1.5rem;
+  align-items: start;
+}
+
+.footer-notes,
+.footer-details {
+  max-inline-size: 58ch;
 }
 
 .site-footer p + p {
   margin-block-start: .45rem;
 }
 
-.footer-section {
-  margin-block-start: .65rem;
-  padding-block: .2rem;
+.footer-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  align-items: start;
+  gap: .15rem 1.5rem;
+  margin-block-start: .5rem;
+  padding-block-start: .25rem;
   border-block-start: 1px solid var(--line);
 }
 
-.footer-section summary,
+.footer-details {
+  padding-block-end: .6rem;
+}
+
+.site-footer summary,
 .legal-link {
   color: var(--accent-ink);
   font-weight: 660;
 }
 
-.footer-section summary {
+.site-footer summary {
   min-block-size: 2.75rem;
   cursor: pointer;
-  padding-block: .45rem;
-}
-
-.footer-section a {
-  color: var(--accent-ink);
+  padding-block: .6rem;
 }
 
 .legal-link {
@@ -531,6 +550,12 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 0 1.15rem;
+}
+
+.footer-links {
+  gap: 0 1rem;
+  align-content: start;
+  text-underline-offset: .2em;
 }
 
 .legal-page {
@@ -608,6 +633,16 @@ textarea {
 
   .invite-action {
     inline-size: auto;
+  }
+}
+
+@media (min-width: 52rem) {
+  .footer-overview {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  }
+
+  .footer-links {
+    justify-content: flex-end;
   }
 }
 

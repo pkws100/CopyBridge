@@ -128,32 +128,41 @@
       </main>
 
       <footer class="site-footer">
-        <p data-i18n="footerRetention">Der Server löscht Sitzungsinhalte beim Beenden, spätestens zehn Minuten nach Sitzungsstart. Kopierter Text bleibt auf deinem Gerät.</p>
-        <p data-i18n="footerTransport">HTTPS schützt die Übertragung. Der Server kann den Text lesen. Sende keine Passwörter oder privaten Schlüssel.</p>
-
-        <div id="app-installation" class="footer-section">
-          <button id="install-app" class="button secondary install-button" type="button" data-i18n="installApp" hidden>App installieren</button>
-          <details id="install-help">
-            <summary data-i18n="installHelp">Zum Home-Bildschirm hinzufügen</summary>
-            <p data-i18n="installIos">iPhone und iPad: Öffne CopyBridge in Safari. Wähle im Teilen-Menü „Zu Home-Bildschirm hinzufügen“. Aktiviere „Als Web-App öffnen“, falls diese Option erscheint.</p>
-            <p data-i18n="installAndroid">Android: Öffne das Menü in Chrome und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.</p>
-          </details>
+        <div class="footer-overview">
+          <div class="footer-notes">
+            <p data-i18n="footerRetention">Der Server löscht Sitzungsinhalte beim Beenden, spätestens zehn Minuten nach Sitzungsstart. Kopierter Text bleibt auf deinem Gerät.</p>
+            <p data-i18n="footerTransport">HTTPS schützt die Übertragung. Der Server kann den Text lesen. Sende keine Passwörter oder privaten Schlüssel.</p>
+          </div>
+          <nav class="legal-links footer-links" aria-label="Rechtliche Informationen" data-i18n-label="legalNavLabel">
+            <a class="legal-link" href="/de/nutzungsbedingungen/" target="_blank" rel="noopener noreferrer"
+              data-i18n="termsLink" data-i18n-href="termsUrl">Nutzungsbedingungen</a>
+            <a class="legal-link" href="/de/datenschutz/" target="_blank" rel="noopener noreferrer"
+              data-i18n="privacyPageLink" data-i18n-href="privacyPageUrl">Datenschutzerklärung</a>
+            <a id="legal-notice" class="legal-link" href="https://pow24.org/de/impressum/" target="_blank"
+              rel="noopener noreferrer" data-i18n="legalNotice" data-i18n-href="legalNoticeUrl">Impressum</a>
+          </nav>
         </div>
 
-        <details id="privacy-notice" class="footer-section">
-          <summary data-i18n="privacyHeading">Datenschutz</summary>
-          <p data-i18n="privacyService">CopyBridge verarbeitet Texte und Sitzungsdaten zum Übertragen zwischen Geräten. Zur Missbrauchsabwehr verwenden wir kurzlebige Anfragelimits mit pseudonymisierten Verbindungsdaten.</p>
-          <p data-i18n="privacyDevice">Dein Browser speichert eine ausdrücklich gewählte Sprache. Beim Start als Web-App kann er Symbole, Stylesheets und Skripte zwischenspeichern. Texte, Einmalcodes und Sitzungstokens werden dabei nicht zwischengespeichert.</p>
-          <p data-i18n="termsStorage">Die Bestätigung der Nutzungsbedingungen gilt für die geöffnete Seite und wird beim Neuladen zurückgesetzt.</p>
-        </details>
-        <nav class="legal-links" aria-label="Rechtliche Hinweise" data-i18n-label="legalNavLabel">
-          <a class="legal-link" href="/de/nutzungsbedingungen/" target="_blank" rel="noopener noreferrer"
-            data-i18n="termsLink" data-i18n-href="termsUrl">Nutzungsbedingungen</a>
-          <a class="legal-link" href="/de/datenschutz/" target="_blank" rel="noopener noreferrer"
-            data-i18n="privacyPageLink" data-i18n-href="privacyPageUrl">Datenschutzerklärung</a>
-          <a id="legal-notice" class="legal-link" href="https://pow24.org/de/impressum/" target="_blank"
-            rel="noopener noreferrer" data-i18n="legalNotice" data-i18n-href="legalNoticeUrl">Impressum</a>
-        </nav>
+        <div class="footer-tools">
+          <details id="privacy-notice">
+            <summary data-i18n="privacyHeading">Datenschutz auf einen Blick</summary>
+            <div class="footer-details">
+              <p data-i18n="privacyService">CopyBridge verarbeitet Texte und Sitzungsdaten zum Übertragen zwischen Geräten. Zur Missbrauchsabwehr verwenden wir kurzlebige Anfragelimits mit pseudonymisierten Verbindungsdaten.</p>
+              <p data-i18n="privacyDevice">Dein Browser speichert eine ausdrücklich gewählte Sprache. Beim Start als Web-App kann er Symbole, Stylesheets und Skripte zwischenspeichern. Texte, Einmalcodes und Sitzungstokens werden dabei nicht zwischengespeichert.</p>
+              <p data-i18n="termsStorage">Die Bestätigung der Nutzungsbedingungen gilt für die geöffnete Seite und wird beim Neuladen zurückgesetzt.</p>
+            </div>
+          </details>
+          <div id="app-installation">
+            <details id="install-help">
+              <summary data-i18n="installHelp">Zum Home-Bildschirm hinzufügen</summary>
+              <div class="footer-details">
+                <p data-i18n="installIos">iPhone und iPad: Öffne CopyBridge in Safari. Wähle im Teilen-Menü „Zu Home-Bildschirm hinzufügen“. Aktiviere „Als Web-App öffnen“, falls diese Option erscheint.</p>
+                <p data-i18n="installAndroid">Android: Öffne das Menü in Chrome und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.</p>
+              </div>
+            </details>
+            <button id="install-app" class="button secondary install-button" type="button" data-i18n="installApp" hidden>App installieren</button>
+          </div>
+        </div>
       </footer>
     </div>
   </body>

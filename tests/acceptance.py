@@ -146,10 +146,16 @@ with sync_playwright() as p:
     expect(pa.locator("#terms-banner a")).to_have_attribute("href", "/de/nutzungsbedingungen/")
     expect(pb.locator("#terms-banner a")).to_have_attribute("href", "/en/terms/")
     expect(pb.locator("[data-i18n-href=privacyPageUrl]")).to_have_attribute("href", "/en/privacy/")
+    for page in (pa,pb):
+        for link in page.locator(".site-footer nav a").all():
+            expect(link).to_be_visible()
+            bounds = link.bounding_box()
+            assert bounds["width"] >= 44 and bounds["height"] >= 44
     pa.locator("#install-help summary").click()
     expect(pa.locator("#install-help")).to_contain_text("Als Web-App öffnen")
     pb.locator("#privacy-notice summary").click()
     expect(pb.locator("#privacy-notice")).to_contain_text("one-time codes or session tokens")
+    assert pb.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     pb.get_by_role("button", name="Deutsch", exact=True).click()
     expect(pb.get_by_role("button", name="Beitreten", exact=True)).to_be_visible()
     expect(pb.locator("#legal-notice")).to_have_attribute("href", "https://pow24.org/de/impressum/")
