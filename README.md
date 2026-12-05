@@ -8,6 +8,8 @@ Die Oberfläche wählt Deutsch oder Englisch anhand der Browsersprache. Mit **DE
 
 **Der Server kann den Text lesen.** HTTPS schützt die Übertragung bis zum Betreiber. Keine Passwörter oder privaten Schlüssel eingeben. Wer den Code zuerst einlöst, erhält den zweiten Platz. In Zwischenablagen und Editoren können Kopien erhalten bleiben.
 
+Über **Tutorial ansehen** erreichst du eine kurze Demo mit Untertiteln und einer Textanleitung in beiden Sprachen. Video, Vorschaubild und Untertitel liegen in `public/tutorial/` und werden von CopyBridge ausgeliefert.
+
 ## Produktentscheidung
 
 Christian hat für diese erste Version ausdrücklich serverlesbare Kurzzeitsitzungen ohne Kamera, Fingerprintvergleich oder zusätzliche Freigabe gewählt. Die bisherigen E2EE-Protokolldokumente und PR #1 beschreiben ein anderes Sicherheitsprofil für spätere Prüfung. Dieser Zweig basiert auf main e713af8. Docker-Basis, Runtime-Pins und Teile der HTTP-/Redis-Zugriffskontrolle stammen aus PR #1.

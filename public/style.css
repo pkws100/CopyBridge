@@ -208,6 +208,11 @@ h2 {
   color: var(--muted);
 }
 
+.tutorial-link {
+  margin-block-start: .4rem;
+  text-underline-offset: .2em;
+}
+
 .terms-banner {
   display: grid;
   gap: .55rem;
@@ -591,8 +596,79 @@ textarea {
   color: var(--accent-ink);
 }
 
+.tutorial-page {
+  max-inline-size: 55rem;
+}
+
+.tutorial-intro {
+  padding-block: clamp(1.75rem, 6vw, 3.75rem) 1.15rem;
+}
+
+.tutorial-intro h1 {
+  max-inline-size: 22ch;
+}
+
+.tutorial-intro p {
+  max-inline-size: 43ch;
+  margin-block-start: .75rem;
+  color: var(--muted);
+}
+
+.tutorial-demo {
+  margin: 0;
+}
+
+.tutorial-demo video {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #101725;
+  box-shadow: var(--shadow);
+}
+
+.tutorial-demo figcaption {
+  margin-block-start: .55rem;
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.tutorial-steps {
+  margin-block-start: clamp(1.25rem, 4vw, 2rem);
+}
+
+.tutorial-steps ol {
+  margin: 0;
+  padding-inline-start: 1.5rem;
+}
+
+.tutorial-steps li + li {
+  margin-block-start: .65rem;
+}
+
+.tutorial-steps li::marker {
+  color: var(--accent-ink);
+  font-weight: 730;
+}
+
+.tutorial-open {
+  inline-size: auto;
+  justify-self: start;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .tutorial-open:hover {
+    background: var(--accent-hover);
+  }
+}
+
 .terms-banner a:focus-visible,
-.legal-page a:focus-visible {
+.legal-page a:focus-visible,
+.tutorial-link:focus-visible,
+.tutorial-page :is(a, video):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }

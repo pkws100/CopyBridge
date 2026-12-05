@@ -1,0 +1,24 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000
+Open CopyBridge on both devices.
+Accept the terms of use.
+
+00:00:04.000 --> 00:00:09.000
+Start a session on the first device.
+CopyBridge shows a one-time code and a QR code.
+
+00:00:09.000 --> 00:00:15.000
+Enter the one-time code on the second device
+or scan the QR code.
+
+00:00:15.000 --> 00:00:21.000
+Send a multiline example.
+Copy the text on the other device.
+
+00:00:21.000 --> 00:00:27.400
+Send a reply the other way.
+You can copy the text on that device too.
+
+00:00:27.400 --> 00:00:30.000
+End the session for everyone.

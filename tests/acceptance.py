@@ -59,9 +59,30 @@ for path, language, title in [
     ("/en/terms/", "en", "Terms of use"),
     ("/de/datenschutz/", "de", "Datenschutzerklärung"),
     ("/en/privacy/", "en", "Privacy policy"),
+    ("/de/tutorial/", "de", "Zwei Geräte verbinden"),
+    ("/en/tutorial/", "en", "Connect two devices"),
 ]:
     document = static_asset(path, "text/html").decode("utf-8")
     assert f'<html lang="{language}">' in document and f"<h1>{title}</h1>" in document
+
+video_url = origin+"/tutorial/demo.mp4"
+with urllib.request.urlopen(urllib.request.Request(video_url, method="HEAD"), context=tls) as response:
+    size = int(response.headers["Content-Length"])
+    assert response.status == 200 and size > 16 and response.read() == b""
+    assert response.headers.get_content_type() == "video/mp4"
+    assert response.headers["Accept-Ranges"] == "bytes"
+probe = urllib.request.Request(video_url, headers={"Range": "bytes=0-1"})
+with urllib.request.urlopen(probe, context=tls) as response:
+    assert response.status == 206 and len(response.read()) == 2
+    assert response.headers["Content-Range"] == f"bytes 0-1/{size}"
+probe = urllib.request.Request(video_url, headers={"Range": f"bytes={size}-"})
+try:
+    with urllib.request.urlopen(probe, context=tls):
+        raise AssertionError("Expected an unsatisfiable video range")
+except urllib.error.HTTPError as error:
+    assert error.code == 416 and error.headers["Content-Range"] == f"bytes */{size}"
+for language in ("de", "en"):
+    assert static_asset(f"/tutorial/captions-{language}.vtt", "text/vtt").startswith(b"WEBVTT")
 
 started = time.time()
 status, host = api("POST",data={})
@@ -150,6 +171,8 @@ with sync_playwright() as p:
     expect(pb.locator("#legal-notice")).to_have_attribute("href", "https://pow24.org/en/legal-notice/")
     expect(pa.locator("#terms-banner a")).to_have_attribute("href", "/de/nutzungsbedingungen/")
     expect(pb.locator("#terms-banner a")).to_have_attribute("href", "/en/terms/")
+    expect(pa.get_by_role("link", name="Tutorial ansehen")).to_have_attribute("href", "/de/tutorial/")
+    expect(pb.get_by_role("link", name="Watch tutorial")).to_have_attribute("href", "/en/tutorial/")
     expect(pb.locator("[data-i18n-href=privacyPageUrl]")).to_have_attribute("href", "/en/privacy/")
     for page in (pa,pb):
         for link in page.locator(".site-footer nav a").all():

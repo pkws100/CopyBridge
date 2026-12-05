@@ -30,6 +30,12 @@ export async function loadStaticAssets() {
   const files = new Map();
   for (const [path, file, type] of [
     ["/", "index.html", "text/html"],
+    ["/de/tutorial/", "tutorial/de.html", "text/html"],
+    ["/en/tutorial/", "tutorial/en.html", "text/html"],
+    ["/tutorial/demo.mp4", "tutorial/demo.mp4", "video/mp4"],
+    ["/tutorial/poster.webp", "tutorial/poster.webp", "image/webp"],
+    ["/tutorial/captions-de.vtt", "tutorial/captions-de.vtt", "text/vtt"],
+    ["/tutorial/captions-en.vtt", "tutorial/captions-en.vtt", "text/vtt"],
     ["/de/nutzungsbedingungen/", "legal/terms-de.html", "text/html"],
     ["/en/terms/", "legal/terms-en.html", "text/html"],
     ["/de/datenschutz/", "legal/privacy-de.html", "text/html"],

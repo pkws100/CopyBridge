@@ -1,6 +1,7 @@
 import http from "node:http";
 import { randomBytes, createHash, createHmac } from "node:crypto";
 import { loadStaticAssets } from "./Http/static-assets.js";
+import { serveVideo } from "./Http/video-response.js";
 import { connectSessionStore } from "./Redis/session-store.js";
 
 const origin = process.env.PUBLIC_ORIGIN || "http://localhost:8080";
@@ -43,7 +44,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   );
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -58,8 +59,12 @@ const server = http.createServer(async (req, res) => {
   try {
     const path = req.url;
     if (req.headers.host !== local.host && !(path === "/health/ready" && req.headers.host === "localhost:8080")) fail(403);
-    if (req.method === "GET" && files.has(path)) {
-      const [type, bytes] = files.get(path);
+    const asset = files.get(path);
+    if (asset?.[0] === "video/mp4" && (req.method === "GET" || req.method === "HEAD")) {
+      return serveVideo(req, res, asset[1]);
+    }
+    if (req.method === "GET" && asset) {
+      const [type, bytes] = asset;
       res.writeHead(200, { "Content-Type": type.startsWith("text/") ? type + "; charset=utf-8" : type });
       return res.end(bytes);
     }
