@@ -1,5 +1,11 @@
 name: HTTPS MVP acceptance
-on: [pull_request, workflow_dispatch]
+on:
+  pull_request:
+  workflow_dispatch:
+  # main wird automatisch bereitgestellt, also muss die Abnahme auch dort laufen.
+  push:
+    branches: [main]
+
 permissions: {contents: read}
 jobs:
   acceptance:

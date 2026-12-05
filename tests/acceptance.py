@@ -14,6 +14,15 @@ origin = "https://localhost:18443"
 base = "/api/v1/sessions"
 tls = ssl.create_default_context(cafile="/tmp/cb-mvp-cert")
 
+# Die Schwellen der Anfragelimits stehen in src/session.lua. Aus der Quelle gelesen,
+# damit Test und Dienst nicht auseinanderlaufen.
+_rules = open("src/session.lua", encoding="utf-8").read()
+def budget(name):
+    return int(re.search(name + r",(\d+)\)", _rules).group(1))
+request_budget = budget(r"'limit:all'")
+create_budget = budget(r"'create:'\.\.ip")
+join_budget = budget(r"'join:'\.\.ip")
+
 def api(method, suffix="", data=None, token=None, source=origin):
     headers = {"Origin": source, "Content-Type": "application/json"}
     if token:
@@ -136,7 +145,7 @@ try:
 finally:
     assert redis("CONFIG", "SET", "maxmemory", prior_maxmemory) == "OK"
 
-assert redis("SET", "limit:all", "12000", "EX", "60") == "OK"
+assert redis("SET", "limit:all", str(request_budget), "EX", "60") == "OK"
 try:
     assert api("POST", pressure_route+"/send", {"index": 2, "text": "Anfragelimit"}, pressure_guest["token"])[0] == 429
     assert redis("CONFIG", "SET", "maxmemory", "1") == "OK"
@@ -301,8 +310,8 @@ with sync_playwright() as p:
     browser.close()
 print("PASS HTTPS, DE/EN, grouped code, QR link, four seats, future-only broadcast, clipboard, isolation, limits and deletion", flush=True)
 # Exercise both per-source admission limits without disturbing the active session.
-assert 429 in [api("POST","/join",{"code":"ZZZZZZZZ"})[0] for _ in range(24)]
-assert 429 in [api("POST",data={})[0] for _ in range(12)]
+assert 429 in [api("POST","/join",{"code":"ZZZZZZZZ"})[0] for _ in range(join_budget + 4)]
+assert 429 in [api("POST",data={})[0] for _ in range(create_budget + 2)]
 time.sleep(max(0, short_invite["expiresAt"]-time.time()+1))
 assert redis("EXISTS","code:"+short_invite["code"]) == "0"
 assert api("POST","/join",{"code":short_invite["code"]})[0] == 404
