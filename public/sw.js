@@ -1,10 +1,10 @@
 const cachePrefix = "copybridge-static-";
-const cacheName = cachePrefix + "v9";
+const cacheName = cachePrefix + "v10";
 const staticTypes = new Map([
   ["/app.js", "text/javascript"],
   ["/app.js?v=9", "text/javascript"],
   ["/style.css", "text/css"],
-  ["/style.css?v=9", "text/css"],
+  ["/style.css?v=10", "text/css"],
   ["/assets/api.js", "text/javascript"],
   ["/assets/api.js?v=7", "text/javascript"],
   ["/assets/dark.css", "text/css"],

@@ -198,7 +198,8 @@ p {
   margin: 0;
 }
 
-h1 {
+h1,
+#room-heading {
   max-inline-size: 16ch;
   font-size: clamp(2.15rem, 7.3vw, 4rem);
   font-weight: 780;
@@ -505,7 +506,7 @@ textarea {
   max-inline-size: 100%;
 }
 
-.room-header h1 {
+#room-heading {
   font-size: clamp(1.95rem, 6vw, 3.1rem);
 }
 
@@ -922,7 +923,8 @@ textarea {
     padding-block: .85rem .55rem;
   }
 
-  .app-shell h1 {
+  .app-shell h1,
+  .app-shell #room-heading {
     max-inline-size: 28ch;
     font-size: clamp(1.65rem, 7.5vh, 2.4rem);
   }
@@ -1096,7 +1098,8 @@ textarea {
     justify-items: start;
   }
 
-  .app-shell h1 {
+  .app-shell h1,
+  .app-shell #room-heading {
     max-inline-size: 28ch;
     font-size: clamp(1.65rem, 4vw, 2.4rem);
   }

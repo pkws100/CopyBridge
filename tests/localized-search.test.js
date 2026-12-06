@@ -17,6 +17,8 @@ test("publishes reciprocal search metadata and localized initial HTML", async ()
     const page = files.get(path)[1].toString();
     const url = origin + path;
     assert.ok(page.includes(`<html lang="${lang}">`));
+    assert.equal([...page.matchAll(/<h1(?:\s|>)/gi)].length, 1);
+    assert.match(page, /<h2 id="room-heading"[^>]*>[^<]+<\/h2>/i);
     assert.ok(page.includes(`<title data-i18n="pageTitle">CopyBridge – ${heading}</title>`));
     assert.ok(page.includes(`data-i18n="entryHeading">${heading}</h1>`));
     assert.ok(page.includes(`name="description" data-i18n-content="pageDescription" content="${description}`));

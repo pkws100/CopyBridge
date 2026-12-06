@@ -10,7 +10,7 @@ Für die Suche liefern `/de/` und `/en/` lokalisiertes HTML und eigene Suchmetad
 
 Die Startseiten verlinken beide Sprachfassungen auch im HTML und erklären konkrete Gerätewechsel sowie die Auswahl zwischen Einmalcode und geschütztem Start-QR. Beide Tutorialseiten haben eigene Suchbeschreibungen. Die Sitemap führt die Tutorialvideos mit ihren direkten MP4-Adressen und Vorschaubildern auf. Die gesprochenen Tutorials zeigen einen früheren Stand der Oberfläche. Die Schritte neben den Videos beschreiben die aktuellen Beitrittsarten.
 
-Die Domain ist in Google Search Console und Bing Webmaster Tools eingerichtet. Bing bestätigte am 6. Dezember 2026 die Einreichung von `https://copybridge.org/sitemap.xml` zur Verarbeitung.
+Die Domain ist in Google Search Console und Bing Webmaster Tools eingerichtet. Bing bestätigte am 6. Dezember 2026 die Einreichung von `https://copybridge.org/sitemap.xml` zur Verarbeitung. Die Live-URL-Prüfung bestätigte die Indexierbarkeit von `/de/` und meldete eine zweite Hauptüberschrift aus der inaktiven Sitzungsansicht. Die Startseiten haben jetzt jeweils nur eine Hauptüberschrift.
 
 ## CB-002
 
