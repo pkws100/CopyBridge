@@ -26,6 +26,10 @@ PR #15 ergänzt den HTTPS-MVP um einen geschützten Zwei-Geräte-Modus. Der Stan
 
 Nach dem Merge wurde der geschützte Modus zusätzlich auf dem laufenden Dienst durchgespielt: Beitritt über den Einladungslink mit der bestehenden Zustimmung als einzigem Klick, Modusanzeige im Sendebereich, Text mit Umlaut und Emoji zeichengenau übertragen. Im Redis des Dienstes lag für diese Sitzung ausschließlich der Umschlag — 60 Byte für 44 Byte Klartext samt 128-Bit-Prüfwert — und der gesuchte Klartext nicht. Die Felder für Tippcode und Rendezvous waren entfernt, die Teilnehmertokens lagen als Hash vor, und das Löschen für alle entfernte den Datensatz tatsächlich.
 
+Beim Domainwechsel fielen zwei Dinge an der Ausfallüberwachung auf. Die Bereitschaftsabfrage überlebte ihn nur, weil sie mit `--location` arbeitet: die vorige Adresse antwortet seit der Umstellung mit 301, und ohne diese Option hätte jeder Lauf ab der Umstellung Alarm für einen gesunden Dienst ausgelöst. Die Prüfung der Zertifikatsrestlaufzeit folgt dagegen keiner Weiterleitung, weil sie direkt per TLS mit dem angegebenen Host spricht; sie hätte weiterhin das Zertifikat der vorigen Adresse geprüft und ein ablaufendes Zertifikat des Dienstes still übersehen — aufgefallen wäre das erst beim Ablauf. Der Workflow fragt deshalb `copybridge.org` ab; die Repository-Variable MONITOR_ORIGIN überschreibt das weiterhin für eine eigene Instanz. Geprüft wurden die Auflösung über öffentliche Resolver, die Zertifikatsnamen je Host und der Abruf von `/health/ready` mit 200 unter der neuen Adresse.
+
+Der serverseitige Watchdog ist vom Wechsel nicht betroffen: er findet die Container über die Compose-Label und fragt keine Adresse ab.
+
 **Offen.** Unabhängige Prüfung des Profils einschließlich Nutzerfreigabe und des parallelen Angebots beider Modi. Tests auf realen Mobilgeräten bleiben offen. Der geschützte Modus läuft im öffentlichen Dienst und wartet auf die unabhängige Sicherheitsfreigabe. Echte Zugangsdaten gehören erst nach dieser Prüfung hinein. Das steht auch in README und Datenschutzhinweis.
 
 ## Bisheriger HTTPS-MVP
