@@ -309,11 +309,25 @@ def verify_quick(browser):
 
 def verify_delete_and_reload(browser):
     host, room, _, _ = start(browser)
-    link, _ = read_qr(host, room)
+    link, secret = read_qr(host, room)
     assert copy_value(host, "#copy-protected-link") == link
-    guest, _, _, _ = join_protected(browser, link)
+
+    def install_worker(page):
+        page.goto(ORIGIN)
+        page.evaluate("() => navigator.serviceWorker.register('/sw.js')")
+        page.wait_for_function("navigator.serviceWorker.controller !== null")
+        page.goto("about:blank")
+
+    guest, _, _, _ = join_protected(browser, link, install_worker)
     wait_protected(host)
     wait_protected(guest)
+    guest.wait_for_function("async () => (await caches.keys()).length > 0")
+    cache_urls = guest.evaluate("""async () => (await Promise.all((await caches.keys()).map(async key =>
+      (await (await caches.open(key)).keys()).map(request => request.url)
+    ))).flat()""")
+    assert cache_urls and all(secret not in url and not urlsplit(url).fragment and
+                              urlsplit(url).path not in ("/", API) and
+                              not urlsplit(url).path.startswith(API + "/") for url in cache_urls)
     guest.locator("#end").click()
     with guest.expect_response(lambda response: is_api_response(response, "DELETE", "/" + room["id"])) as deletion:
         guest.locator("#confirm-end").click()
@@ -337,7 +351,8 @@ def verify_delete_and_reload(browser):
     assert redis("EXISTS", "session:" + room["id"]) == "0"
     host.context.close()
     guest.context.close()
-    print("PASS invitation link copy, delete for everyone and protected reload without recovery", flush=True)
+    print("PASS invitation link copy, static-only service-worker cache, delete for everyone and protected reload",
+          flush=True)
 
 
 def verify_rejected_proof(browser, variant):
@@ -355,8 +370,13 @@ def verify_rejected_proof(browser, variant):
         const response = await request(input, options);
         if (path !== sessionPath + '/state' || !response.ok) return response;
         const state = await response.clone().json();
-        if (!state.peerAuth || (variant === 'reflected' && !hostAuth)) return response;
-        state.peerAuth = variant === 'reflected' ? hostAuth : '0'.repeat(64);
+        if (variant === 'missing') {
+          if (state.state !== 'ACTIVE') return response;
+          state.peerConfirm = null;
+        } else {
+          if (!state.peerAuth || (variant === 'reflected' && !hostAuth)) return response;
+          state.peerAuth = variant === 'reflected' ? hostAuth : '0'.repeat(64);
+        }
         window.cbAcceptance.proofReplacements++;
         return new Response(JSON.stringify(state), {status: response.status, headers: response.headers});
       };
@@ -419,7 +439,7 @@ def main():
         missing = start_missing_proof(browser)
         verify_quick(browser)
         verify_delete_and_reload(browser)
-        for variant in ("invalid", "reflected"):
+        for variant in ("invalid", "reflected", "missing"):
             verify_rejected_proof(browser, variant)
         verify_expired(*missing)
         print("PASS invalid, reflected, withheld and expired handshake fail closed", flush=True)
