@@ -20,10 +20,10 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=11">
+    <link rel="stylesheet" href="/style.css?v=12">
     <link rel="stylesheet" href="/assets/dark.css" media="(prefers-color-scheme: dark)" blocking="render" data-dark-theme>
     <script src="/assets/theme.js"></script>
-    <script type="module" src="/app.js?v=11"></script>
+    <script type="module" src="/app.js?v=12"></script>
     <script type="module" src="/assets/pwa.js"></script>
   </head>
   <body>
@@ -84,18 +84,22 @@
               </button>
             </section>
 
-            <form id="join" class="surface join-card">
-              <h2 data-i18n="join">Beitreten</h2>
-              <div class="field">
-                <label for="code" data-i18n="codeLabel">Einmalcode vom anderen Gerät</label>
-                <input id="code" required minlength="8" maxlength="18" autocomplete="off"
-                  autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCD EFGH"
-                  data-i18n-placeholder="codePlaceholder">
-              </div>
-              <button class="button secondary" type="submit" disabled>
-                <span data-i18n="join">Beitreten</span> <span aria-hidden="true">→</span>
-              </button>
-            </form>
+            <section class="surface join-card" aria-labelledby="join-heading">
+              <h2 id="join-heading" data-i18n="join">Beitreten</h2>
+              <button id="scan-qr" class="button secondary scan-qr" type="button" aria-haspopup="dialog"
+                aria-controls="qr-scanner" data-i18n="scanQr" disabled>QR-Code scannen</button>
+              <form id="join" class="join-code">
+                <div class="field">
+                  <label for="code" data-i18n="codeLabel">Einmalcode vom anderen Gerät</label>
+                  <input id="code" required minlength="8" maxlength="18" autocomplete="off"
+                    autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCD EFGH"
+                    data-i18n-placeholder="codePlaceholder">
+                </div>
+                <button class="button secondary" type="submit" disabled>
+                  <span data-i18n="join">Beitreten</span> <span aria-hidden="true">→</span>
+                </button>
+              </form>
+            </section>
           </div>
 
           <details class="promo-demo">
@@ -117,6 +121,14 @@
             <p data-i18n="entryGuideProtected">Der geschützte Start-QR oder sein Einladungslink verbindet zwei Geräte mit Ende-zu-Ende-Verschlüsselung. Beim Neuladen endet diese Verbindung. Das unabhängige Sicherheitsreview steht aus.</p>
           </section>
         </section>
+
+        <dialog id="qr-scanner" class="qr-scan-dialog" aria-labelledby="qr-scanner-heading" aria-describedby="qr-scan-help">
+          <h2 id="qr-scanner-heading" data-i18n="scanQrHeading">CopyBridge-QR-Code scannen</h2>
+          <p id="qr-scan-help" data-i18n="scanQrHelp">Halte den QR-Code des anderen Geräts vor die Kamera.</p>
+          <video id="qr-scan-video" class="qr-scan-preview" autoplay muted playsinline aria-hidden="true"></video>
+          <p id="qr-scan-status" class="qr-scan-status" role="status" aria-atomic="true"></p>
+          <button id="close-qr-scanner" class="button secondary" type="button" data-i18n="scanQrClose" autofocus>Schließen</button>
+        </dialog>
 
         <section id="room" data-state="waiting" aria-labelledby="room-heading" hidden>
           <div class="room-header">
@@ -213,7 +225,7 @@
             <summary data-i18n="privacyHeading">Datenschutz auf einen Blick</summary>
             <div class="footer-details">
               <p data-i18n="privacyService">CopyBridge verarbeitet Texte und Sitzungsdaten zum Übertragen zwischen Geräten. Zur Missbrauchsabwehr verwenden wir kurzlebige Anfragelimits mit pseudonymisierten Verbindungsdaten. Außerdem zählt CopyBridge je Tag nur Summen: Seitenaufrufe, gestartete Sitzungen, beigetretene Geräte, gesendete Texte und vorzeitig gelöschte Sitzungen. Diese Zahlen enthalten keine Adressen, Kennungen oder Inhalte und werden nach 90 Tagen gelöscht.</p>
-              <p data-i18n="privacyDevice">Dein Browser speichert die von dir gewählte Sprache und ein ausdrücklich gewähltes helles oder dunkles Design. Beim Start als Web-App kann er Symbole, Stylesheets und Skripte zwischenspeichern. Dieser Zwischenspeicher enthält keine Texte, Einmalcodes und Sitzungstokens.</p>
+              <p data-i18n="privacyDevice">Dein Browser speichert die von dir gewählte Sprache und ein ausdrücklich gewähltes helles oder dunkles Design. Beim Start als Web-App kann er Symbole, Stylesheets und Skripte zwischenspeichern. Dieser Zwischenspeicher enthält keine Texte, Einmalcodes und Sitzungstokens. CopyBridge fordert nur beim Scannen Zugriff auf die Kamera an und verarbeitet die Bilder ausschließlich auf deinem Gerät.</p>
               <p data-i18n="resumeStorage">Für die Wiederaufnahme speichert der Tab die Sitzungskennung, deinen Teilnehmer-Token und die Ablauffrist. Der Browser kann diesen Eintrag für die Wiederherstellung des Tabs aufbewahren. Nach dem Neuladen lädt CopyBridge den zuletzt empfangenen Text vom Server.</p>
               <p data-i18n="privacyClientCode">Ein Betreiber, der das ausgelieferte JavaScript austauschen kann, kann auch im geschützten Modus Klartext und Schlüssel abgreifen.</p>
               <p data-i18n="termsStorage">Nach dem Neuladen kannst du dieselbe Sitzung direkt fortsetzen. Für eine neue Sitzung oder einen neuen Beitritt ist eine erneute Bestätigung nötig.</p>

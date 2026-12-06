@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@redis/client": "5.12.5",
+    "qr": "0.7.2",
     "qrcode-generator": "2.0.4"
   }
 }

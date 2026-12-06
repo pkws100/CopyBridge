@@ -16,6 +16,12 @@ Die neuen Kurzclips behalten das H.264-Bild und ergänzen AAC-LC mit eigens erze
 
 Die Domain ist in Google Search Console und Bing Webmaster Tools eingerichtet. Bing bestätigte am 6. Dezember 2026 die Einreichung von `https://copybridge.org/sitemap.xml` zur Verarbeitung. Die Live-URL-Prüfung bestätigte die Indexierbarkeit von `/de/` und meldete eine zweite Hauptüberschrift aus der inaktiven Sitzungsansicht. Die Startseiten haben jetzt jeweils nur eine Hauptüberschrift.
 
+## QR-Scan in der Web-App
+
+**QR-Code scannen** öffnet die Kamera auf ausdrücklichen Klick und mit Browserfreigabe. Der Scanner wertet begrenzte Einzelbilder lokal mit `qr@0.7.2` unter MIT-Lizenz aus. Er beendet den Kamerazugriff nach gültigem Scan, beim Schließen und beim Verlassen der Seite. Das geschützte Einladungsgeheimnis bleibt im Arbeitsspeicher. Der QR-Code einer zusätzlichen Schnellmodus-Einladung nutzt den vorhandenen Beitritt per Code. Der geschützte Start-QR nutzt die vorhandene beidseitige Schlüsselbestätigung.
+
+Nur die App-Seiten erlauben Kamerazugriff für die eigene Origin. `node --test tests/scan-invite.test.js` prüft zulässige Pfade, beide Einladungsformen, ungültige QR-Inhalte und das Verhalten bestehender Einladungslinks.
+
 ## CB-002
 
 PR #15 ergänzt den HTTPS-MVP um einen geschützten Zwei-Geräte-Modus. Der Stand liegt seit dem 6. Dezember 2026 auf `main`. Der erste Beitritt legt den Modus atomar fest. Der Start-QR und sein kopierbarer Link wählen den geschützten Modus. Der Tippcode und bestehende Schnellmodus-Folgeeinladungen einschließlich ihrer gekennzeichneten QR-Codes bleiben kompatibel. Ein geschützter Beitritt widerruft den Tippcode. Geschützte Browser speichern weder Schlüssel noch geschützte Zugangstokens. Neuladen beendet die lokale Verbindung und löst nach Möglichkeit das Löschen auf dem Server aus. Der Serverdatensatz verfällt spätestens nach der ursprünglichen Frist. Die Modusanzeige bleibt in beiden Sprachen beim Sendefeld sichtbar.

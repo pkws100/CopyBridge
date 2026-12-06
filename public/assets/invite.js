@@ -2,6 +2,7 @@ import { qrcode } from "./qrcode.mjs";
 
 const inviteFragment = "#join=";
 const protectedFragment = "#secure=";
+const appPaths = new Set(["/", "/de/", "/en/"]);
 const quietZone = 4;
 
 export function normalizeInviteCode(value) {
@@ -15,14 +16,12 @@ export function formatInviteCode(code) {
   return compact ? `${compact.slice(0, 4)} ${compact.slice(4)}` : "";
 }
 
-export function takeInviteFromUrl() {
-  const url = new URL(location.href);
-  const protectedInvite = url.hash.startsWith(protectedFragment);
-  if (!protectedInvite && !url.hash.startsWith(inviteFragment)) return undefined;
-  const encoded = url.hash.slice((protectedInvite ? protectedFragment : inviteFragment).length);
-  url.hash = "";
-  history.replaceState(history.state, "", url.href);
-  if (protectedInvite) {
+function invitationPrefix(hash) {
+  return [protectedFragment, inviteFragment].find(prefix => hash.startsWith(prefix));
+}
+
+function decodeInvite(encoded, prefix) {
+  if (prefix === protectedFragment) {
     const parts = /^([a-f0-9]{32})\.([a-f0-9]{32})\.([a-f0-9]{64})$/.exec(encoded);
     return parts ? { id: parts[1], rendezvous: parts[2], secret: parts[3] } : null;
   }
@@ -31,6 +30,31 @@ export function takeInviteFromUrl() {
   } catch {
     return "";
   }
+}
+
+export function takeInviteFromUrl() {
+  const url = new URL(location.href);
+  const prefix = invitationPrefix(url.hash);
+  if (!prefix) return undefined;
+  const encoded = url.hash.slice(prefix.length);
+  url.hash = "";
+  history.replaceState(history.state, "", url.href);
+  return decodeInvite(encoded, prefix);
+}
+
+export function parseScannedInvite(input, origin = location.origin) {
+  if (typeof input !== "string") return null;
+  let url;
+  try {
+    url = new URL(input);
+  } catch {
+    return null;
+  }
+  // Match exactly what the app can issue, without queries, userinfo, or path normalization.
+  if (url.origin !== origin || !appPaths.has(url.pathname) ||
+      input !== `${origin}${url.pathname}${url.hash}`) return null;
+  const prefix = invitationPrefix(url.hash);
+  return prefix ? decodeInvite(url.hash.slice(prefix.length), prefix) || null : null;
 }
 
 export function protectedInviteUrl(id, rendezvous, secret) {

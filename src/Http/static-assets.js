@@ -161,6 +161,7 @@ export async function loadStaticAssets(origin) {
     ["/assets/protected-room.js", "assets/protected-room.js", "text/javascript"],
     ["/assets/protected-text.js", "assets/protected-text.js", "text/javascript"],
     ["/assets/pwa.js", "assets/pwa.js", "text/javascript"],
+    ["/assets/qr-scanner.js", "assets/qr-scanner.js", "text/javascript"],
     ["/assets/theme.js", "assets/theme.js", "text/javascript"],
     ["/assets/translations.js", "assets/translations.js", "text/javascript"],
     ["/assets/view.js", "assets/view.js", "text/javascript"],
@@ -193,5 +194,11 @@ ${urls}
   }
   const qrCode = await readFile(new URL("../../node_modules/qrcode-generator/dist/qrcode.mjs", import.meta.url));
   files.set("/assets/qrcode.mjs", ["text/javascript", Buffer.concat([Buffer.from(qrCodeLicense), qrCode])]);
+  const reader = new URL("../../node_modules/qr/", import.meta.url);
+  const readerLicense = await readFile(new URL("LICENSE-MIT", reader), "utf8");
+  for (const file of ["index.js", "decode.js"]) {
+    const source = await readFile(new URL(file, reader), "utf8");
+    files.set(`/assets/qr-reader/0.7.2/${file}`, ["text/javascript", Buffer.from(`/*\n${readerLicense}\n*/\n${source}`)]);
+  }
   return files;
 }

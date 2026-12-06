@@ -1,5 +1,5 @@
-import { getLanguage, translate } from "./i18n.js?v=11";
-import { drawInviteQr, formatInviteCode, quickInviteUrl } from "./invite.js?v=7";
+import { getLanguage, translate } from "./i18n.js?v=12";
+import { drawInviteQr, formatInviteCode, quickInviteUrl } from "./invite.js?v=12";
 
 const byId = id => document.getElementById(id);
 
@@ -8,6 +8,7 @@ export const controls = {
   acceptTerms: byId("accept-terms"),
   create: byId("create"),
   join: byId("join"),
+  scanQr: byId("scan-qr"),
   code: byId("code"),
   draft: byId("draft"),
   send: byId("send"),
@@ -134,6 +135,7 @@ export function renderLanguage({ deadline, deviceCount, inviteSeconds } = {}) {
 
 export function setEntryDisabled(disabled) {
   controls.create.disabled = disabled;
+  controls.scanQr.disabled = disabled;
   for (const button of controls.join.querySelectorAll('button[type="submit"]')) {
     button.disabled = disabled;
   }

@@ -1,8 +1,9 @@
 import { joinProtected, openSession, sessionRequest } from "./assets/api.js?v=7";
-import { setLanguage } from "./assets/i18n.js?v=11";
-import { normalizeInviteCode, protectedInviteUrl, takeInviteFromUrl } from "./assets/invite.js?v=7";
+import { setLanguage } from "./assets/i18n.js?v=12";
+import { normalizeInviteCode, protectedInviteUrl, takeInviteFromUrl } from "./assets/invite.js?v=12";
 import { prepareProtection, protectedRequest, verifyProtectedRoom } from "./assets/protected-room.js?v=7";
 import { editedDraft, pastedDraft, rawOffset } from "./assets/protected-text.js?v=7";
+import { setupQrScanner } from "./assets/qr-scanner.js?v=12";
 import {
   controls,
   languageOptions,
@@ -21,15 +22,35 @@ import {
   showProtectedPending,
   showReceived,
   showRoom,
-} from "./assets/view.js?v=11";
+} from "./assets/view.js?v=12";
 
 const sessionKey = "copybridge.session";
 let session, pendingEntry, pendingInvite, pollTimer, inviteTimer, expiryTimer, handshakeTimer;
 let acceptedTerms = false;
 
+function canEnterSession() {
+  return acceptedTerms && !pendingEntry && !session;
+}
+
+const stopQrScanner = setupQrScanner({
+  button: controls.scanQr,
+  canJoin: canEnterSession,
+  onInvite(invite) {
+    if (!canEnterSession()) return;
+    pendingInvite = invite;
+    usePendingInvite();
+  },
+  onError(key) {
+    note(key);
+    controls.code.focus();
+  },
+});
+
 function updateEntryControls() {
+  const disabled = !canEnterSession();
+  if (disabled) stopQrScanner();
   renderTerms(!acceptedTerms && !session);
-  setEntryDisabled(!acceptedTerms || Boolean(pendingEntry || session));
+  setEntryDisabled(disabled);
 }
 
 function forgetSession() {
@@ -337,7 +358,7 @@ function resumeSavedSession() {
 }
 
 async function enter(code) {
-  if (session || pendingEntry || !acceptedTerms) return;
+  if (!canEnterSession()) return;
   const attempt = {};
   pendingEntry = attempt;
   updateEntryControls();
@@ -368,7 +389,7 @@ async function enter(code) {
 }
 
 async function enterProtected({ id, rendezvous, secret }) {
-  if (session || pendingEntry || !acceptedTerms) return;
+  if (!canEnterSession()) return;
   const attempt = {};
   pendingEntry = attempt;
   updateEntryControls();

@@ -61,6 +61,8 @@ async function body(req, allowEmpty = false) {
   }
 }
 const server = http.createServer(async (req, res) => {
+  // Query-String abtrennen, bevor Pfad und statische Dateien geprueft werden.
+  const path = req.url.split("?")[0];
   res.setHeader("Cache-Control", "no-store");
   res.setHeader(
     "Content-Security-Policy",
@@ -72,16 +74,13 @@ const server = http.createServer(async (req, res) => {
   res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   res.setHeader(
     "Permissions-Policy",
-    "camera=(), microphone=(), geolocation=(), clipboard-read=()",
+    `camera=${appRoutes.has(path) ? "(self)" : "()"}, microphone=(), geolocation=(), clipboard-read=()`,
   );
   function send(status, data = {}) {
     res.writeHead(status, { "Content-Type": "application/json" });
     res.end(JSON.stringify(data));
   }
   try {
-    // Query-String abtrennen: er gehoert nicht zum Pfad und wuerde sonst
-    // Dateisuche und Routen-Erkennung scheitern lassen.
-    const path = req.url.split("?")[0];
     if (req.headers.host !== local.host && !(path === "/health/ready" && req.headers.host === "localhost:8080")) fail(403);
     const asset = files.get(path);
     // Statische Dateien sind oeffentlich und enthalten keine Sitzungsdaten.

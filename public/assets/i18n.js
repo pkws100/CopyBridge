@@ -1,4 +1,4 @@
-import { translations } from "./translations.js?v=11";
+import { translations } from "./translations.js?v=12";
 
 const storageKey = "copybridge.language";
 
