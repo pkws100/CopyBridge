@@ -10,6 +10,7 @@
   --muted: #b6c3dc;
   --line: #354562;
   --field-line: #637391;
+  --transfer-field-line: var(--field-line);
   --accent: #a8bbff;
   --accent-hover: #c2cfff;
   --accent-ink: #d6e0ff;
@@ -17,6 +18,9 @@
   --accent-soft: #233764;
   --waiting: #ffcb82;
   --connected: #7de1bd;
+  --danger: #f17a85;
+  --danger-hover: #ffa0a8;
+  --on-danger: #2e1018;
   --focus: #b4c6ff;
   --shadow: 0 1px 2px #0002, 0 12px 30px #0002;
 }

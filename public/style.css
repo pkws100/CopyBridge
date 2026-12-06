@@ -10,6 +10,7 @@
   --muted: #50607a;
   --line: #d7dfee;
   --field-line: #a4b2cb;
+  --transfer-field-line: #718098;
   --accent: #294fda;
   --accent-hover: #1d3cb5;
   --accent-ink: #213fae;
@@ -17,6 +18,9 @@
   --accent-soft: #e8efff;
   --waiting: #9c5c15;
   --connected: #197359;
+  --danger: #a91e34;
+  --danger-hover: #8d1b2b;
+  --on-danger: #fff;
   --focus: #184ddd;
   --shadow: 0 1px 2px #172b4d08, 0 12px 30px #172b4d0d;
   --radius: 1.25rem;
@@ -54,6 +58,10 @@ body {
 
 .app-shell {
   overflow-wrap: anywhere;
+}
+
+.app-shell:has(:where(#room:not([hidden]))) {
+  max-inline-size: 76rem;
 }
 
 .site-header,
@@ -348,10 +356,15 @@ h2 {
   color: var(--muted);
 }
 
-.field,
-.text-panel {
+.field {
   display: grid;
   gap: .42rem;
+}
+
+.text-panel {
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
 }
 
 label {
@@ -401,7 +414,10 @@ textarea::placeholder {
 }
 
 textarea {
-  min-block-size: 8.5rem;
+  min-block-size: var(--transfer-field-height, 8rem);
+  flex: 1 0 auto;
+  border-color: var(--transfer-field-line);
+  line-height: 1.55;
   resize: vertical;
   overflow-wrap: anywhere;
 }
@@ -437,12 +453,13 @@ textarea {
   color: var(--accent-ink);
 }
 
-.quiet {
-  inline-size: auto;
-  margin-block-start: .85rem;
-  padding-inline: 0 .45rem;
-  color: var(--muted);
-  background: transparent;
+.danger {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+#end {
+  margin-block-start: clamp(.85rem, 2vw, 1.35rem);
 }
 
 :is(.end-dialog, .qr-scan-dialog) {
@@ -518,9 +535,8 @@ textarea {
     border-color: var(--accent);
   }
 
-  .quiet:enabled:hover {
-    color: var(--ink);
-    text-decoration: underline;
+  .danger:enabled:hover {
+    background: var(--danger-hover);
   }
 }
 
@@ -544,6 +560,18 @@ textarea {
 
 .room-header > * {
   min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.room-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem .8rem;
+}
+
+.room-actions .invite-action {
+  inline-size: auto;
   max-inline-size: 100%;
 }
 
@@ -575,7 +603,7 @@ textarea {
 
 .deadline {
   color: var(--muted);
-  font-size: .9rem;
+  font-size: .95rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -644,7 +672,7 @@ textarea {
   color: var(--mode-color, var(--ink));
   background: var(--surface-accent);
   font-weight: 690;
-  font-size: .9rem;
+  font-size: .94rem;
 }
 
 .session-mode[data-mode="quick"] {
@@ -653,10 +681,6 @@ textarea {
 
 .session-mode[data-mode="protected"] {
   --mode-color: var(--connected);
-}
-
-.invite-action {
-  margin-block-end: .85rem;
 }
 
 .resume-unavailable {
@@ -683,17 +707,11 @@ textarea {
 
 .text-panel .transfer-hint {
   margin: 0;
-  font-size: .88rem;
+  font-size: .94rem;
 }
 
 .text-panel .button {
-  margin-block-start: .27rem;
-}
-
-.feedback {
-  position: sticky;
-  inset-block-end: max(.75rem, env(safe-area-inset-bottom));
-  z-index: 1;
+  margin-block-start: auto;
 }
 
 .feedback:not(:empty) {
@@ -912,6 +930,10 @@ textarea {
     padding-block-start: 2.5rem;
   }
 
+  #end {
+    inline-size: auto;
+  }
+
   .terms-banner {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 1rem;
@@ -921,8 +943,18 @@ textarea {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 
-  .invite-action {
-    inline-size: auto;
+  .deadline {
+    font-size: 1rem;
+  }
+}
+
+@media (min-width: 40rem) and (min-height: 34rem) {
+  .transfer-grid {
+    --transfer-field-height: clamp(10rem, 27vh, 23rem);
+  }
+
+  .text-panel label {
+    font-size: 1.08rem;
   }
 }
 
@@ -945,12 +977,6 @@ textarea {
   .app-shell .site-preferences {
     justify-content: flex-start;
     margin-inline-start: 0;
-  }
-}
-
-@media (max-width: 39.99rem), (max-height: 34rem) {
-  .app-shell .feedback {
-    position: static;
   }
 }
 
@@ -987,6 +1013,19 @@ textarea {
 
   .app-shell .room-header {
     padding-block: .9rem .65rem;
+  }
+
+  .app-shell .transfer-grid {
+    align-items: start;
+    --transfer-field-height: 7rem;
+  }
+
+  .app-shell .text-panel {
+    gap: .45rem;
+  }
+
+  .app-shell .text-panel textarea {
+    block-size: var(--transfer-field-height);
   }
 
   .app-shell .start-card {
@@ -1066,7 +1105,7 @@ textarea {
     max-inline-size: none;
   }
 
-  .app-shell :is(.site-header, #entry, .entry-options, .transfer-grid) {
+  .app-shell :is(.site-header, #entry, .entry-options, .transfer-grid, .room-header) {
     display: grid;
     grid-template-columns: var(--book-columns);
     column-gap: var(--book-gap);
@@ -1101,7 +1140,7 @@ textarea {
     grid-area: auto / 1 / auto / -1;
   }
 
-  .app-shell :is(.room-header, .invite-action, .resume-unavailable, #end, .feedback, .site-footer) {
+  .app-shell :is(.resume-unavailable, #end, .feedback, .site-footer) {
     max-inline-size: var(--book-pane);
   }
 
@@ -1152,6 +1191,20 @@ textarea {
   .app-shell #room-heading {
     max-inline-size: 28ch;
     font-size: clamp(1.65rem, 4vw, 2.4rem);
+  }
+
+  .app-shell .transfer-grid {
+    --transfer-field-height: clamp(7rem, calc(env(viewport-segment-height 0 1) - 15rem), 18rem);
+    --card-inset: .85rem;
+    align-items: start;
+  }
+
+  .app-shell .text-panel {
+    gap: .45rem;
+  }
+
+  .app-shell .text-panel textarea {
+    block-size: var(--transfer-field-height);
   }
 
   .app-shell :is(.end-dialog, .qr-scan-dialog) {

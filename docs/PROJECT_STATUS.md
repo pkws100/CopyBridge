@@ -1,4 +1,10 @@
-# Reviewstand · 6. Dezember 2026
+# Reviewstand · 7. Dezember 2026
+
+## Bedienung in laufenden Sitzungen
+
+Die Löschaktion und ihre Bestätigung sind in beiden Designs rot. Der Bestätigungsdialog fokussiert weiterhin **Abbrechen**. Auf großen Bildschirmen nutzt die Sitzung mehr Breite und höhere Textfelder. Die Sendeschaltfläche und die Kopierschaltfläche stehen auf gleicher Höhe, wenn die Höhe dafür ausreicht. Auf kurzen Querbildschirmen und im Tischmodus bleiben die Textbereiche kompakter.
+
+Im Buchmodus teilen sich Kopfzeile und Textbereiche die beiden Displayhälften. Statusmeldungen stehen im normalen Seitenfluss vor der Löschaktion, damit sie Sendefläche und Kopierschaltfläche auch bei einer Falte nicht verdecken.
 
 ## Öffentliche Adresse
 

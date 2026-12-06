@@ -20,10 +20,10 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=12">
-    <link rel="stylesheet" href="/assets/dark.css" media="(prefers-color-scheme: dark)" blocking="render" data-dark-theme>
+    <link rel="stylesheet" href="/style.css?v=13">
+    <link rel="stylesheet" href="/assets/dark.css?v=13" media="(prefers-color-scheme: dark)" blocking="render" data-dark-theme>
     <script src="/assets/theme.js"></script>
-    <script type="module" src="/app.js?v=12"></script>
+    <script type="module" src="/app.js?v=13"></script>
     <script type="module" src="/assets/pwa.js"></script>
   </head>
   <body>
@@ -136,14 +136,15 @@
               <h2 id="room-heading" tabindex="-1" data-i18n="roomHeading">Deine Sitzung</h2>
               <p class="connection"><span id="connection-state">Warte auf das zweite Gerät.</span></p>
             </div>
-            <p id="deadline" class="deadline"></p>
+            <div class="room-actions">
+              <p id="deadline" class="deadline"></p>
+              <button id="invite-more" class="button secondary invite-action" type="button" data-i18n="inviteMore" hidden>
+                Weiteres Gerät einladen
+              </button>
+            </div>
           </div>
 
           <p id="resume-unavailable" class="resume-unavailable" role="status" data-i18n="sessionStorageUnavailable" hidden>Der Browser blockiert den Tab-Speicher. Nach dem Neuladen brauchst du eine neue Verbindung.</p>
-
-          <button id="invite-more" class="button secondary invite-action" type="button" data-i18n="inviteMore" hidden>
-            Weiteres Gerät einladen
-          </button>
 
           <section class="invite-panel" id="invite-panel" aria-labelledby="invite-heading" hidden>
             <div class="invite-text">
@@ -172,7 +173,7 @@
             <div class="surface text-panel">
               <label for="draft" data-i18n="draftLabel">Dein Text</label>
               <p id="session-mode" class="session-mode" role="status" aria-atomic="true"></p>
-              <textarea id="draft" rows="5" autocomplete="off" placeholder="Text schreiben oder einfügen"
+              <textarea id="draft" rows="4" autocomplete="off" placeholder="Text schreiben oder einfügen"
                 data-i18n-placeholder="draftPlaceholder"></textarea>
               <p id="send-audience" class="transfer-hint" data-i18n="sendAudience">Dein Text geht an alle anderen verbundenen Geräte.</p>
               <button id="send" class="button primary" type="button" disabled>
@@ -182,7 +183,7 @@
 
             <div class="surface text-panel incoming">
               <label for="received" data-i18n="receivedLabel">Zuletzt empfangen</label>
-              <textarea id="received" rows="5" autocomplete="off" placeholder="Empfangener Text erscheint hier" readonly
+              <textarea id="received" rows="4" autocomplete="off" placeholder="Empfangener Text erscheint hier" readonly
                 data-i18n-placeholder="receivedPlaceholder"></textarea>
               <button id="copy" class="button secondary" type="button" disabled>
                 <span data-i18n="copy">Kopieren</span> <span aria-hidden="true">↗</span>
@@ -190,13 +191,13 @@
             </div>
           </div>
 
-          <button id="end" class="button quiet" type="button" data-i18n="end">Für alle beenden und löschen</button>
+          <button id="end" class="button danger" type="button" data-i18n="end">Für alle beenden und löschen</button>
           <dialog id="end-confirmation" class="end-dialog" aria-labelledby="end-heading" aria-describedby="end-description">
             <h2 id="end-heading" data-i18n="endHeading">Sitzung für alle beenden?</h2>
             <p id="end-description" data-i18n="endDescription">CopyBridge löscht alle Texte und Einladungen dieser Sitzung vom Server. Bereits kopierte Texte bleiben auf den Geräten.</p>
             <div class="end-dialog-actions">
               <button id="cancel-end" class="button secondary" type="button" data-i18n="cancelEnd" autofocus>Abbrechen</button>
-              <button id="confirm-end" class="button primary" type="button" data-i18n="end">Für alle beenden und löschen</button>
+              <button id="confirm-end" class="button danger" type="button" data-i18n="end">Für alle beenden und löschen</button>
             </div>
           </dialog>
         </section>

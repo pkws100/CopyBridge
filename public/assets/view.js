@@ -182,6 +182,7 @@ export function showRoom({ code, deadline, protectedUrl, mode = "quick" }) {
   promo.pause();
   entry.hidden = true;
   room.hidden = false;
+  controls.end.before(status);
   room.dataset.state = mode === "pending" ? "pending" : "waiting";
   showMode(mode);
   showConnection();
@@ -229,6 +230,7 @@ export function resetView(noticeKey, focusEntry) {
   controls.end.disabled = true;
   showInviteAction(false);
   room.hidden = true;
+  room.after(status);
   entry.hidden = false;
   note(noticeKey);
   if (focusEntry) controls.entryHeading.focus();

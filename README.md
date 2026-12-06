@@ -33,7 +33,7 @@ Bestätige die Nutzungsbedingungen und starte auf einem Gerät eine Sitzung. Der
 
 Für den Scan in der geöffneten oder installierten Web-App wählst du im Bereich **Beitreten** die Option **QR-Code scannen** und erlaubst den Kamerazugriff. Nach einem gültigen Scan tritt die App direkt bei. Die Kamera-App des Geräts kann Einladungslinks ebenfalls öffnen.
 
-Jedes teilnehmende Gerät kann die Sitzung vorzeitig beenden und löschen. Nach der Bestätigung entfernt der Server die Sitzungsdaten und Texte sofort. Die anderen Geräte leeren ihre CopyBridge-Anzeige beim nächsten Kontakt mit dem Server.
+Jedes teilnehmende Gerät kann über die rote Schaltfläche **Für alle beenden und löschen** die Sitzung vorzeitig beenden. Nach der Bestätigung entfernt der Server die Sitzungsdaten und Texte sofort. Die anderen Geräte leeren ihre CopyBridge-Anzeige beim nächsten Kontakt mit dem Server.
 
 Die Oberfläche wählt Deutsch oder Englisch anhand der Browsersprache. Mit **DE** und **EN** lässt sich die Sprache auch in einer laufenden Sitzung wechseln. Unter **Design** stehen **System**, **Hell** und **Dunkel** zur Auswahl. Die Sprache und ein manuell gewähltes Design bleiben lokal im Browser gespeichert. **System** folgt dem Gerät und entfernt die gespeicherte Design-Auswahl. Die Oberfläche berücksichtigt reduzierte Bewegung.
 
