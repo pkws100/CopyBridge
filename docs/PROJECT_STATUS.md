@@ -1,4 +1,16 @@
-# Reviewstand · 5. Dezember 2026
+# Reviewstand · 6. Dezember 2026
+
+## CB-002
+
+Der Review-Branch `codex/cb-002-protected-qr` ergänzt den HTTPS-MVP um einen geschützten Zwei-Geräte-Modus. Der erste Beitritt legt den Modus atomar fest. Der Start-QR und sein kopierbarer Link wählen den geschützten Modus. Der Tippcode und bestehende Schnellmodus-Folgeeinladungen einschließlich ihrer gekennzeichneten QR-Codes bleiben kompatibel. Ein geschützter Beitritt widerruft den Tippcode. Geschützte Browser speichern weder Schlüssel noch geschützte Zugangstokens. Neuladen beendet die lokale Verbindung und löst nach Möglichkeit das Löschen auf dem Server aus. Der Serverdatensatz verfällt spätestens nach der ursprünglichen Frist. Die Modusanzeige bleibt in beiden Sprachen beim Sendefeld sichtbar.
+
+**Dokumentierte Abweichung von CB-001 Abschnitt 2.** Nach der Produktentscheidung in CB-002 Abschnitt 5 besteht die bewusste Freigabe im Anzeigen der Einladung durch den Starter und im Scannen beziehungsweise Öffnen und Beitreten durch das zweite Gerät. Der Browser bestätigt beide Schlüssel automatisch. Gültige Gegenproofs sind vor Senden und Empfangen erforderlich. Die Auslegung der Nutzerfreigabe bleibt ausdrücklich Teil des unabhängigen Sicherheitsreviews.
+
+**Geprüft.** Der unabhängige Python/OpenSSL-Vektor entsprach Chromium-WebCrypto in beiden Rollen bytegenau. Angeschlossene lokale HTTPS-Browserprüfungen mit Chromium, Docker und Redis bestätigten den dekodierten QR-Code, Beitritt ohne zusätzlichen Dialog, die zweisprachige Modusanzeige, Unicode und CRLF in beide Richtungen, die Ablehnung des Tippcodes nach geschützter Reservierung und die Abwesenheit des synthetischen Klartexts und Einladungsgeheimnisses in erfassten Requests, Redis und Anwendungsprotokollen. Die bestehende Schnellmodus-Abnahme bleibt unverändert. Die vollständigen Läufe für beide Modi stehen in den Checks des Pull Requests. [Geschütztes Protokoll und Reproduktion](PROTECTED_PROFILE.md)
+
+**Offen.** Unabhängige Prüfung des Profils einschließlich Nutzerfreigabe und des parallelen Angebots beider Modi. Tests auf realen Mobilgeräten bleiben offen. Der Branch ist ein Review-Kandidat ohne Produktionsfreigabe.
+
+## Bisheriger HTTPS-MVP
 
 Der HTTPS-MVP liegt seit PR #2 auf `main`. Der VPS prüft `main` alle 45 Sekunden, baut den App-Container aus dem Git-Stand und prüft die Betriebsbereitschaft über `/health/ready`. Änderungen gehen nach Review und erfolgreicher Abnahme per Pull Request auf `main`.
 

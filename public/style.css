@@ -532,6 +532,39 @@ textarea {
   margin: 0;
 }
 
+.protected-invite {
+  display: grid;
+  justify-items: start;
+  gap: .45rem;
+  margin-block-start: .85rem;
+  padding-block-start: .75rem;
+  border-block-start: 1px solid var(--field-line);
+}
+
+.protected-invite .button {
+  inline-size: auto;
+  max-inline-size: 100%;
+}
+
+.text-panel .session-mode {
+  margin: 0;
+  padding: .5rem .65rem;
+  border-inline-start: .25rem solid var(--mode-color, var(--line));
+  border-radius: .35rem;
+  color: var(--mode-color, var(--ink));
+  background: var(--surface-accent);
+  font-weight: 690;
+  font-size: .9rem;
+}
+
+.session-mode[data-mode="quick"] {
+  --mode-color: var(--waiting);
+}
+
+.session-mode[data-mode="protected"] {
+  --mode-color: var(--connected);
+}
+
 .invite-action {
   margin-block-end: .85rem;
 }

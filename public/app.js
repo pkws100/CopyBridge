@@ -1,6 +1,8 @@
-import { openSession, sessionRequest } from "./assets/api.js";
-import { setLanguage } from "./assets/i18n.js?v=6";
-import { normalizeInviteCode, takeInviteFromUrl } from "./assets/invite.js";
+import { joinProtected, openSession, sessionRequest } from "./assets/api.js?v=7";
+import { setLanguage } from "./assets/i18n.js?v=7";
+import { normalizeInviteCode, protectedInviteUrl, takeInviteFromUrl } from "./assets/invite.js?v=7";
+import { prepareProtection, protectedRequest, verifyProtectedRoom } from "./assets/protected-room.js?v=7";
+import { editedDraft, pastedDraft, rawOffset } from "./assets/protected-text.js?v=7";
 import {
   controls,
   languageOptions,
@@ -14,13 +16,15 @@ import {
   showInvite,
   showInviteAction,
   showInviteRemaining,
+  showMode,
   showPaired,
+  showProtectedPending,
   showReceived,
   showRoom,
-} from "./assets/view.js?v=6";
+} from "./assets/view.js?v=7";
 
 const sessionKey = "copybridge.session";
-let session, pendingEntry, pendingInvite, pollTimer, inviteTimer, expiryTimer;
+let session, pendingEntry, pendingInvite, pollTimer, inviteTimer, expiryTimer, handshakeTimer;
 let acceptedTerms = false;
 
 function updateEntryControls() {
@@ -67,15 +71,51 @@ function resetSessionView(noticeKey, focusEntry) {
   clearTimeout(pollTimer);
   clearTimeout(inviteTimer);
   clearTimeout(expiryTimer);
+  clearTimeout(handshakeTimer);
   resetView(noticeKey, focusEntry);
   updateEntryControls();
 }
 
 function clear(noticeKey, focusEntry) {
   if (!session?.restoring) pendingInvite = undefined;
+  if (history.state?.copybridgeProtected) setProtectedPage(false);
   forgetSession();
   resetSessionView(noticeKey, focusEntry);
   usePendingInvite();
+}
+
+function setProtectedPage(enabled) {
+  const state = { ...history.state };
+  if (enabled) state.copybridgeProtected = true;
+  else delete state.copybridgeProtected;
+  history.replaceState(state, "");
+}
+
+function revokeProtected(current) {
+  return sessionRequest(current, "", "DELETE", undefined, { keepalive: true }).catch(() => {});
+}
+
+function closeProtected(current, noticeKey = "protectedFailed") {
+  if (session !== current) return;
+  void revokeProtected(current);
+  clear(noticeKey, true);
+}
+
+function beginProtection(current) {
+  current.protected = true;
+  forgetSession();
+  setProtectedPage(true);
+  controls.resumeUnavailable.hidden = true;
+  current.protection.draft = "";
+  handshakeTimer = setTimeout(() => closeProtected(current), 60000);
+  showProtectedPending();
+}
+
+function applyOffer(current, protection, { rendezvous, secureToken }) {
+  if (!/^[a-f0-9]{32}$/.test(rendezvous) || !/^[\w-]{43}$/.test(secureToken)) throw Error();
+  current.protection = protection;
+  current.secureToken = secureToken;
+  return protectedInviteUrl(current.id, rendezvous, protection.secret);
 }
 
 function activate({ id, token, deadline }, restoring = false) {
@@ -129,11 +169,13 @@ function updateInviteCountdown(current) {
 function showAdditionalInvite(current, code, expiresAt, deviceCount) {
   clearTimeout(inviteTimer);
   current.additionalInvite = { expiresAt, deviceCount };
-  showInvite(code);
+  showInvite(code, { quickQr: true });
   updateInviteCountdown(current);
 }
 
 function updatePairedRoom(current, state) {
+  current.protection = undefined;
+  current.secureToken = undefined;
   const reportedCount = Number.isInteger(state.deviceCount) ? state.deviceCount : 2;
   current.deviceCount = Math.max(current.deviceCount, reportedCount);
   current.canInvite = state.canInvite === true;
@@ -161,10 +203,21 @@ function updatePairedRoom(current, state) {
 
 async function poll(current) {
   if (session !== current) return;
+  if (current.protected) return pollProtected(current);
   try {
     if (current.ending) return;
     const state = await sessionRequest(current, "/state");
     if (session !== current || current.ending) return;
+    if (state.state === "PROTECTED_LOCKED") {
+      if (!current.protection || !current.secureToken || current.paired) {
+        closeProtected(current, "protectedReloaded");
+        return;
+      }
+      current.token = current.secureToken;
+      current.secureToken = undefined;
+      beginProtection(current);
+      return;
+    }
     if (state.state === "PAIRED") {
       updatePairedRoom(current, state);
       const { text } = await sessionRequest(current, `/next/${current.next}`);
@@ -186,11 +239,45 @@ async function poll(current) {
   }
 }
 
+async function pollProtected(current) {
+  const isCurrent = () => session === current && !current.ending;
+  try {
+    if (!isCurrent()) return;
+    const state = await protectedRequest(current, "/state");
+    if (!isCurrent()) return;
+    const active = await verifyProtectedRoom(current, state, isCurrent);
+    if (!isCurrent() || !active) return;
+    if (!current.paired) {
+      clearTimeout(handshakeTimer);
+      current.paired = true;
+      showMode("protected");
+      showPaired(2);
+      updateSendControl(current);
+    }
+    if (current.next > 32) return;
+    const { ciphertext } = await protectedRequest(current, `/next/${current.next}`);
+    if (!isCurrent() || ciphertext === null) return;
+    const text = await current.protection.crypto.open(current.next, ciphertext);
+    if (!isCurrent()) return;
+    current.next++;
+    current.protection.received = text;
+    showReceived(text);
+  } catch (error) {
+    if (isCurrent()) closeProtected(current, error.status === 401 ? "protectedClosed" : "protectedFailed");
+  } finally {
+    if (session === current) pollTimer = setTimeout(() => poll(current), current.paired ? 800 : 250);
+  }
+}
+
 async function restore(current) {
   if (session !== current) return;
   try {
     const state = await sessionRequest(current, "/state");
     if (session !== current) return;
+    if (state.state === "PROTECTED_LOCKED") {
+      closeProtected(current, "protectedReloaded");
+      return;
+    }
     const { sentCount, receivedCount } = state;
     if ((state.state !== "WAITING" && state.state !== "PAIRED") ||
         !Number.isInteger(sentCount) || !Number.isInteger(receivedCount) ||
@@ -202,10 +289,22 @@ async function restore(current) {
     if (receivedCount && typeof recent?.text !== "string") throw new Error();
     current.index = sentCount + 1;
     current.next = receivedCount + 1;
+    let protectedUrl;
+    if (state.state === "WAITING") {
+      try {
+        const protection = await prepareProtection("host");
+        if (session !== current) return;
+        const offer = await protectedRequest(current, "/offer", "POST", { publicKey: protection.publicKey });
+        if (session !== current) return;
+        protectedUrl = applyOffer(current, protection, offer);
+      } catch {
+        if (session !== current) return;
+      }
+    }
     current.restoring = false;
     pendingInvite = undefined;
     const code = normalizeInviteCode(state.inviteCode);
-    showRoom({ code: state.state === "WAITING" ? code : "", deadline: current.deadline });
+    showRoom({ code: state.state === "WAITING" ? code : "", deadline: current.deadline, protectedUrl });
     if (state.state === "PAIRED") updatePairedRoom(current, state);
     if (typeof recent?.text === "string") showReceived(recent.text);
     note("sessionRestored");
@@ -222,6 +321,10 @@ async function restore(current) {
 }
 
 function resumeSavedSession() {
+  if (history.state?.copybridgeProtected) {
+    clear("protectedReloaded", true);
+    return;
+  }
   const saved = readSession();
   if (!saved) return;
   if (Date.now() >= saved.deadline * 1000) {
@@ -240,15 +343,53 @@ async function enter(code) {
   updateEntryControls();
 
   try {
-    const data = await openSession(code);
+    let protection;
+    if (code === undefined) {
+      try { protection = await prepareProtection("host"); } catch { /* Quick mode remains available. */ }
+    }
+    if (pendingEntry !== attempt) return;
+    const data = await openSession(code, protection?.publicKey);
     if (pendingEntry !== attempt) return;
     const current = activate(data);
-    showRoom(data);
+    const protectedUrl = protection && applyOffer(current, protection, data);
+    showRoom({ ...data, protectedUrl });
     controls.resumeUnavailable.hidden = saveSession(current);
     void poll(current);
   } catch (error) {
     if (pendingEntry !== attempt) return;
-    note(error.status === 429 ? "tooManyAttempts" : "sessionOpenFailed");
+    if (session) closeProtected(session, "sessionOpenFailed");
+    else note(error.status === 429 ? "tooManyAttempts" : "sessionOpenFailed");
+  } finally {
+    if (pendingEntry === attempt) {
+      pendingEntry = undefined;
+      updateEntryControls();
+    }
+  }
+}
+
+async function enterProtected({ id, rendezvous, secret }) {
+  if (session || pendingEntry || !acceptedTerms) return;
+  const attempt = {};
+  pendingEntry = attempt;
+  updateEntryControls();
+  try {
+    const protection = await prepareProtection("guest", secret);
+    if (pendingEntry !== attempt) return;
+    const data = await joinProtected(id, rendezvous, protection.publicKey);
+    if (pendingEntry !== attempt) {
+      if (data.id === id) void revokeProtected(data);
+      return;
+    }
+    if (data.id !== id || !/^[\w-]{43}$/.test(data.token) || !Number.isSafeInteger(data.deadline)) throw Error();
+    const current = activate(data);
+    current.protection = protection;
+    showRoom({ deadline: data.deadline, mode: "pending" });
+    beginProtection(current);
+    void poll(current);
+  } catch (error) {
+    if (pendingEntry !== attempt) return;
+    if (session) closeProtected(session);
+    else note(error.status === 429 ? "tooManyAttempts" : "protectedFailed");
   } finally {
     if (pendingEntry === attempt) {
       pendingEntry = undefined;
@@ -337,7 +478,8 @@ async function syncSendIndex(current) {
 
 controls.send.addEventListener("click", async () => {
   const current = session;
-  const text = controls.draft.value;
+  const text = current?.protected
+    ? editedDraft(current.protection.draft, controls.draft.value) : controls.draft.value;
   if (!current?.paired || controls.send.disabled || !text) return;
   if (new TextEncoder().encode(text).length > 8192) {
     note("messageTooLarge");
@@ -348,13 +490,24 @@ controls.send.addEventListener("click", async () => {
   current.sending = true;
   updateSendControl(current);
   try {
-    await sessionRequest(current, "/send", "POST", { index, text });
+    if (current.protected) {
+      current.index++;
+      const ciphertext = await current.protection.crypto.seal(index, text);
+      if (session !== current || current.ending) return;
+      await protectedRequest(current, "/send", "POST", { index, ciphertext });
+    } else {
+      await sessionRequest(current, "/send", "POST", { index, text });
+    }
     if (session === current) {
       current.index = index + 1;
       if (!current.ending) note(current.index > 32 ? "sendLimit" : "sent");
     }
   } catch (error) {
     if (session !== current || current.ending) return;
+    if (current.protected) {
+      closeProtected(current);
+      return;
+    }
     if (error.status === 401) {
       clear("sessionRevoked");
       return;
@@ -373,15 +526,39 @@ controls.send.addEventListener("click", async () => {
   }
 });
 
-async function copyField(field, button, { copied, fallback, announce = note }) {
+controls.draft.addEventListener("paste", event => {
+  if (!session?.protected || !event.clipboardData) return;
+  const pasted = event.clipboardData.getData("text/plain");
+  if (!pasted) return;
+  const field = controls.draft;
+  session.protection.draft = pastedDraft(session.protection.draft, field, pasted);
+  event.preventDefault();
+  field.setRangeText(pasted.replace(/\r\n?/g, "\n"), field.selectionStart, field.selectionEnd, "end");
+});
+
+controls.draft.addEventListener("input", () => {
+  if (session?.protected) session.protection.draft = editedDraft(session.protection.draft, controls.draft.value);
+});
+
+controls.received.addEventListener("copy", event => {
+  const text = session?.protected && session.protection.received;
+  if (!text || !event.clipboardData) return;
+  const { selectionStart, selectionEnd } = controls.received;
+  if (selectionStart === selectionEnd) return;
+  event.clipboardData.setData("text/plain", text.slice(rawOffset(text, selectionStart), rawOffset(text, selectionEnd)));
+  event.preventDefault();
+});
+
+async function copyField(field, button, { copied, fallback, announce = note, text = field.value }) {
   const current = session;
   const value = field.value;
   if (!current || current.ending || button.disabled || !value) return;
   try {
-    await navigator.clipboard.writeText(value);
+    await navigator.clipboard.writeText(text);
     if (session === current && !current.ending && field.value === value) announce(copied);
   } catch {
     if (session !== current || current.ending || field.value !== value) return;
+    field.hidden = false;
     field.focus();
     field.select();
     announce(fallback);
@@ -389,12 +566,20 @@ async function copyField(field, button, { copied, fallback, announce = note }) {
 }
 
 controls.copy.addEventListener("click", () => {
-  void copyField(controls.received, controls.copy, { copied: "copied", fallback: "copyFallback" });
+  void copyField(controls.received, controls.copy, {
+    copied: "copied", fallback: "copyFallback", text: session?.protection?.received,
+  });
 });
 
 controls.copyInvite.addEventListener("click", () => {
   void copyField(controls.inviteCode, controls.copyInvite, {
     copied: "inviteCopied", fallback: "inviteCopyFallback", announce: noteInviteCopy,
+  });
+});
+
+controls.copyProtectedLink.addEventListener("click", () => {
+  void copyField(controls.protectedLink, controls.copyProtectedLink, {
+    copied: "protectedLinkCopied", fallback: "protectedLinkFallback", announce: noteInviteCopy,
   });
 });
 
@@ -437,9 +622,10 @@ function usePendingInvite() {
     note(pendingInvite ? "termsInviteWaiting" : "invalidInvite");
     return;
   }
-  const code = pendingInvite;
+  const invite = pendingInvite;
   pendingInvite = undefined;
-  if (code) void enter(code);
+  if (typeof invite === "string" && invite) void enter(invite);
+  else if (invite) void enterProtected(invite);
   else note("invalidInvite");
 }
 
@@ -452,6 +638,7 @@ function joinFromFragment() {
 
 window.addEventListener("pagehide", () => {
   pendingInvite = undefined;
+  if (session?.protected) void revokeProtected(session);
   resetSessionView();
 });
 window.addEventListener("pageshow", event => {
