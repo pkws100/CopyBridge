@@ -4,6 +4,7 @@
 
 - Lies README.md und alle drei Spezifikationen unter docs/ vollständig, bevor du implementierst.
 - Der MVP-Auftrag ist docs/CODEX_AUFTRAG_MVP.md; bei Widersprüchen haben docs/SECURITY_AND_PROTOCOL.md und die Sicherheits-Abnahmekriterien Vorrang.
+- Der aktuelle Auftrag ist docs/CODEX_AUFTRAG_E2EE.md (CB-002). Er ergänzt den MVP-Auftrag und enthält in Abschnitt 5 eine ausdrücklich festgehaltene Abweichung von docs/SECURITY_AND_PROTOCOL.md; diese eine Abweichung gilt, alles andere dort bleibt vorrangig.
 - Arbeite den MVP eigenständig in einer nachvollziehbaren Reihenfolge ab: Architektur/Threat Model, Docker-Grundgerüst, API/Redis, Browser-Kryptografie, UI/PWA, Tests, Deployment-Dokumentation.
 - Liefere tatsächlich ausführbaren Code, nicht nur weitere Konzepte. Kleine nachvollziehbare Änderungen, keine unnötigen Frameworks oder Features.
 - Prüfe verfügbare, unterstützte Runtime- und Bibliotheksversionen; pinne nachvollziehbar und verwende keine veralteten/aufgegebenen Abhängigkeiten. Dokumentiere Auswahl und Lizenzen.
