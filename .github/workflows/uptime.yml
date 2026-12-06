@@ -1,0 +1,63 @@
+name: Dienst erreichbar
+# Prueft von ausserhalb des Servers, dass der Dienst antwortet. Der Watchdog auf
+# dem Server merkt nichts davon, wenn der Server selbst, das Netz, der Proxy
+# oder das Zertifikat ausfaellt; diese Pruefung schon.
+#
+# Schlaegt sie an, scheitert der Lauf. GitHub schickt dem Repository-Inhaber
+# dann eine E-Mail, sofern in den Benachrichtigungen "Actions" aktiv ist. Die
+# Lauf-Historie ist bei einem oeffentlichen Repository oeffentlich sichtbar,
+# eine Stoerung also auch.
+#
+# Geprueft wird /health/ready, nicht die Startseite: der Endpunkt deckt Proxy,
+# App und Redis ab und zaehlt nicht als Seitenaufruf.
+on:
+  schedule:
+    # Nicht zur vollen Stunde, da GitHub geplante Laeufe dort am staerksten
+    # verzoegert. Ein Lauf kann ohnehin einige Minuten spaeter starten.
+    - cron: "4,19,34,49 * * * *"
+  workflow_dispatch:
+
+permissions: {contents: read}
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  reachable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      # Eine eigene Instanz setzt die Variable MONITOR_ORIGIN im Repository.
+      ORIGIN: ${{ vars.MONITOR_ORIGIN || 'https://cc.pow24.org' }}
+    steps:
+      - name: Bereitschaft abfragen
+        run: |
+          set -u
+          for attempt in 1 2 3; do
+            code=$(curl --silent --show-error --location --max-time 20 \
+              --output /dev/null --write-out '%{http_code}' "$ORIGIN/health/ready") || code=000
+            echo "Versuch $attempt: HTTP $code"
+            [ "$code" = 200 ] && exit 0
+            [ "$attempt" = 3 ] || sleep 30
+          done
+          echo "::error::$ORIGIN/health/ready antwortet nicht mit 200 (zuletzt $code)"
+          exit 1
+      - name: Restlaufzeit des Zertifikats
+        run: |
+          set -u
+          host=${ORIGIN#https://}
+          host=${host%%/*}
+          end=$(echo | openssl s_client -connect "$host:443" -servername "$host" 2>/dev/null |
+            openssl x509 -noout -enddate | cut -d= -f2)
+          # Ohne Ablaufdatum ist die Pruefung gescheitert, nicht das Zertifikat
+          # abgelaufen. Beides darf nicht dieselbe Meldung ergeben.
+          if [ -z "$end" ]; then
+            echo "::error::Kein Zertifikat von $host:443 gelesen"
+            exit 1
+          fi
+          left=$(( ( $(date -u -d "$end" +%s) - $(date -u +%s) ) / 86400 ))
+          echo "Zertifikat laeuft am $end ab, in $left Tagen"
+          if [ "$left" -lt 10 ]; then
+            echo "::error::Das Zertifikat laeuft in $left Tagen ab; die Erneuerung greift offenbar nicht"
+            exit 1
+          fi
