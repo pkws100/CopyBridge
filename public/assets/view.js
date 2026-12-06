@@ -1,4 +1,4 @@
-import { getLanguage, translate } from "./i18n.js?v=7";
+import { getLanguage, translate } from "./i18n.js?v=8";
 import { drawInviteQr, formatInviteCode, quickInviteUrl } from "./invite.js?v=7";
 
 const byId = id => document.getElementById(id);
@@ -38,6 +38,7 @@ const sessionMode = byId("session-mode");
 const connectionState = byId("connection-state");
 const deadlineText = byId("deadline");
 const status = byId("status");
+const promo = byId("copybridge-promo");
 export const languageOptions = document.querySelectorAll(".language-option");
 let notice, inviteNotice;
 
@@ -85,7 +86,6 @@ function showDeadline(deadline) {
 export function renderLanguage({ deadline, deviceCount, inviteSeconds } = {}) {
   const language = getLanguage();
   document.documentElement.lang = language;
-  document.title = translate("pageTitle");
   for (const element of document.querySelectorAll("[data-i18n]")) {
     element.textContent = translate(element.dataset.i18n);
   }
@@ -97,6 +97,10 @@ export function renderLanguage({ deadline, deviceCount, inviteSeconds } = {}) {
   }
   for (const element of document.querySelectorAll("[data-i18n-href]")) {
     element.href = translate(element.dataset.i18nHref);
+  }
+  if (promo.getAttribute("src") !== translate("promoUrl")) {
+    promo.src = translate("promoUrl");
+    promo.poster = translate("promoPoster");
   }
   for (const option of languageOptions) {
     option.setAttribute("aria-pressed", String(option.dataset.language === language));

@@ -1,6 +1,6 @@
 import http from "node:http";
 import { ECDH, randomBytes, createHash, createHmac } from "node:crypto";
-import { loadStaticAssets } from "./Http/static-assets.js";
+import { appRoutes, loadStaticAssets } from "./Http/static-assets.js";
 import { serveVideo } from "./Http/video-response.js";
 import { connectSessionStore } from "./Redis/session-store.js";
 
@@ -100,7 +100,7 @@ const server = http.createServer(async (req, res) => {
     }
     // Tagessumme der Seitenaufrufe. Ohne Kennung, ohne Cookie, und ohne die
     // Auslieferung zu verzoegern oder bei fehlendem Redis zu scheitern.
-    if (path === "/" && req.method === "GET" && sessions.isReady)
+    if (appRoutes.has(path) && req.method === "GET" && sessions.isReady)
       sessions.run(["view", "", "", "", "", "", "0", today()]).catch(() => {});
     if ((req.method === "GET" || req.method === "HEAD") && asset) {
       const [type, bytes] = asset;

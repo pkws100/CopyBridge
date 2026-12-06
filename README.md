@@ -4,7 +4,7 @@
 
 Auf beiden Geräten dieselbe Seite öffnen, den achtstelligen Einmalcode eingeben oder den geschützten QR-Code scannen, Text senden. Die Sitzung endet spätestens zehn Minuten nach dem Start. Jedes beteiligte Gerät kann sie vorher für alle löschen.
 
-**Dienst:** [copybridge.org](https://copybridge.org) · **Lizenz:** GPL-2.0 · **Selbst betreiben:** [Lokaler Betrieb](#lokaler-betrieb)
+**Dienst:** [CopyBridge](https://copybridge.org/) · [Deutsch](https://copybridge.org/de/) · [English](https://copybridge.org/en/) · **Lizenz:** GPL-2.0 · **Selbst betreiben:** [Lokaler Betrieb](#lokaler-betrieb)
 
 ![CopyBridge auf zwei Geräten: links die gestartete Sitzung mit Einmalcode und QR-Code, rechts die Startseite des zweiten Geräts](public/tutorial/poster.webp)
 
@@ -37,7 +37,7 @@ Die Oberfläche wählt Deutsch oder Englisch anhand der Browsersprache. Mit **DE
 
 Ein Betreiber, der das ausgelieferte JavaScript austauschen kann, kann auch im geschützten Modus Klartext und Schlüssel abgreifen. In Zwischenablagen und Editoren können Kopien erhalten bleiben.
 
-Über **Tutorial ansehen** erreichst du eine kurze Demo mit der Oberfläche, Beispielen, Sprachausgabe, Untertiteln und einer Textanleitung in der gewählten Sprache. Beide Videos enthalten leise Hintergrundmusik. Die Videos, Vorschaubilder und Untertitel liegen in `public/tutorial/` und werden von CopyBridge ausgeliefert.
+Die Startseite bietet einen stummen Neun-Sekunden-Clip zum Gerätewechsel. Über **Tutorial ansehen** erreichst du die ausführlichere Demo mit Beispielen, Sprachausgabe, Untertiteln und einer Textanleitung in der gewählten Sprache. Die Medien werden von CopyBridge ausgeliefert. [Kurzclip auf Deutsch](https://copybridge.org/promo/clip-de.mp4) · [Short clip in English](https://copybridge.org/promo/clip-en.mp4)
 
 ## Produktentscheidung
 

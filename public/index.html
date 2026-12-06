@@ -6,26 +6,24 @@
     <meta name="theme-color" content="#101725" media="(prefers-color-scheme: dark)" data-dark-theme>
     <meta name="theme-color" content="#f3f6fd">
     <meta name="apple-mobile-web-app-title" content="CopyBridge">
-    <title>CopyBridge – Text zwischen Geräten senden</title>
-    <meta name="description" content="Sende Texte und Links zwischen bis zu vier Geräten – ohne Konto, ohne Installation. Einmalcode eingeben oder QR-Code scannen. Der Server löscht die Sitzung spätestens nach zehn Minuten.">
-    <!-- Vorschau beim Teilen eines Links. Die Pfade bleiben relativ, damit eine
-         selbst betriebene Instanz auf ihre eigenen Dateien verweist. -->
+    <title data-i18n="pageTitle">CopyBridge – Text zwischen Geräten senden</title>
+    <meta name="description" data-i18n-content="pageDescription" content="Sende Texte und Links zwischen iPhone, Android, Mac und Windows. Kostenlos im Browser, ohne Anmeldung. Geschützter QR-Modus verfügbar.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="CopyBridge">
-    <meta property="og:title" content="CopyBridge – Text zwischen Geräten senden">
-    <meta property="og:description" content="Sende Texte und Links zwischen Geräten im Browser. Der Einmalcode verbindet bis zu vier Geräte. Der Start-QR verbindet zwei Geräte Ende zu Ende verschlüsselt. Ohne Konto oder Installation.">
-    <meta property="og:image" content="/tutorial/poster.webp">
-    <meta property="og:image:alt" content="CopyBridge auf zwei Geräten mit Einmalcode und QR-Code">
-    <meta property="og:locale" content="de_DE">
-    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:title" data-i18n-content="pageTitle" content="CopyBridge – Text zwischen Geräten senden">
+    <meta property="og:description" data-i18n-content="shareDescription" content="Sende Texte und Links zwischen Geräten im Browser. Der Einmalcode verbindet bis zu vier Geräte. Der Start-QR verbindet zwei Geräte Ende zu Ende verschlüsselt. Ohne Konto oder Installation.">
+    <meta property="og:image" data-i18n-content="shareImage" content="/tutorial/poster.webp">
+    <meta property="og:image:alt" data-i18n-content="shareImageAlt" content="CopyBridge auf zwei Geräten mit Einmalcode und QR-Code">
+    <meta property="og:locale" data-i18n-content="shareLocale" content="de_DE">
+    <meta property="og:locale:alternate" data-i18n-content="shareAlternateLocale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=7">
+    <link rel="stylesheet" href="/style.css?v=8">
     <link rel="stylesheet" href="/assets/dark.css" media="(prefers-color-scheme: dark)" blocking="render" data-dark-theme>
     <script src="/assets/theme.js"></script>
-    <script type="module" src="/app.js?v=7"></script>
+    <script type="module" src="/app.js?v=8"></script>
     <script type="module" src="/assets/pwa.js"></script>
   </head>
   <body>
@@ -52,6 +50,7 @@
               <span class="language-flag flag-en" aria-hidden="true"></span> EN
             </button>
           </div>
+          <noscript><a lang="de" href="/de/">Deutsch</a> · <a lang="en" href="/en/">English</a></noscript>
         </div>
       </header>
 
@@ -99,6 +98,14 @@
               </button>
             </form>
           </div>
+
+          <details class="promo-demo">
+            <summary data-i18n="promoHeading">CopyBridge im Kurzvideo</summary>
+            <video id="copybridge-promo" width="1280" height="720" controls preload="none" playsinline
+              src="/promo/clip-de.mp4" data-i18n-src="promoUrl" poster="/promo/poster-de.webp"
+              data-i18n-poster="promoPoster" aria-label="Kurzvideo über CopyBridge" data-i18n-label="promoVideoLabel"></video>
+            <p data-i18n="promoTranscript">Texte und Links zwischen iPhone, Android, Mac und Windows senden. Im Browser, ohne Anmeldung und kostenlos. Mit dem geschützten Start-QR ist die Übertragung Ende zu Ende verschlüsselt.</p>
+          </details>
         </section>
 
         <section id="room" data-state="waiting" aria-labelledby="room-heading" hidden>

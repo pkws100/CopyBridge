@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { translations } from "../../public/assets/translations.js";
 
 // The npm tarball omits LICENSE. Ship the upstream MIT notice with the module.
 const qrCodeLicense = `/*
@@ -32,15 +33,43 @@ function escapeAttribute(value) {
   })[character]);
 }
 
+export const appRoutes = new Map([["/de/", "de"], ["/en/", "en"], ["/", "de"]]);
+const localizedAttributes = {
+  content: "content", href: "href", label: "aria-label", placeholder: "placeholder", poster: "poster", src: "src",
+};
+
+function localizeApp(bytes, language) {
+  const messages = translations[language];
+  return Buffer.from(bytes.toString("utf8")
+    .replace('<html lang="de">', `<html lang="${language}">`)
+    // Translated elements in the shared template contain text only, as in the browser renderer.
+    .replace(/(<([a-z][\w-]*)\b[^>]*\bdata-i18n="(\w+)"[^>]*>)[^<]*(<\/\2>)/g,
+      (_, opening, tagName, key, closing) => `${opening}${escapeAttribute(messages[key])}${closing}`)
+    .replace(/<[a-z][^>]*\bdata-i18n-[^>]*>/g, tag => {
+      for (const [, target, key] of tag.matchAll(/\bdata-i18n-(\w+)="(\w+)"/g)) {
+        const attribute = localizedAttributes[target];
+        tag = tag.replace(new RegExp(`(\\s${attribute}=")[^"]*"`),
+          (_, opening) => `${opening}${escapeAttribute(messages[key])}"`);
+      }
+      return tag;
+    })
+    .replace(/(<button\b[^>]*data-language="(de|en)"[^>]*aria-pressed=")(?:false|true)(")/g,
+      (_, opening, choice, closing) => `${opening}${choice === language}${closing}`));
+}
+
 function withSearchMetadata(bytes, route, origin) {
   const url = escapeAttribute(new URL(route, origin).href);
   const canonical = `\n    <link rel="canonical" href="${url}">`;
-  const shareUrl = route === "/" ? `\n    <meta property="og:url" content="${url}">` : "";
+  const app = appRoutes.has(route);
+  const shareUrl = app ? `\n    <meta property="og:url" content="${url}">` : "";
   const html = bytes.toString("utf8");
   const language = html.match(/<html lang="(de|en)">/)?.[1];
-  const alternate = language && route !== "/" ? `\n    <link rel="alternate" hreflang="${language}" href="${url}">` : "";
-  const document = html.replace("<head>", `<head>${canonical}${shareUrl}${alternate}`)
-    .replace(/(<link rel="alternate" hreflang="[^"]+" href="|<meta property="og:image" content=")(\/[^"]+)"/g,
+  const alternate = (app ? appRoutes : [[route, language]]);
+  const alternateLinks = Array.from(alternate, ([path, lang]) =>
+    `\n    <link rel="alternate" hreflang="${path === "/" ? "x-default" : lang}" href="${escapeAttribute(new URL(path, origin).href)}">`)
+    .join("");
+  const document = html.replace("<head>", `<head>${canonical}${shareUrl}${alternateLinks}`)
+    .replace(/(<link rel="alternate" hreflang="[^"]+" href="|<meta property="og:image"[^>]*? content=")(\/[^"]+)"/g,
       (_, prefix, path) => `${prefix}${escapeAttribute(new URL(path, origin).href)}"`);
   return Buffer.from(document);
 }
@@ -50,7 +79,11 @@ export async function loadStaticAssets(origin) {
   const files = new Map();
   const pages = [];
   for (const [path, file, type] of [
-    ["/", "index.html", "text/html"],
+    ...Array.from(appRoutes.keys(), path => [path, "index.html", "text/html"]),
+    ["/promo/clip-de.mp4", "promo/clip-de.mp4", "video/mp4"],
+    ["/promo/clip-en.mp4", "promo/clip-en.mp4", "video/mp4"],
+    ["/promo/poster-de.webp", "promo/poster-de.webp", "image/webp"],
+    ["/promo/poster-en.webp", "promo/poster-en.webp", "image/webp"],
     ["/de/tutorial/", "tutorial/de.html", "text/html"],
     ["/en/tutorial/", "tutorial/en.html", "text/html"],
     ["/tutorial/demo.mp4", "tutorial/demo.mp4", "video/mp4"],
@@ -78,12 +111,15 @@ export async function loadStaticAssets(origin) {
     ["/assets/protected-text.js", "assets/protected-text.js", "text/javascript"],
     ["/assets/pwa.js", "assets/pwa.js", "text/javascript"],
     ["/assets/theme.js", "assets/theme.js", "text/javascript"],
+    ["/assets/translations.js", "assets/translations.js", "text/javascript"],
     ["/assets/view.js", "assets/view.js", "text/javascript"],
     ["/assets/icons/icon-192.png", "assets/icons/icon-192.png", "image/png"],
     ["/assets/icons/icon-512.png", "assets/icons/icon-512.png", "image/png"],
     ["/assets/icons/icon-maskable-512.png", "assets/icons/icon-maskable-512.png", "image/png"],
   ]) {
     let bytes = await readFile(new URL("../../public/" + file, import.meta.url));
+    const appLanguage = appRoutes.get(path);
+    if (appLanguage) bytes = localizeApp(bytes, appLanguage);
     if (origin && type === "text/html") {
       pages.push(escapeAttribute(new URL(path, origin).href));
       bytes = withSearchMetadata(bytes, path, origin);

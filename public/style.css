@@ -229,6 +229,39 @@ h2 {
   text-underline-offset: .2em;
 }
 
+.promo-demo {
+  grid-column: 1 / -1;
+  inline-size: min(100%, 34rem);
+  margin-block-start: .85rem;
+  padding: .5rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: var(--surface);
+}
+
+.promo-demo summary {
+  min-block-size: 2rem;
+  padding-block: .2rem;
+  color: var(--accent-ink);
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.promo-demo video {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin-block-start: .5rem;
+  border-radius: .5rem;
+  background: #101725;
+}
+
+.promo-demo p {
+  margin-block: .65rem .15rem;
+  color: var(--muted);
+  font-size: .9rem;
+}
+
 .terms-banner {
   display: grid;
   gap: .55rem;
@@ -954,6 +987,9 @@ textarea {
 }
 
 @media (horizontal-viewport-segments: 2) {
+  .app-shell .promo-demo {
+    grid-column: 1;
+  }
   .app-shell {
     /* Leave a small content gutter on both sides of the reported hinge. */
     --book-inset: .65rem;
