@@ -40,4 +40,9 @@ Die Formulierungen zum Gerätespeicher wurden präzisiert. Der Satz zum Web-App-
 
 Die Einladung zeigt den Einmalcode in einem eigenen markierbaren Feld und bietet einen deutsch und englisch beschrifteten Kopierbutton. Der QR-Code steht mittig in seinem Bereich. Die Oberfläche nutzt den Platz auf schmalen und niedrigen Displays und richtet Start, Beitritt und Texttransfer an den sichtbaren Bereichen eines Foldables aus, wenn der Browser die Displaysegmente meldet.
 
+Die Repository-Darstellung wurde für die Bekanntmachung hergerichtet. README nennt jetzt zuerst Zweck, Geräteunabhängigkeit und Grenzen, zeigt das vorhandene Tutorial-Vorschaubild und fasst dasselbe auf Englisch zusammen. Die serverlesbare Übertragung und das fehlende unabhängige Sicherheitsreview stehen im ersten Abschnitt, nicht erst unter den Grenzen. SECURITY.md beschreibt den Meldeweg über die private Schwachstellenmeldung von GitHub und die Kontaktangaben im Impressum und bittet darum, Prüfungen gegen eine lokale Instanz statt gegen den öffentlichen Dienst zu fahren.
+
+Die Startseite trägt jetzt eine Kurzbeschreibung und Open-Graph-Angaben, damit ein geteilter Link in Messengern, Foren und Suchergebnissen Titel, Beschreibung und Vorschaubild zeigt. Der Bildpfad bleibt relativ, damit eine selbst betriebene Instanz auf ihre eigene Datei verweist und nicht auf cc.pow24.org. Ein Teil der Vorschaudienste erwartet eine absolute Adresse und zeigt dann kein Bild.
+
+
 Offen sind ein unabhängiges Sicherheitsreview, eine Ausfallüberwachung des Dienstes und eine protokollierte Geräteabnahme einschließlich manueller Zwischenablage, App-Wechsel und Wiederaufnahme nach Neuladen.

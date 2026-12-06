@@ -1,4 +1,24 @@
-# CopyBridge · HTTPS-MVP
+# CopyBridge
+
+**Text und Links zwischen Geräten übertragen — ohne Konto, ohne Installation, ohne App.**
+
+Auf beiden Geräten dieselbe Seite öffnen, den achtstelligen Einmalcode eingeben oder den QR-Code scannen, Text senden. Weil nur ein Browser nötig ist, funktioniert dieselbe Strecke zwischen iPhone, Android, Windows, Mac und Linux — auch dort, wo die Bordmittel der Hersteller am Rand ihres eigenen Ökosystems aufhören. Eine Sitzung fasst bis zu vier Geräte und endet spätestens zehn Minuten nach dem Start. Danach löscht der Server die Inhalte. Jedes beteiligte Gerät kann vorher für alle löschen.
+
+**Dienst:** [cc.pow24.org](https://cc.pow24.org) · **Lizenz:** GPL-2.0 · **Selbst betreiben:** [Lokaler Betrieb](#lokaler-betrieb)
+
+![CopyBridge auf zwei Geräten: links die gestartete Sitzung mit Einmalcode und QR-Code, rechts die Startseite des zweiten Geräts](public/tutorial/poster.webp)
+
+> **Der Server kann den Text lesen.** HTTPS schützt die Übertragung bis zum Betreiber; dort liegt der Text im Klartext im Arbeitsspeicher. Sende keine Passwörter, Schlüssel oder vertraulichen Daten. Eine Ende-zu-Ende-Verschlüsselung ist in [PR #1](https://github.com/pkws100/CopyBridge/pull/1) ausgearbeitet und für diese Version bewusst nicht aktiv. Diese Version hat noch kein unabhängiges Sicherheitsreview.
+
+## In English
+
+CopyBridge moves text and links between devices in the browser — no account, no installation, no app. Open the page on both devices, enter the eight-character one-time code or scan the QR code, send text. Up to four devices per session; the session expires ten minutes after it starts and any participant can delete it for everyone before that. Because it only needs a browser, it works iPhone-to-Windows just as well as within one ecosystem.
+
+**The server can read the text.** HTTPS protects the transport up to the operator, where the text sits in memory in the clear. Do not send passwords, keys or confidential data. End-to-end encryption is worked out in [PR #1](https://github.com/pkws100/CopyBridge/pull/1) and is deliberately not active in this version. This version has not had an independent security review.
+
+The interface and all legal texts are available in German and English; this README is German below this point. Run it yourself with Docker and Redis — see [Lokaler Betrieb](#lokaler-betrieb).
+
+## Bedienung
 
 Bestätige die Nutzungsbedingungen und starte auf einem Gerät eine Sitzung. Scanne auf dem anderen Gerät den QR-Code mit der Kamera oder gib den achtstelligen Einmalcode ein. **Code kopieren** übernimmt den Einmalcode mit dem Leerzeichen nach vier Zeichen. Du kannst ihn auch direkt im Codefeld markieren. Der Sitzungsstarter kann weitere Geräte einzeln einladen. Jede zusätzliche Einladung gilt für einen Beitritt und höchstens 60 Sekunden. Eine Sitzung fasst bis zu vier Geräte.
 
