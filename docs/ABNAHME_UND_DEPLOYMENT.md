@@ -2,9 +2,9 @@
 
 ## Betrieb des aktuellen HTTPS-MVP
 
-CB-002 wird auf einem Review-Branch geprüft. Die getrennte Abnahme `Protected QR acceptance` verwendet dieselbe isolierte Loopback-TLS-Compose-Umgebung wie die unveränderte Schnellmodus-Abnahme. Details zur Reproduktion und zu den offenen Freigabepunkten stehen im [geschützten Protokollprofil](PROTECTED_PROFILE.md) und im [Projektstatus](PROJECT_STATUS.md).
+CB-002 liegt seit dem 6. Dezember 2026 auf `main` und ist im laufenden Dienst aktiv. Die getrennte Abnahme `Protected QR acceptance` verwendet dieselbe isolierte Loopback-TLS-Compose-Umgebung wie die unveränderte Schnellmodus-Abnahme. Details zur Reproduktion und zu den offenen Freigabepunkten stehen im [geschützten Protokollprofil](PROTECTED_PROFILE.md) und im [Projektstatus](PROJECT_STATUS.md).
 
-Der HTTPS-MVP auf `main` verarbeitet Text über HTTPS und unterstützt bis zu vier Geräte je Sitzung. Die folgenden nummerierten Abschnitte dokumentieren das eigenständige E2EE-Konzept CB-001. Die Bedien- und Betriebsangaben für die ausgelieferte Textversion stehen im Projektstatus und in der README. [Projektstatus](PROJECT_STATUS.md) · [README](../README.md)
+Der Dienst auf `main` verarbeitet Text über HTTPS. Der Schnellmodus über den Tippcode verbindet bis zu vier Geräte je Sitzung, der geschützte Modus über den Start-QR oder seinen Einladungslink zwei Geräte Ende zu Ende verschlüsselt. Die folgenden nummerierten Abschnitte dokumentieren das eigenständige E2EE-Konzept CB-001; das ausgelieferte geschützte Protokoll steht im [geschützten Protokollprofil](PROTECTED_PROFILE.md). Die Bedien- und Betriebsangaben für die ausgelieferte Textversion stehen im Projektstatus und in der README. [Projektstatus](PROJECT_STATUS.md) · [README](../README.md)
 
 ```bash
 docker compose config --quiet
