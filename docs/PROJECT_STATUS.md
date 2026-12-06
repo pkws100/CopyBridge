@@ -6,6 +6,12 @@ Für den Domainwechsel ist `https://copybridge.org` der Hauptursprung. Die App e
 
 Für die Suche liefern `/de/` und `/en/` lokalisiertes HTML und eigene Suchmetadaten. Beide Seiten sind mit `hreflang` wechselseitig verknüpft. `/` bleibt der sprachabhängige Einstieg und ist als `x-default` ausgezeichnet. Auf der Startseite gibt es einen stummen Neun-Sekunden-Clip in der gewählten Sprache. Die ausführlichen Tutorials sind weiterhin separat erreichbar.
 
+## Auffindbarkeit und Tutorials
+
+Die Startseiten verlinken beide Sprachfassungen auch im HTML und erklären konkrete Gerätewechsel sowie die Auswahl zwischen Einmalcode und geschütztem Start-QR. Beide Tutorialseiten haben eigene Suchbeschreibungen. Die Sitemap führt die Tutorialvideos mit ihren direkten MP4-Adressen und Vorschaubildern auf. Die gesprochenen Tutorials zeigen einen früheren Stand der Oberfläche. Die Schritte neben den Videos beschreiben die aktuellen Beitrittsarten.
+
+Die Domain ist in Google Search Console und Bing Webmaster Tools eingerichtet. Bing bestätigte am 6. Dezember 2026 die Einreichung von `https://copybridge.org/sitemap.xml` zur Verarbeitung.
+
 ## CB-002
 
 PR #15 ergänzt den HTTPS-MVP um einen geschützten Zwei-Geräte-Modus. Der Stand liegt seit dem 6. Dezember 2026 auf `main`. Der erste Beitritt legt den Modus atomar fest. Der Start-QR und sein kopierbarer Link wählen den geschützten Modus. Der Tippcode und bestehende Schnellmodus-Folgeeinladungen einschließlich ihrer gekennzeichneten QR-Codes bleiben kompatibel. Ein geschützter Beitritt widerruft den Tippcode. Geschützte Browser speichern weder Schlüssel noch geschützte Zugangstokens. Neuladen beendet die lokale Verbindung und löst nach Möglichkeit das Löschen auf dem Server aus. Der Serverdatensatz verfällt spätestens nach der ursprünglichen Frist. Die Modusanzeige bleibt in beiden Sprachen beim Sendefeld sichtbar.

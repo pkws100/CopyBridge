@@ -34,6 +34,23 @@ function escapeAttribute(value) {
 }
 
 export const appRoutes = new Map([["/de/", "de"], ["/en/", "en"], ["/", "de"]]);
+const tutorialVideos = new Map([
+  ["/de/tutorial/", {
+    file: "tutorial/de.html",
+    title: "Text vom Handy am PC kopieren – CopyBridge-Tutorial",
+    description: "Videoanleitung auf Deutsch: Verbinde zwei Geräte im Browser, sende mehrzeiligen Text und kopiere ihn am Zielgerät.",
+    poster: "/tutorial/poster.webp",
+    video: "/tutorial/demo.mp4",
+  }],
+  ["/en/tutorial/", {
+    file: "tutorial/en.html",
+    title: "Copy text from phone to PC – CopyBridge tutorial",
+    description: "Watch the English tutorial to connect two devices in your browser, send multiline text and copy it on the receiving device.",
+    poster: "/tutorial/poster-en.webp",
+    video: "/tutorial/demo-en.mp4",
+  }],
+]);
+
 const localizedAttributes = {
   content: "content", href: "href", label: "aria-label", placeholder: "placeholder", poster: "poster", src: "src",
 };
@@ -53,15 +70,30 @@ function localizeApp(bytes, language) {
       }
       return tag;
     })
-    .replace(/(<button\b[^>]*data-language="(de|en)"[^>]*aria-pressed=")(?:false|true)(")/g,
+    .replace(/(<(?:a|button)\b[^>]*data-language="(de|en)"[^>]*aria-(?:current|pressed)=")(?:false|true)(")/g,
       (_, opening, choice, closing) => `${opening}${choice === language}${closing}`));
+}
+
+function withTutorialMetadata(bytes, { title, description, poster }) {
+  const searchTitle = escapeAttribute(title);
+  const searchDescription = escapeAttribute(description);
+  return Buffer.from(bytes.toString("utf8").replace(/<title>[^<]+<\/title>/, [
+    `<title>${searchTitle}</title>`,
+    `<meta name="description" content="${searchDescription}">`,
+    '<meta property="og:type" content="video.other">',
+    '<meta property="og:site_name" content="CopyBridge">',
+    `<meta property="og:title" content="${searchTitle}">`,
+    `<meta property="og:description" content="${searchDescription}">`,
+    `<meta property="og:image" content="${escapeAttribute(poster)}">`,
+    '<meta name="twitter:card" content="summary_large_image">',
+  ].join("\n    ")));
 }
 
 function withSearchMetadata(bytes, route, origin) {
   const url = escapeAttribute(new URL(route, origin).href);
   const canonical = `\n    <link rel="canonical" href="${url}">`;
   const app = appRoutes.has(route);
-  const shareUrl = app ? `\n    <meta property="og:url" content="${url}">` : "";
+  const shareUrl = (app || tutorialVideos.has(route)) ? `\n    <meta property="og:url" content="${url}">` : "";
   const html = bytes.toString("utf8");
   const language = html.match(/<html lang="(de|en)">/)?.[1];
   const alternate = (app ? appRoutes : [[route, language]]);
@@ -74,6 +106,23 @@ function withSearchMetadata(bytes, route, origin) {
   return Buffer.from(document);
 }
 
+function sitemapPage(path, origin) {
+  const url = escapeAttribute(new URL(path, origin).href);
+  const video = tutorialVideos.get(path);
+  if (!video) return `  <url><loc>${url}</loc></url>`;
+  const thumbnail = escapeAttribute(new URL(video.poster, origin).href);
+  const content = escapeAttribute(new URL(video.video, origin).href);
+  return `  <url>
+    <loc>${url}</loc>
+    <video:video>
+      <video:thumbnail_loc>${thumbnail}</video:thumbnail_loc>
+      <video:title>${escapeAttribute(video.title)}</video:title>
+      <video:description>${escapeAttribute(video.description)}</video:description>
+      <video:content_loc>${content}</video:content_loc>
+    </video:video>
+  </url>`;
+}
+
 // Omit the origin for the portable web build, which has no public hostname.
 export async function loadStaticAssets(origin) {
   const files = new Map();
@@ -84,8 +133,7 @@ export async function loadStaticAssets(origin) {
     ["/promo/clip-en.mp4", "promo/clip-en.mp4", "video/mp4"],
     ["/promo/poster-de.webp", "promo/poster-de.webp", "image/webp"],
     ["/promo/poster-en.webp", "promo/poster-en.webp", "image/webp"],
-    ["/de/tutorial/", "tutorial/de.html", "text/html"],
-    ["/en/tutorial/", "tutorial/en.html", "text/html"],
+    ...Array.from(tutorialVideos, ([path, { file }]) => [path, file, "text/html"]),
     ["/tutorial/demo.mp4", "tutorial/demo.mp4", "video/mp4"],
     ["/tutorial/demo-en.mp4", "tutorial/demo-en.mp4", "video/mp4"],
     ["/tutorial/poster.webp", "tutorial/poster.webp", "image/webp"],
@@ -119,9 +167,11 @@ export async function loadStaticAssets(origin) {
   ]) {
     let bytes = await readFile(new URL("../../public/" + file, import.meta.url));
     const appLanguage = appRoutes.get(path);
+    const tutorial = tutorialVideos.get(path);
     if (appLanguage) bytes = localizeApp(bytes, appLanguage);
+    if (tutorial) bytes = withTutorialMetadata(bytes, tutorial);
     if (origin && type === "text/html") {
-      pages.push(escapeAttribute(new URL(path, origin).href));
+      pages.push(path);
       bytes = withSearchMetadata(bytes, path, origin);
     }
     files.set(path, [type, bytes]);
@@ -129,8 +179,13 @@ export async function loadStaticAssets(origin) {
   if (origin) {
     const sitemap = new URL("/sitemap.xml", origin);
     files.set("/robots.txt", ["text/plain", Buffer.from(`User-agent: *\nDisallow: /api/\nSitemap: ${sitemap.href}\n`)]);
-    const urls = pages.map(url => `  <url><loc>${url}</loc></url>`).join("\n");
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+    const urls = pages.map(path => sitemapPage(path, origin)).join("\n");
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+${urls}
+</urlset>
+`;
     files.set("/sitemap.xml", ["application/xml", Buffer.from(xml)]);
   }
   const qrCode = await readFile(new URL("../../node_modules/qrcode-generator/dist/qrcode.mjs", import.meta.url));

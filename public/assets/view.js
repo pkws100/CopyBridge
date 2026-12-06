@@ -1,4 +1,4 @@
-import { getLanguage, translate } from "./i18n.js?v=8";
+import { getLanguage, translate } from "./i18n.js?v=9";
 import { drawInviteQr, formatInviteCode, quickInviteUrl } from "./invite.js?v=7";
 
 const byId = id => document.getElementById(id);
@@ -39,7 +39,7 @@ const connectionState = byId("connection-state");
 const deadlineText = byId("deadline");
 const status = byId("status");
 const promo = byId("copybridge-promo");
-export const languageOptions = document.querySelectorAll(".language-option");
+export const languageOptions = document.querySelectorAll("[data-language]");
 let notice, inviteNotice;
 
 const modeLabels = { quick: "modeQuick", pending: "modePending", protected: "modeProtected" };
@@ -103,7 +103,8 @@ export function renderLanguage({ deadline, deviceCount, inviteSeconds } = {}) {
     promo.poster = translate("promoPoster");
   }
   for (const option of languageOptions) {
-    option.setAttribute("aria-pressed", String(option.dataset.language === language));
+    const state = option.matches("a") ? "aria-current" : "aria-pressed";
+    option.setAttribute(state, String(option.dataset.language === language));
   }
   showConnection(deviceCount);
   showDeadline(deadline);

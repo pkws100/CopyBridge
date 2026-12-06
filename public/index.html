@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#f3f6fd">
     <meta name="apple-mobile-web-app-title" content="CopyBridge">
     <title data-i18n="pageTitle">CopyBridge – Text zwischen Geräten senden</title>
-    <meta name="description" data-i18n-content="pageDescription" content="Sende Texte und Links zwischen iPhone, Android, Mac und Windows. Kostenlos im Browser, ohne Anmeldung. Geschützter QR-Modus verfügbar.">
+    <meta name="description" data-i18n-content="pageDescription" content="Kopiere Text und Links vom iPhone auf Windows, von Android auf den Mac oder zurück. Kostenlos im Browser, ohne Konto oder Installation.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="CopyBridge">
     <meta property="og:title" data-i18n-content="pageTitle" content="CopyBridge – Text zwischen Geräten senden">
@@ -20,10 +20,10 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=8">
+    <link rel="stylesheet" href="/style.css?v=9">
     <link rel="stylesheet" href="/assets/dark.css" media="(prefers-color-scheme: dark)" blocking="render" data-dark-theme>
     <script src="/assets/theme.js"></script>
-    <script type="module" src="/app.js?v=8"></script>
+    <script type="module" src="/app.js?v=9"></script>
     <script type="module" src="/assets/pwa.js"></script>
   </head>
   <body>
@@ -50,7 +50,6 @@
               <span class="language-flag flag-en" aria-hidden="true"></span> EN
             </button>
           </div>
-          <noscript><a lang="de" href="/de/">Deutsch</a> · <a lang="en" href="/en/">English</a></noscript>
         </div>
       </header>
 
@@ -58,7 +57,7 @@
         <section id="entry" aria-labelledby="entry-heading">
           <div class="entry-intro">
             <h1 id="entry-heading" tabindex="-1" data-i18n="entryHeading">Text zwischen Geräten senden</h1>
-            <p data-i18n="intro">Sende Texte oder Links zwischen bis zu vier Geräten. Starte eine Sitzung. Auf weiteren Geräten kannst du per QR-Code oder Einmalcode beitreten.</p>
+            <p data-i18n="intro">Schick einen Link vom iPhone an deinen Windows-PC oder eine Notiz vom Android-Handy an deinen Mac. Öffne CopyBridge auf beiden Geräten im Browser, kostenlos und ohne Konto.</p>
             <a class="legal-link tutorial-link" href="/de/tutorial/" data-i18n="tutorialLink" data-i18n-href="tutorialUrl">Tutorial ansehen</a>
           </div>
 
@@ -106,6 +105,12 @@
               data-i18n-poster="promoPoster" aria-label="Kurzvideo über CopyBridge" data-i18n-label="promoVideoLabel"></video>
             <p data-i18n="promoTranscript">Texte und Links zwischen iPhone, Android, Mac und Windows senden. Im Browser, ohne Anmeldung und kostenlos. Mit dem geschützten Start-QR ist die Übertragung Ende zu Ende verschlüsselt.</p>
           </details>
+
+          <section class="entry-guide" aria-labelledby="entry-guide-heading">
+            <h2 id="entry-guide-heading" data-i18n="entryGuideHeading">Einmalcode oder geschützter QR-Code?</h2>
+            <p data-i18n="entryGuideQuick">Per Einmalcode verbindest du im Schnellmodus bis zu vier Geräte. Der Server kann den Text lesen. Nach dem Neuladen kannst du im selben Tab weitermachen.</p>
+            <p data-i18n="entryGuideProtected">Der geschützte Start-QR oder sein Einladungslink verbindet zwei Geräte mit Ende-zu-Ende-Verschlüsselung. Beim Neuladen endet diese Verbindung. Das unabhängige Sicherheitsreview steht aus.</p>
+          </section>
         </section>
 
         <section id="room" data-state="waiting" aria-labelledby="room-heading" hidden>
@@ -219,6 +224,10 @@
             </details>
             <button id="install-app" class="button secondary install-button" type="button" data-i18n="installApp" hidden>App installieren</button>
           </div>
+          <nav class="legal-links" aria-label="Sprache wählen" data-i18n-label="chooseLanguage">
+            <a class="legal-link" href="/de/" lang="de" hreflang="de" data-language="de" aria-current="true">Deutsch</a>
+            <a class="legal-link" href="/en/" lang="en" hreflang="en" data-language="en" aria-current="false">English</a>
+          </nav>
         </div>
       </footer>
     </div>

@@ -1,5 +1,5 @@
 import { joinProtected, openSession, sessionRequest } from "./assets/api.js?v=7";
-import { setLanguage } from "./assets/i18n.js?v=8";
+import { setLanguage } from "./assets/i18n.js?v=9";
 import { normalizeInviteCode, protectedInviteUrl, takeInviteFromUrl } from "./assets/invite.js?v=7";
 import { prepareProtection, protectedRequest, verifyProtectedRoom } from "./assets/protected-room.js?v=7";
 import { editedDraft, pastedDraft, rawOffset } from "./assets/protected-text.js?v=7";
@@ -21,7 +21,7 @@ import {
   showProtectedPending,
   showReceived,
   showRoom,
-} from "./assets/view.js?v=8";
+} from "./assets/view.js?v=9";
 
 const sessionKey = "copybridge.session";
 let session, pendingEntry, pendingInvite, pollTimer, inviteTimer, expiryTimer, handshakeTimer;
@@ -400,7 +400,11 @@ async function enterProtected({ id, rendezvous, secret }) {
 
 renderLanguage();
 for (const option of languageOptions) {
-  option.addEventListener("click", () => {
+  option.addEventListener("click", event => {
+    if (option.matches("a")) {
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+    }
     setLanguage(option.dataset.language);
     renderLanguage({
       deadline: session?.deadline,
