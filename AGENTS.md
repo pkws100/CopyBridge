@@ -22,4 +22,5 @@
 
 - Führe die Tests und Compose-Checks aus, soweit die Umgebung es zulässt. Fehlende Docker-/Browser-/Netzwerkfähigkeiten ehrlich als nicht ausgeführt ausweisen, nie Testerfolg behaupten.
 - Pflege README.md (Start, Nutzung, Grenzen), docs/PROJECT_STATUS.md (Datum, Version, erledigt, offen, Testergebnisse, Sicherheitsfreigabe) und die tatsächliche Deployment-Anleitung.
+- Weise deine Mitarbeit in jedem Commit aus: setze als letzte Zeile der Commit-Nachricht den Trailer `Co-Authored-By: OpenAI Codex <noreply@openai.com>`. Ohne diesen Trailer erscheint deine Arbeit nirgends, weil alle Commits auf dem Konto des Betreibers laufen. Entferne keinen fremden Trailer.
 - Dokumentiere konkrete Kommandos, Logs ohne Nutzdaten, Abweichungen und nächste Schritte. Keine Produktionsreife vor bestandenen Freigabeprüfungen und unabhängiger Sicherheitsprüfung behaupten.
