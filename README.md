@@ -20,6 +20,8 @@ CopyBridge moves text and links between browsers. Enter the eight-character code
 
 **In quick mode, the server can read the text.** Keep passwords, keys and confidential information out of that mode. Quick sessions can resume after reloading the same tab. Protected sessions end on reload. The protected QR code and link contain the invitation key and should only be shared with the intended device. An operator who can replace the delivered JavaScript can capture plaintext and keys even in protected mode. Independent security review is pending.
 
+**Reviewers:** the protected mode has had no independent security review and we are asking for one. [What we claim, what we do not, and where we think the soft spots are](docs/REVIEW_REQUEST.md) — in English.
+
 The interface and all legal texts are available in German and English; this README is German below this point. Run it yourself with Docker and Redis — see [Lokaler Betrieb](#lokaler-betrieb).
 
 ## Bedienung

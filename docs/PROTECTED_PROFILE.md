@@ -1,6 +1,6 @@
 # CopyBridge CB-002 · Protokoll des geschützten QR-Beitritts
 
-Dieses Profil übernimmt die kanonische Rahmung und die kryptografischen Verfahren aus dem manuellen Entwicklungsprofil von CB-001. CB-002 verwendet ein unabhängiges QR-Einladungsgeheimnis und eine eigene Protokollkennung. Die Übereinstimmung der Implementierungen ist durch einen Testvektor prüfbar. Die unabhängige Sicherheitsprüfung steht aus. [Manuelles Ausgangsprofil](https://github.com/pkws100/CopyBridge/blob/codex/cb-001-mvp/docs/DEV_RELAY_PROFIL.md) · [Web Cryptography API](https://www.w3.org/TR/webcrypto-1/)
+Dieses Profil übernimmt die kanonische Rahmung und die kryptografischen Verfahren aus dem manuellen Entwicklungsprofil von CB-001. CB-002 verwendet ein unabhängiges QR-Einladungsgeheimnis und eine eigene Protokollkennung. Die Übereinstimmung der Implementierungen ist durch einen Testvektor prüfbar. Die unabhängige Sicherheitsprüfung steht aus; [die Prüfanfrage](REVIEW_REQUEST.md) nennt auf Englisch die Zusagen, die ausdrücklichen Nicht-Zusagen und die selbst gefundenen Schwachstellen. [Manuelles Ausgangsprofil](https://github.com/pkws100/CopyBridge/blob/codex/cb-001-mvp/docs/DEV_RELAY_PROFIL.md) · [Web Cryptography API](https://www.w3.org/TR/webcrypto-1/)
 
 ## Einladungen und Schlüssel
 
