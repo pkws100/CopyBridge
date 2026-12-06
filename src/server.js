@@ -19,6 +19,8 @@ const pepper = randomBytes(32);
 const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const newCode = () => Array.from(randomBytes(8), byte => alphabet[byte & 31]).join("");
 const hash = (token) => createHash("sha256").update(token).digest("hex");
+// UTC-Tag der Zaehler. Der Tageswechsel ist damit ueberall derselbe.
+const today = () => new Date().toISOString().slice(0, 10);
 const fail = (status) => {
   throw Object.assign(Error(), { status });
 };
@@ -81,6 +83,10 @@ const server = http.createServer(async (req, res) => {
     if (asset?.[0] === "video/mp4" && (req.method === "GET" || req.method === "HEAD")) {
       return serveVideo(req, res, asset[1]);
     }
+    // Tagessumme der Seitenaufrufe. Ohne Kennung, ohne Cookie, und ohne die
+    // Auslieferung zu verzoegern oder bei fehlendem Redis zu scheitern.
+    if (path === "/" && req.method === "GET" && sessions.isReady)
+      sessions.run(["view", "", "", "", "", "", "0", today()]).catch(() => {});
     if ((req.method === "GET" || req.method === "HEAD") && asset) {
       const [type, bytes] = asset;
       res.writeHead(200, {
@@ -146,7 +152,7 @@ const server = http.createServer(async (req, res) => {
     const [
       status, value, deadline, deviceCount, canInvite, inviteExpires, sentCount, receivedCount, inviteCode,
     ] = await sessions.run([
-      op, id, code, hash(token), ip, payload, String(index),
+      op, id, code, hash(token), ip, payload, String(index), today(),
     ]);
     if (status >= 400) fail(status);
     if (op === "state") {

@@ -449,3 +449,15 @@ assert active_deadline(later) == later["deadline"]
 assert state(later,later["token"]) == 200
 assert api("DELETE", "/"+later["id"], token=later["token"])[0] == 200
 print("PASS real 600-second expiry after late activity, payload and session index deleted while newer session kept", flush=True)
+# Die Tagessummen muessen Summen bleiben: je Tag ein Schluessel pro Kennzahl,
+# kein Merkmal je Besucher, und ein Ablauf von hoechstens 90 Tagen. Der Lauf kann
+# einen UTC-Tageswechsel ueberschreiten, daher wird das Muster geprueft, nicht ein Datum.
+counters = ["views", "sessions", "joins", "messages", "deleted"]
+allowed = re.compile(r"^stat:\d{4}-\d{2}-\d{2}:(" + "|".join(counters) + r")$")
+stat_keys = redis("KEYS", "stat:*").split()
+assert stat_keys and all(allowed.match(key) for key in stat_keys), stat_keys
+for name in counters:
+    daily = [key for key in stat_keys if key.endswith(":" + name)]
+    assert sum(int(redis("GET", key) or 0) for key in daily) > 0, name
+    assert all(0 < int(redis("TTL", key)) <= 7776000 for key in daily), name
+print("PASS daily totals cover every event and hold nothing beyond one counter per day", flush=True)

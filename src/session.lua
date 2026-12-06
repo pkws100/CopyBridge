@@ -1,8 +1,14 @@
 -- A single script owns admission, participant authorization and deadline changes.
-local op,id,code,who,ip,text,index = unpack(ARGV)
+local op,id,code,who,ip,text,index,day = unpack(ARGV)
 local now = tonumber(redis.call('TIME')[1])
 local roles = {'host','guest','guest2','guest3'}
 local active = 'active:sessions'
+-- Tagessummen ohne jede Kennung. Ein Schluessel je Kennzahl und Tag, nach 90
+-- Tagen abgelaufen, damit der Zaehler nicht mit der Zahl der Nutzer waechst.
+local function bump(name)
+  local key = 'stat:' .. day .. ':' .. name
+  if redis.call('INCR',key) == 1 then redis.call('EXPIRE',key,7776000) end
+end
 local function limited(key, limit)
   local count = redis.call('INCR', key)
   if count == 1 then redis.call('EXPIRE',key,60) end
@@ -28,6 +34,12 @@ local function migrateActiveSessions()
   end
   redis.call('DEL','active')
 end
+-- Seitenaufrufe zaehlen nur die Tagessumme und laufen daher nicht gegen das
+-- Kontingent der Sitzungen. Jenseits der Obergrenze wird nicht mehr gezaehlt.
+if op == 'view' then
+  if not limited('limit:view',60000) then bump('views') end
+  return {200}
+end
 -- Ending a session must not allocate a counter or wait for rate limits to reset.
 if op ~= 'end' and limited('limit:all',360000) then return {429} end
 local key = 'session:' .. id
@@ -44,6 +56,7 @@ if op == 'create' then
   redis.call('EXPIREAT',key,deadline)
   redis.call('SET','code:'..code,id,'EXAT',deadline)
   trackSession(id,deadline)
+  bump('sessions')
   return {201,id,deadline}
 end
 if op == 'join' then
@@ -64,6 +77,7 @@ if op == 'join' then
     return {404}
   end
   redis.call('DEL','code:'..code)
+  bump('joins')
   return {200,id,deadline}
 end
 local host,guest,guest2,guest3,deadline,lookup,version,invite,inviteExpires = unpack(
@@ -88,6 +102,8 @@ if op == 'end' then
   releaseCode(invite,id)
   redis.call('HDEL',active,id)
   redis.call('ZREM','active',id)
+  -- Erst nach dem Loeschen, damit der Zaehler am Speicherlimit nichts belegt.
+  bump('deleted')
   return {200}
 end
 if op == 'state' then
@@ -135,6 +151,7 @@ if not groupRoom then
     if count >= 32 then return {429} end
     if tonumber(index) ~= count+1 then return {409} end
     redis.call('HSET',key,field,text,'count:'..role,index)
+    bump('messages')
     return {200}
   end
   return {403}
@@ -171,4 +188,5 @@ for i,member in ipairs(members) do
   end
 end
 redis.call('HSET',key,unpack(fields))
+bump('messages')
 return {200}

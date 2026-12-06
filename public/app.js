@@ -1,5 +1,5 @@
 import { openSession, sessionRequest } from "./assets/api.js";
-import { setLanguage } from "./assets/i18n.js?v=5";
+import { setLanguage } from "./assets/i18n.js?v=6";
 import { normalizeInviteCode, takeInviteFromUrl } from "./assets/invite.js";
 import {
   controls,
@@ -17,7 +17,7 @@ import {
   showPaired,
   showReceived,
   showRoom,
-} from "./assets/view.js?v=5";
+} from "./assets/view.js?v=6";
 
 const sessionKey = "copybridge.session";
 let session, pendingEntry, pendingInvite, pollTimer, inviteTimer, expiryTimer;
