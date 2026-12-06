@@ -91,7 +91,7 @@ Jede Bereitstellung baut ein Image und hinterlässt Build-Cache. Docker räumt b
 
 Behalten wird nach Anzahl, nicht nach Alter. Eine Altersregel lässt in einer arbeitsreichen Woche beliebig viele Images zusammenkommen; eine Anzahl begrenzt den Platzbedarf wirklich. Ein Image, das ein Container benutzt, kann das Skript nicht entfernen, weil es ohne `--force` arbeitet und Docker dann ablehnt. Gibt man über `COPYBRIDGE_STATE_FILE` die Zustandsdatei der Bereitstellung an, bleibt auch deren Image unberührt, selbst wenn gerade kein Container darauf läuft. Einstellbar sind außerdem `COPYBRIDGE_IMAGE_REPO`, `COPYBRIDGE_KEEP_IMAGES` und `COPYBRIDGE_CACHE_LIMIT`.
 
-Einmal in der Woche genügt; ein systemd-Timer mit `OnCalendar=weekly` und denselben beiden Zeilen `SyslogLevel=warning` und `LogLevelMax=warning` wie beim Watchdog hält auch hier das Journal ruhig. Nicht angetastet werden Volumes: dort können Daten liegen, über die nur der Betreiber entscheiden kann.
+Einmal in der Woche genügt; ein systemd-Timer mit `OnCalendar=weekly` und denselben beiden Zeilen `SyslogLevel=warning` und `LogLevelMax=warning` wie beim Watchdog hält auch hier das Journal ruhig. Eine Falle dabei: zusammen mit `ProtectHome=true` scheitert das Aufräumen des Build-Cache an `mkdir /root/.docker: read-only file system`, weil buildx sein Verzeichnis im Benutzerordner anlegen will. Die Einheit braucht dann ein `Environment=DOCKER_CONFIG=` auf ein beschreibbares Verzeichnis. Die Images werden auch ohne das entfernt, nur der Cache bleibt stehen — und der ist der größere Teil. Nicht angetastet werden Volumes: dort können Daten liegen, über die nur der Betreiber entscheiden kann.
 
 ## Rechtliche Hinweise
 
