@@ -48,6 +48,34 @@ Für HTTPS setzt der Betreiber HTTPS_ORIGIN auf den exakten Ursprung und kombini
 
 Änderungen gehen nach einem Review und erfolgreicher **HTTPS MVP acceptance** per Pull Request auf `main`. Der VPS prüft `main` alle 45 Sekunden und stellt den App-Container aus dem geprüften Commit bereit. Der Wechsel erhält offene Sitzungen in Redis. Die öffentliche Betriebsprüfung erfolgt über [CopyBridge Readiness](https://cc.pow24.org/health/ready).
 
+## Überwachung
+
+Die Überwachung hat zwei Teile, weil keiner der beiden allein ausreicht.
+
+**Auf dem Server** prüft `sh scripts/watchdog.sh` die Container und startet einen Dienst neu, der als `unhealthy` geführt wird. Das ist der Fall, den Docker selbst nicht abdeckt: endet der Prozess, greift `restart: unless-stopped`, hängt die App dagegen bei laufendem Prozess, bleibt der Container stehen. Das Skript liest nur Container-Zustände, nie Inhalte. Nach einem Neustart wartet es zehn Minuten, bevor es denselben Dienst erneut anfasst, und meldet stattdessen weiter in das Journal — ein Neustart, der nicht hilft, hilft auch beim fünften Mal nicht. Ist Redis betroffen, bleibt die App in diesem Durchlauf unberührt, da sie ohnehin mitzieht. Einstellbar über `COPYBRIDGE_PROJECT`, `COPYBRIDGE_SERVICES`, `COPYBRIDGE_COOLDOWN` und `COPYBRIDGE_STATE`.
+
+Für den Minutentakt genügt ein systemd-Timer, hier mit den Pfaden der eigenen Bereitstellung:
+
+```ini
+# /etc/systemd/system/copybridge-watchdog.service
+[Service]
+Type=oneshot
+Environment=COPYBRIDGE_PROJECT=copybridge
+ExecStart=/bin/sh /pfad/zu/watchdog.sh
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=full
+
+# /etc/systemd/system/copybridge-watchdog.timer
+[Timer]
+OnActiveSec=1s
+OnUnitInactiveSec=60s
+[Install]
+WantedBy=timers.target
+```
+
+**Von außerhalb** fragt der Workflow `Dienst erreichbar` viertelstündlich `/health/ready` ab und prüft die Restlaufzeit des Zertifikats. Nur das erkennt einen Ausfall des Servers selbst, des Netzes, des Proxys oder des Zertifikats. Geprüft wird der Endpunkt, nicht die Startseite, damit die Abfrage nicht als Seitenaufruf zählt. Bei einem Fehlschlag scheitert der Lauf, und GitHub benachrichtigt den Repository-Inhaber per E-Mail. Grenzen, die man kennen sollte: geplante Läufe starten oft einige Minuten später, bei einem öffentlichen Repository ist die Lauf-Historie und damit eine Störung öffentlich sichtbar, und GitHub schaltet geplante Workflows nach 60 Tagen ohne Aktivität im Repository ab. Eine eigene Instanz setzt die Repository-Variable `MONITOR_ORIGIN` auf ihren Ursprung.
+
 ## Rechtliche Hinweise
 
 Die Startseite verlinkt auf die zweisprachigen CopyBridge-Nutzungsbedingungen, die CopyBridge-Datenschutzerklärung und das PoW24-Impressum. Die Weboberfläche verlangt die Bestätigung vor Start und Beitritt. Beim Wiederaufnehmen einer laufenden Sitzung entfällt die erneute Bestätigung. Die Bestätigung bleibt im Arbeitsspeicher der Seite. Bei einem QR-Aufruf bleibt der Code bis zur Bestätigung im Arbeitsspeicher. Stand und Inhalt der Rechtstexte werden in `public/legal/` gepflegt.
