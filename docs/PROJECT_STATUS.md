@@ -38,4 +38,6 @@ Christian hat den Betrieb am 5. Dezember 2026 auf eigenen Geräten erprobt: zwis
 
 Die Formulierungen zum Gerätespeicher wurden präzisiert. Der Satz zum Web-App-Zwischenspeicher nennt jetzt ausdrücklich diesen Zwischenspeicher, weil er neben dem Absatz zur Wiederaufnahme wie ein Widerspruch zu lesen war. Datenschutzerklärung und Fußzeile halten in beiden Sprachen fest, dass der Browser den Eintrag für die Wiederherstellung des Tabs aufbewahren kann.
 
+Die Repository-Darstellung wurde für die Bekanntmachung hergerichtet. README nennt jetzt zuerst Zweck, Geräteunabhängigkeit und Grenzen, zeigt das vorhandene Tutorial-Vorschaubild und fasst dasselbe auf Englisch zusammen. Die serverlesbare Übertragung und das fehlende unabhängige Sicherheitsreview stehen im ersten Abschnitt, nicht erst unter den Grenzen. SECURITY.md beschreibt den Meldeweg über die private Schwachstellenmeldung von GitHub und die Kontaktangaben im Impressum und bittet darum, Prüfungen gegen eine lokale Instanz statt gegen den öffentlichen Dienst zu fahren.
+
 Offen sind ein unabhängiges Sicherheitsreview, eine Ausfallüberwachung des Dienstes und eine protokollierte Geräteabnahme einschließlich manueller Zwischenablage, App-Wechsel und Wiederaufnahme nach Neuladen.
