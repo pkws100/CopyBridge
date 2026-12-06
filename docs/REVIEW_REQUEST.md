@@ -8,7 +8,7 @@ what we do not claim, and where we think the soft spots are.
 
 CopyBridge moves short text between two browsers. No accounts, no database, no
 persistence. Sessions live in Redis without RDB or AOF and expire ten minutes
-after they start. The service runs at <https://cc.pow24.org>, the code is
+after they start. The service runs at <https://copybridge.org>, the code is
 GPL-2.0, and there has been **no independent security review**. That is what we
 are asking for.
 

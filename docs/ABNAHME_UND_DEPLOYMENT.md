@@ -13,7 +13,7 @@ docker compose ps
 curl --fail http://localhost:8080/health/ready
 ```
 
-- Prüfe Änderungen in einem Pull Request mit **HTTPS MVP acceptance** und Review. Nach dem Merge prüft das VPS-Deployment `main` im 45-Sekunden-Takt und erstellt das Image aus dem übernommenen Commit. Der App-Wechsel erhält aktive Sitzungen in Redis. Gleiche Commit und laufendes Image ab und prüfe die Betriebsbereitschaft. [Öffentliche Readiness](https://cc.pow24.org/health/ready)
+- Prüfe Änderungen in einem Pull Request mit **HTTPS MVP acceptance** und Review. Nach dem Merge prüft das VPS-Deployment `main` im 45-Sekunden-Takt und erstellt das Image aus dem übernommenen Commit. Der App-Wechsel erhält aktive Sitzungen in Redis. Gleiche Commit und laufendes Image ab und prüfe die Betriebsbereitschaft. [Öffentliche Readiness](https://copybridge.org/health/ready)
 - Prüfe Neuladen bei einer wartenden oder verbundenen Sitzung im selben Tab, sichtbaren zuletzt empfangenen Text nach Wiederaufnahme, Senden und Empfangen danach sowie unveränderte Ablaufzeit. Der Tab-Eintrag enthält ausschließlich Kennung, Teilnehmertoken und Ablaufzeit. Der Test prüft auch den regulären Ablauf, das Entfernen lokaler Sitzungsdaten und dass ein unversendeter Entwurf nicht wieder erscheint.
 - Prüfe Abbrechen und Bestätigen der Löschaktion von einem teilnehmenden Gerät. Nach Bestätigung müssen Datensatz, Kapazitätsindex und verbleibende Einmalcode-Zuordnungen in Redis entfernt sein. Andere Teilnehmer müssen beim nächsten Kontakt das Sitzungsende anzeigen und ihre lokale Anzeige leeren. Ein abgelehnter oder unterbrochener Löschversuch darf keinen Erfolg anzeigen.
 

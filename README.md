@@ -4,7 +4,7 @@
 
 Auf beiden Geräten dieselbe Seite öffnen, den achtstelligen Einmalcode eingeben oder den geschützten QR-Code scannen, Text senden. Die Sitzung endet spätestens zehn Minuten nach dem Start. Jedes beteiligte Gerät kann sie vorher für alle löschen.
 
-**Dienst:** [cc.pow24.org](https://cc.pow24.org) · **Lizenz:** GPL-2.0 · **Selbst betreiben:** [Lokaler Betrieb](#lokaler-betrieb)
+**Dienst:** [copybridge.org](https://copybridge.org) · **Lizenz:** GPL-2.0 · **Selbst betreiben:** [Lokaler Betrieb](#lokaler-betrieb)
 
 ![CopyBridge auf zwei Geräten: links die gestartete Sitzung mit Einmalcode und QR-Code, rechts die Startseite des zweiten Geräts](public/tutorial/poster.webp)
 
@@ -51,7 +51,7 @@ Für HTTPS setzt der Betreiber HTTPS_ORIGIN auf den exakten Ursprung und kombini
 
 ## Bereitstellung
 
-Änderungen gehen nach einem Review und erfolgreicher **HTTPS MVP acceptance** per Pull Request auf `main`. Der VPS prüft `main` alle 45 Sekunden und stellt den App-Container aus dem geprüften Commit bereit. Der Wechsel erhält offene Sitzungen in Redis. Die öffentliche Betriebsprüfung erfolgt über [CopyBridge Readiness](https://cc.pow24.org/health/ready).
+Änderungen gehen nach einem Review und erfolgreicher **HTTPS MVP acceptance** per Pull Request auf `main`. Der VPS prüft `main` alle 45 Sekunden und stellt den App-Container aus dem geprüften Commit bereit. Der Wechsel erhält offene Sitzungen in Redis. Die öffentliche Betriebsprüfung erfolgt über [CopyBridge Readiness](https://copybridge.org/health/ready).
 
 ## Überwachung
 

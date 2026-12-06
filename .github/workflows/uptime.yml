@@ -37,7 +37,7 @@ jobs:
       # Eine eigene Instanz setzt die Variable MONITOR_ORIGIN im Repository. Die
       # Eingabe gibt es, damit sich der Alarmweg absichtlich ausloesen laesst,
       # ohne auf eine echte Stoerung zu warten.
-      ORIGIN: ${{ inputs.origin || vars.MONITOR_ORIGIN || 'https://cc.pow24.org' }}
+      ORIGIN: ${{ inputs.origin || vars.MONITOR_ORIGIN || 'https://copybridge.org' }}
     steps:
       - name: Bereitschaft abfragen
         run: |
