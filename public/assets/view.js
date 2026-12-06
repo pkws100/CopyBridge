@@ -1,4 +1,4 @@
-import { getLanguage, translate } from "./i18n.js?v=5";
+import { getLanguage, translate } from "./i18n.js?v=6";
 import { drawInviteQr, formatInviteCode } from "./invite.js";
 
 const byId = id => document.getElementById(id);
