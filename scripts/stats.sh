@@ -1,7 +1,9 @@
 #!/bin/sh
 # Tagessummen von CopyBridge. Die Zahlen enthalten keine Adressen, Kennungen
-# oder Inhalte, nur Summen je Tag. Aufruf im Verzeichnis der Compose-Datei:
+# oder Inhalte, nur Summen je Tag. Aufruf im Verzeichnis der Compose-Datei,
+# aus einer Arbeitskopie des Repositorys:
 #   sh scripts/stats.sh [Tage]           (Standard: 14)
+# Ohne Arbeitskopie laesst sich das Skript aus dem Git-Stand in die Shell leiten.
 # Redis laeuft ohne RDB und AOF. Ein Neustart von Redis setzt die Zahlen auf
 # null; eine Auslieferung der App laesst sie stehen. Die Schluessel laufen nach
 # 90 Tagen ab.
