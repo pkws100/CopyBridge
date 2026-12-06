@@ -62,6 +62,13 @@ Für den Minutentakt genügt ein systemd-Timer, hier mit den Pfaden der eigenen 
 Type=oneshot
 Environment=COPYBRIDGE_PROJECT=copybridge
 ExecStart=/bin/sh /pfad/zu/watchdog.sh
+# Ohne diese beiden Zeilen schreibt systemd je Lauf drei Zeilen in das
+# Journal, bei jeder Minute also gut 4000 am Tag. Beide liegen auf der Stufe
+# info und fallen damit weg; die Ausgabe des Skripts wird auf warning
+# gehoben und bleibt vollstaendig erhalten. Im Ergebnis meldet die
+# Überwachung nur, wenn wirklich etwas passiert ist.
+SyslogLevel=warning
+LogLevelMax=warning
 NoNewPrivileges=true
 ProtectHome=true
 ProtectSystem=full
@@ -74,7 +81,9 @@ OnUnitInactiveSec=60s
 WantedBy=timers.target
 ```
 
-**Von außerhalb** fragt der Workflow `Dienst erreichbar` viertelstündlich `/health/ready` ab und prüft die Restlaufzeit des Zertifikats. Nur das erkennt einen Ausfall des Servers selbst, des Netzes, des Proxys oder des Zertifikats. Geprüft wird der Endpunkt, nicht die Startseite, damit die Abfrage nicht als Seitenaufruf zählt. Bei einem Fehlschlag scheitert der Lauf, und GitHub benachrichtigt den Repository-Inhaber per E-Mail. Grenzen, die man kennen sollte: geplante Läufe starten oft einige Minuten später, bei einem öffentlichen Repository ist die Lauf-Historie und damit eine Störung öffentlich sichtbar, und GitHub schaltet geplante Workflows nach 60 Tagen ohne Aktivität im Repository ab. Eine eigene Instanz setzt die Repository-Variable `MONITOR_ORIGIN` auf ihren Ursprung.
+Als Obergrenze unabhängig davon gehört in `/etc/systemd/journald.conf.d/` ein `SystemMaxUse`. Ohne diese Angabe nimmt systemd zehn Prozent der Platte, auf einer großen Platte also mehrere Dutzend Gigabyte. Mit einer festen Grenze rotiert das Journal von selbst und niemand muss je etwas löschen.
+
+**Von außerhalb** fragt der Workflow `Dienst erreichbar` viertelstündlich `/health/ready` ab und prüft die Restlaufzeit des Zertifikats. Nur das erkennt einen Ausfall des Servers selbst, des Netzes, des Proxys oder des Zertifikats. Geprüft wird der Endpunkt, nicht die Startseite, damit die Abfrage nicht als Seitenaufruf zählt. Bei einem Fehlschlag scheitert der Lauf, und GitHub benachrichtigt den Repository-Inhaber per E-Mail. Sind die Secrets `TELEGRAM_BOT_TOKEN` und `TELEGRAM_CHAT_ID` gesetzt, geht die Meldung zusätzlich an diesen Telegram-Chat; sie nennt nur den Grund und den Lauf. Ohne die Secrets bleibt es bei der E-Mail, eine eigene Instanz muss dafür also nichts einrichten. Den Alarmweg kann man absichtlich auslösen, ohne auf eine Störung zu warten: den Workflow von Hand starten und als Ursprung etwas Unerreichbares angeben. Gemeldet wird nur die Störung, nicht die Entwarnung. Grenzen, die man kennen sollte: geplante Läufe starten oft einige Minuten später, bei einem öffentlichen Repository ist die Lauf-Historie und damit eine Störung öffentlich sichtbar, und GitHub schaltet geplante Workflows nach 60 Tagen ohne Aktivität im Repository ab. Eine eigene Instanz setzt die Repository-Variable `MONITOR_ORIGIN` auf ihren Ursprung.
 
 ## Rechtliche Hinweise
 
