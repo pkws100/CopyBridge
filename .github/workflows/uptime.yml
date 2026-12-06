@@ -4,9 +4,11 @@ name: Dienst erreichbar
 # oder das Zertifikat ausfaellt; diese Pruefung schon.
 #
 # Schlaegt sie an, scheitert der Lauf. GitHub schickt dem Repository-Inhaber
-# dann eine E-Mail, sofern in den Benachrichtigungen "Actions" aktiv ist. Die
-# Lauf-Historie ist bei einem oeffentlichen Repository oeffentlich sichtbar,
-# eine Stoerung also auch.
+# dann eine E-Mail, sofern in den Benachrichtigungen "Actions" aktiv ist, und
+# der letzte Schritt meldet es zusaetzlich per Telegram, falls die Secrets
+# TELEGRAM_BOT_TOKEN und TELEGRAM_CHAT_ID gesetzt sind. Die Lauf-Historie ist
+# bei einem oeffentlichen Repository oeffentlich sichtbar, eine Stoerung also
+# auch; der Inhalt der Meldung nennt nur Grund und Lauf.
 #
 # Geprueft wird /health/ready, nicht die Startseite: der Endpunkt deckt Proxy,
 # App und Redis ab und zaehlt nicht als Seitenaufruf.
@@ -16,6 +18,11 @@ on:
     # verzoegert. Ein Lauf kann ohnehin einige Minuten spaeter starten.
     - cron: "4,19,34,49 * * * *"
   workflow_dispatch:
+    inputs:
+      origin:
+        description: "Abweichender Ursprung, um den Alarmweg zu testen (z. B. https://cc.pow24.invalid)"
+        required: false
+        default: ""
 
 permissions: {contents: read}
 concurrency:
@@ -27,8 +34,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
-      # Eine eigene Instanz setzt die Variable MONITOR_ORIGIN im Repository.
-      ORIGIN: ${{ vars.MONITOR_ORIGIN || 'https://cc.pow24.org' }}
+      # Eine eigene Instanz setzt die Variable MONITOR_ORIGIN im Repository. Die
+      # Eingabe gibt es, damit sich der Alarmweg absichtlich ausloesen laesst,
+      # ohne auf eine echte Stoerung zu warten.
+      ORIGIN: ${{ inputs.origin || vars.MONITOR_ORIGIN || 'https://cc.pow24.org' }}
     steps:
       - name: Bereitschaft abfragen
         run: |
@@ -40,6 +49,7 @@ jobs:
             [ "$code" = 200 ] && exit 0
             [ "$attempt" = 3 ] || sleep 30
           done
+          echo "GRUND=$ORIGIN/health/ready antwortet nicht mit 200 (zuletzt HTTP $code)" >> "$GITHUB_ENV"
           echo "::error::$ORIGIN/health/ready antwortet nicht mit 200 (zuletzt $code)"
           exit 1
       - name: Restlaufzeit des Zertifikats
@@ -52,12 +62,40 @@ jobs:
           # Ohne Ablaufdatum ist die Pruefung gescheitert, nicht das Zertifikat
           # abgelaufen. Beides darf nicht dieselbe Meldung ergeben.
           if [ -z "$end" ]; then
+            echo "GRUND=Kein Zertifikat von $host:443 gelesen" >> "$GITHUB_ENV"
             echo "::error::Kein Zertifikat von $host:443 gelesen"
             exit 1
           fi
           left=$(( ( $(date -u -d "$end" +%s) - $(date -u +%s) ) / 86400 ))
           echo "Zertifikat laeuft am $end ab, in $left Tagen"
           if [ "$left" -lt 10 ]; then
+            echo "GRUND=Das Zertifikat von $host laeuft in $left Tagen ab" >> "$GITHUB_ENV"
             echo "::error::Das Zertifikat laeuft in $left Tagen ab; die Erneuerung greift offenbar nicht"
             exit 1
+          fi
+      - name: Bei einem Fehlschlag per Telegram melden
+        if: failure()
+        env:
+          # Ohne diese Secrets bleibt es bei der E-Mail von GitHub. Eine eigene
+          # Instanz muss hier also nichts einrichten.
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -u
+          if [ -z "$TOKEN" ] || [ -z "$CHAT" ]; then
+            echo "Kein Telegram-Secret gesetzt; es bleibt bei der Benachrichtigung von GitHub"
+            exit 0
+          fi
+          text=$(printf 'CopyBridge ist gestoert.\n\n%s\n\nLauf: %s' "${GRUND:-Grund unbekannt}" "$LAUF")
+          # Kein --show-error und keine Ausgabe: eine Fehlermeldung von curl
+          # enthaelt die Adresse und damit das Token. GitHub maskiert Secrets im
+          # Protokoll, aber darauf soll es hier nicht ankommen.
+          if curl --silent --fail --max-time 20 --output /dev/null \
+            --form-string "chat_id=$CHAT" \
+            --form-string "text=$text" \
+            "https://api.telegram.org/bot$TOKEN/sendMessage"; then
+            echo "Telegram-Meldung abgeschickt"
+          else
+            echo "::warning::Telegram-Meldung ist nicht durchgekommen"
           fi
