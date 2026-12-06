@@ -62,9 +62,12 @@ for service in $services; do
     continue
   fi
 
-  mkdir -p "$state"
-  printf '%s\n' "$now" > "$stamp"
   if docker restart --time 10 "$id" >/dev/null; then
+    # Die Abkuehlzeit beginnt erst bei einem Neustart, der wirklich erfolgte.
+    # Sonst sperrt ein fehlgeschlagener Versuch, etwa gleichzeitig mit einer
+    # Bereitstellung, die naechsten zehn Minuten.
+    mkdir -p "$state"
+    printf '%s\n' "$now" > "$stamp"
     say "restarted $service after $health"
     restarted=$service
   else
