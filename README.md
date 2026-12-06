@@ -8,7 +8,11 @@ Auf beiden Geräten dieselbe Seite öffnen, den achtstelligen Einmalcode eingebe
 
 ![CopyBridge auf zwei Geräten: links die gestartete Sitzung mit Einmalcode und QR-Code, rechts die Startseite des zweiten Geräts](public/tutorial/poster.webp)
 
-> Der geschützte Modus aus CB-002 befindet sich im Review. Der oben verlinkte Dienst zeigt den jeweils bereitgestellten Stand. Ein unabhängiges Sicherheitsreview und die Freigabe für echte Zugangsdaten stehen aus.
+> **Im Schnellmodus kann der Server den Text lesen.** HTTPS schützt die Übertragung bis zum Betreiber; dort liegt der Text im Klartext im Arbeitsspeicher. Sende in diesem Modus keine Passwörter, Schlüssel oder vertraulichen Daten.
+>
+> **Der geschützte Modus verschlüsselt Ende zu Ende.** Er gilt für den QR-Code und den Einladungslink, verbindet zwei Geräte und ist für Zugangsdaten gedacht. Ein Betreiber, der das ausgelieferte JavaScript austauschen kann, kann auch dort Klartext und Schlüssel abgreifen.
+>
+> Ein unabhängiges Sicherheitsreview steht für beide Modi aus.
 
 ## In English
 
@@ -91,6 +95,14 @@ Jede Bereitstellung baut ein Image und hinterlässt Build-Cache. Docker räumt b
 Behalten wird nach Anzahl, nicht nach Alter. Eine Altersregel lässt in einer arbeitsreichen Woche beliebig viele Images zusammenkommen; eine Anzahl begrenzt den Platzbedarf wirklich. Ein Image, das ein Container benutzt, kann das Skript nicht entfernen, weil es ohne `--force` arbeitet und Docker dann ablehnt. Gibt man über `COPYBRIDGE_STATE_FILE` die Zustandsdatei der Bereitstellung an, bleibt auch deren Image unberührt, selbst wenn gerade kein Container darauf läuft. Einstellbar sind außerdem `COPYBRIDGE_IMAGE_REPO`, `COPYBRIDGE_KEEP_IMAGES` und `COPYBRIDGE_CACHE_LIMIT`.
 
 Einmal in der Woche genügt; ein systemd-Timer mit `OnCalendar=weekly` und denselben beiden Zeilen `SyslogLevel=warning` und `LogLevelMax=warning` wie beim Watchdog hält auch hier das Journal ruhig. Eine Falle dabei: zusammen mit `ProtectHome=true` scheitert das Aufräumen des Build-Cache an `mkdir /root/.docker: read-only file system`, weil buildx sein Verzeichnis im Benutzerordner anlegen will. Die Einheit braucht dann ein `Environment=DOCKER_CONFIG=` auf ein beschreibbares Verzeichnis. Die Images werden auch ohne das entfernt, nur der Cache bleibt stehen — und der ist der größere Teil. Nicht angetastet werden Volumes: dort können Daten liegen, über die nur der Betreiber entscheiden kann.
+
+## Mitwirkende
+
+An CopyBridge haben drei Beteiligte gearbeitet. Die Commit-Historie nennt sie nicht vollständig: alle Commits laufen auf das GitHub-Konto des Betreibers, und Mitwirkende erscheinen nur über `Co-Authored-By`, das nicht von Anfang an gesetzt wurde. Deshalb hier die tatsächliche Aufteilung.
+
+- **Christian Pittroff** — Produktentscheidungen, Betrieb des Dienstes, Erprobung auf eigenen Geräten.
+- **OpenAI Codex** — der größte Teil der Anwendung: HTTPS-MVP, Oberfläche, Rechtstexte, geschützter QR-Modus samt Krypto-Profil und Abnahmetests. 27 der 43 Commits ohne Merges.
+- **Claude (Anthropic)** — Aufträge und Spezifikationsarbeit, Review der Ergebnisse, Ausfallüberwachung, Log- und Speichergrenzen, Betriebsskripte. 16 Commits, ausgewiesen über `Co-Authored-By`.
 
 ## Rechtliche Hinweise
 
