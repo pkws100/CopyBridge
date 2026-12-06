@@ -18,6 +18,8 @@ Auf beiden Geräten dieselbe Seite öffnen, den achtstelligen Einmalcode eingebe
 
 CopyBridge moves text and links between browsers. Enter the eight-character code for quick mode with up to four devices. Scan the protected QR code or open its invitation link for an end-to-end encrypted session between two devices. The first successful join locks in the mode. Either mode ends no later than ten minutes after start, and any participant can delete it early.
 
+Select **Scan QR code** to join from the open or installed web app. Use the red **End and delete for everyone** button to end the session, then confirm in the dialog.
+
 **In quick mode, the server can read the text.** Keep passwords, keys and confidential information out of that mode. Quick sessions can resume after reloading the same tab. Protected sessions end on reload. The protected QR code and link contain the invitation key and should only be shared with the intended device. An operator who can replace the delivered JavaScript can capture plaintext and keys even in protected mode. Independent security review is pending.
 
 **Reviewers:** the protected mode has had no independent security review and we are asking for one. [What we claim, what we do not, and where we think the soft spots are](docs/REVIEW_REQUEST.md) — in English.
@@ -35,7 +37,9 @@ Für den Scan in der geöffneten oder installierten Web-App wählst du im Bereic
 
 Jedes teilnehmende Gerät kann über die rote Schaltfläche **Für alle beenden und löschen** die Sitzung vorzeitig beenden. Nach der Bestätigung entfernt der Server die Sitzungsdaten und Texte sofort. Die anderen Geräte leeren ihre CopyBridge-Anzeige beim nächsten Kontakt mit dem Server.
 
-Die Oberfläche wählt Deutsch oder Englisch anhand der Browsersprache. Mit **DE** und **EN** lässt sich die Sprache auch in einer laufenden Sitzung wechseln. Unter **Design** stehen **System**, **Hell** und **Dunkel** zur Auswahl. Die Sprache und ein manuell gewähltes Design bleiben lokal im Browser gespeichert. **System** folgt dem Gerät und entfernt die gespeicherte Design-Auswahl. Die Oberfläche berücksichtigt reduzierte Bewegung.
+Der Einstieg unter `/` verwendet die gespeicherte Sprache oder die Browsersprache. `/de/` öffnet auf Deutsch und `/en/` auf Englisch. Mit **DE** und **EN** lässt sich die Sprache auch in einer laufenden Sitzung wechseln. Unter **Design** stehen **System**, **Hell** und **Dunkel** zur Auswahl. Die Sprache und ein manuell gewähltes Design bleiben lokal im Browser gespeichert. **System** folgt dem Gerät und entfernt die gespeicherte Design-Auswahl. Die Oberfläche berücksichtigt reduzierte Bewegung.
+
+Auf breiten, ausreichend hohen Displays stehen **Senden** und **Kopieren** nebeneinander auf gleicher Höhe. Die Textfelder nutzen dort mehr Platz. Meldet der Browser die Displaysegmente eines Foldables, passt sich die Sitzungsansicht an Buch- und Tischmodus an.
 
 Ein Betreiber, der das ausgelieferte JavaScript austauschen kann, kann auch im geschützten Modus Klartext und Schlüssel abgreifen. In Zwischenablagen und Editoren können Kopien erhalten bleiben.
 
@@ -53,7 +57,7 @@ Für HTTPS setzt der Betreiber HTTPS_ORIGIN auf den exakten Ursprung und kombini
 
 ## Bereitstellung
 
-Änderungen gehen nach einem Review und erfolgreicher **HTTPS MVP acceptance** per Pull Request auf `main`. Der VPS prüft `main` alle 45 Sekunden und stellt den App-Container aus dem geprüften Commit bereit. Der Wechsel erhält offene Sitzungen in Redis. Die öffentliche Betriebsprüfung erfolgt über [CopyBridge Readiness](https://copybridge.org/health/ready). Suchmaschinen finden die öffentlichen HTML-Seiten über die [Sitemap](https://copybridge.org/sitemap.xml).
+Änderungen gehen nach Review und bestandenen **HTTPS MVP acceptance** und **Protected QR acceptance** aus dem Pull Request auf `main`. Beim Fast-Forward entspricht `main` danach dem geprüften PR-Kopf. Der VPS prüft `main` alle 45 Sekunden und stellt den App-Container aus diesem Commit bereit. Der Wechsel erhält offene Sitzungen in Redis. Die öffentliche Betriebsprüfung erfolgt über [CopyBridge Readiness](https://copybridge.org/health/ready). Suchmaschinen finden die öffentlichen HTML-Seiten über die [Sitemap](https://copybridge.org/sitemap.xml).
 
 ## Überwachung
 
@@ -105,12 +109,12 @@ Einmal in der Woche genügt; ein systemd-Timer mit `OnCalendar=weekly` und dense
 An CopyBridge haben drei Beteiligte gearbeitet. Die Commit-Historie nennt sie nicht vollständig: alle Commits laufen auf das GitHub-Konto des Betreibers, und Mitwirkende erscheinen nur über `Co-Authored-By`, das nicht von Anfang an gesetzt wurde. Deshalb hier die tatsächliche Aufteilung.
 
 - **Christian Pittroff** — Produktentscheidungen, Betrieb des Dienstes, Erprobung auf eigenen Geräten.
-- **OpenAI Codex** — der größte Teil der Anwendung: HTTPS-MVP, Oberfläche, Rechtstexte, geschützter QR-Modus samt Krypto-Profil und Abnahmetests. 27 der 43 Commits ohne Merges.
-- **Claude (Anthropic)** — Aufträge und Spezifikationsarbeit, Review der Ergebnisse, Ausfallüberwachung, Log- und Speichergrenzen, Betriebsskripte. 16 Commits, ausgewiesen über `Co-Authored-By`.
+- **OpenAI Codex** — der größte Teil der Anwendung, darunter HTTPS-MVP, Oberfläche, Rechtstexte, geschützter QR-Modus samt Krypto-Profil, integrierter QR-Scanner und Abnahmetests.
+- **Claude (Anthropic)** — Aufträge und Spezifikationsarbeit, Review der Ergebnisse, Ausfallüberwachung, Log- und Speichergrenzen, Betriebsskripte.
 
 ## Rechtliche Hinweise
 
-Die Startseite verlinkt auf die zweisprachigen CopyBridge-Nutzungsbedingungen, die CopyBridge-Datenschutzerklärung und das PoW24-Impressum. Die Weboberfläche verlangt die Bestätigung vor Start und Beitritt. Beim Wiederaufnehmen einer laufenden Sitzung entfällt die erneute Bestätigung. Die Bestätigung bleibt im Arbeitsspeicher der Seite. Bei einem QR-Aufruf bleibt der Code bis zur Bestätigung im Arbeitsspeicher. Stand und Inhalt der Rechtstexte werden in `public/legal/` gepflegt.
+Die Startseite verlinkt auf die zweisprachigen CopyBridge-Nutzungsbedingungen, die CopyBridge-Datenschutzerklärung und das PoW24-Impressum. Die Weboberfläche verlangt die Bestätigung vor Start und Beitritt. Beim Wiederaufnehmen einer laufenden Schnellmodus-Sitzung entfällt die erneute Bestätigung. Die Bestätigung bleibt im Arbeitsspeicher der Seite. Beim Öffnen eines Einladungslinks kann die Einladung bis zur Bestätigung im Arbeitsspeicher warten. Stand und Inhalt der Rechtstexte werden in `public/legal/` gepflegt.
 
 ## Als Web-App verwenden
 
@@ -122,7 +126,7 @@ In der gestarteten Web-App zwischenspeichert der Service Worker ausschließlich 
 
 Nach `npm ci --ignore-scripts` erzeugt `npm run build:web` in `dist/` dieselben Web-Dateien, die der Server ausliefert. Das Verzeichnis enthält `index.html`, Module, Icons, Manifest und die Rechtstexte und kann später als `webDir` eines Capacitor-Projekts verwendet werden. [Capacitor-Buildanleitung](https://capacitorjs.com/docs/v8/getting-started)
 
-Für eine native App sind der HTTPS-API-Ursprung im API-Modul, die öffentlichen QR-Links und die Zwischenablage gezielt an die native Umgebung anzubinden. Der Browserbetrieb nutzt die bestehende Origin-Prüfung. Bei der späteren Anbindung bleiben Teilnehmer-Tokens im Arbeitsspeicher. [Capacitor-Konfiguration](https://capacitorjs.com/docs/v8/config) · [Capacitor-Zwischenablage](https://capacitorjs.com/docs/v8/apis/clipboard)
+Für eine native App sind der HTTPS-API-Ursprung im API-Modul, die öffentlichen QR-Links und die Zwischenablage gezielt an die native Umgebung anzubinden. Der QR-Scanner braucht dort auch die Kamerafreigabe der jeweiligen Plattform. Der Browserbetrieb nutzt die bestehende Origin-Prüfung. Bei der späteren Anbindung bleiben Teilnehmer-Tokens im Arbeitsspeicher. [Capacitor-Konfiguration](https://capacitorjs.com/docs/v8/config) · [Capacitor-Zwischenablage](https://capacitorjs.com/docs/v8/apis/clipboard)
 
 ## Codeaufteilung
 
