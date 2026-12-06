@@ -1,6 +1,7 @@
 import { qrcode } from "./qrcode.mjs";
 
 const inviteFragment = "#join=";
+const protectedFragment = "#secure=";
 const quietZone = 4;
 
 export function normalizeInviteCode(value) {
@@ -16,10 +17,15 @@ export function formatInviteCode(code) {
 
 export function takeInviteFromUrl() {
   const url = new URL(location.href);
-  if (!url.hash.startsWith(inviteFragment)) return undefined;
-  const encoded = url.hash.slice(inviteFragment.length);
+  const protectedInvite = url.hash.startsWith(protectedFragment);
+  if (!protectedInvite && !url.hash.startsWith(inviteFragment)) return undefined;
+  const encoded = url.hash.slice((protectedInvite ? protectedFragment : inviteFragment).length);
   url.hash = "";
-  history.replaceState(history.state, "", url);
+  history.replaceState(history.state, "", url.href);
+  if (protectedInvite) {
+    const parts = /^([a-f0-9]{32})\.([a-f0-9]{32})\.([a-f0-9]{64})$/.exec(encoded);
+    return parts ? { id: parts[1], rendezvous: parts[2], secret: parts[3] } : null;
+  }
   try {
     return normalizeInviteCode(decodeURIComponent(encoded));
   } catch {
@@ -27,19 +33,26 @@ export function takeInviteFromUrl() {
   }
 }
 
-export function drawInviteQr(canvas, code) {
+export function protectedInviteUrl(id, rendezvous, secret) {
+  return `${location.origin}/${protectedFragment}${id}.${rendezvous}.${secret}`;
+}
+
+export function quickInviteUrl(code) {
+  return `${location.origin}/${inviteFragment}${code}`;
+}
+
+export function drawInviteQr(canvas, url) {
   const context = canvas.getContext("2d");
   if (!context) return false;
-  const compact = normalizeInviteCode(code);
   context.clearRect(0, 0, canvas.width, canvas.height);
-  if (!compact) return false;
+  if (!url) return false;
 
   const qr = qrcode(0, "M");
-  qr.addData(`${location.origin}/${inviteFragment}${compact}`);
+  qr.addData(url);
   qr.make();
   const modules = qr.getModuleCount();
   const totalModules = modules + 2 * quietZone;
-  const scale = Math.max(1, Math.floor(Math.min(canvas.width, canvas.height) / totalModules));
+  const scale = Math.max(1, Math.floor(240 / totalModules));
   const size = totalModules * scale;
 
   canvas.width = canvas.height = size;

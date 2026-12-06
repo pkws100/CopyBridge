@@ -1,5 +1,5 @@
-import { getLanguage, translate } from "./i18n.js?v=6";
-import { drawInviteQr, formatInviteCode } from "./invite.js";
+import { getLanguage, translate } from "./i18n.js?v=7";
+import { drawInviteQr, formatInviteCode, quickInviteUrl } from "./invite.js?v=7";
 
 const byId = id => document.getElementById(id);
 
@@ -15,6 +15,8 @@ export const controls = {
   copy: byId("copy"),
   inviteCode: byId("invite"),
   copyInvite: byId("copy-invite"),
+  protectedLink: byId("protected-link"),
+  copyProtectedLink: byId("copy-protected-link"),
   resumeUnavailable: byId("resume-unavailable"),
   end: byId("end"),
   endConfirmation: byId("end-confirmation"),
@@ -30,11 +32,23 @@ const invitePanel = byId("invite-panel");
 const inviteQr = byId("invite-qr");
 const inviteCopyStatus = byId("invite-copy-status");
 const inviteRemaining = byId("invite-remaining");
+const protectedInvite = byId("protected-invite");
+const quickQrHint = byId("quick-qr-hint");
+const sessionMode = byId("session-mode");
 const connectionState = byId("connection-state");
 const deadlineText = byId("deadline");
 const status = byId("status");
 export const languageOptions = document.querySelectorAll(".language-option");
 let notice, inviteNotice;
+
+const modeLabels = { quick: "modeQuick", pending: "modePending", protected: "modeProtected" };
+
+export function showMode(mode) {
+  if (mode) sessionMode.dataset.mode = mode;
+  else delete sessionMode.dataset.mode;
+  const label = mode ? translate(modeLabels[mode]) : "";
+  if (sessionMode.textContent !== label) sessionMode.textContent = label;
+}
 
 export function note(key) {
   notice = key;
@@ -55,7 +69,7 @@ export function showConnection(deviceCount) {
   }
   const message = deviceCount > 2
     ? translate("connectionGroup").replace("{count}", String(deviceCount))
-    : translate(phase === "paired" ? "connectionPaired" : "connectionWaiting");
+    : translate(phase === "paired" ? "connectionPaired" : phase === "pending" ? "modePending" : "connectionWaiting");
   if (connectionState.textContent !== message) connectionState.textContent = message;
 }
 
@@ -90,6 +104,8 @@ export function renderLanguage({ deadline, deviceCount, inviteSeconds } = {}) {
   showConnection(deviceCount);
   showDeadline(deadline);
   showInviteRemaining(inviteSeconds);
+  showMode(sessionMode.dataset.mode);
+  if (!inviteQr.hidden) inviteQr.setAttribute("aria-label", translate(controls.protectedLink.value ? "protectedInvite" : "quickQrHint"));
   note(notice);
   noteInviteCopy(inviteNotice);
 }
@@ -106,13 +122,20 @@ export function renderTerms(visible) {
   controls.acceptTerms.disabled = !visible;
 }
 
-export function showInvite(code) {
+export function showInvite(code, { protectedUrl = "", quickQr = false } = {}) {
   const groupedCode = formatInviteCode(code);
   controls.inviteCode.value = groupedCode;
   controls.copyInvite.disabled = !groupedCode;
   noteInviteCopy();
-  if (invitePanel) invitePanel.hidden = !groupedCode;
-  if (inviteQr) inviteQr.hidden = !drawInviteQr(inviteQr, groupedCode ? code : "");
+  const qrUrl = protectedUrl || (quickQr && groupedCode ? quickInviteUrl(code) : "");
+  invitePanel.hidden = !groupedCode;
+  protectedInvite.hidden = !protectedUrl;
+  controls.protectedLink.hidden = true;
+  controls.protectedLink.value = protectedUrl;
+  controls.copyProtectedLink.disabled = !protectedUrl;
+  quickQrHint.hidden = !quickQr;
+  inviteQr.hidden = !drawInviteQr(inviteQr, qrUrl);
+  if (qrUrl) inviteQr.setAttribute("aria-label", translate(protectedUrl ? "protectedInvite" : "quickQrHint"));
   showInviteRemaining();
 }
 
@@ -130,17 +153,27 @@ export function showInviteAction(available, disabled) {
   controls.inviteMore.disabled = !available || disabled;
 }
 
-export function showRoom({ code, deadline }) {
+export function showRoom({ code, deadline, protectedUrl, mode = "quick" }) {
   for (const control of [controls.code, controls.draft, controls.received]) control.value = "";
   entry.hidden = true;
   room.hidden = false;
-  room.dataset.state = "waiting";
+  room.dataset.state = mode === "pending" ? "pending" : "waiting";
+  showMode(mode);
   showConnection();
-  showInvite(code || "");
+  showInvite(code || "", { protectedUrl });
   showDeadline(deadline);
   controls.end.disabled = false;
-  note("waitingForOtherDevice");
+  note(mode === "pending" ? undefined : "waitingForOtherDevice");
   byId("room-heading")?.focus();
+}
+
+export function showProtectedPending() {
+  room.dataset.state = "pending";
+  showMode("pending");
+  showConnection();
+  showInvite("");
+  showInviteAction(false);
+  note();
 }
 
 export function showPaired(deviceCount) {
@@ -164,6 +197,7 @@ export function resetView(noticeKey, focusEntry) {
   showInvite("");
   showDeadline();
   delete room.dataset.state;
+  showMode();
   showConnection();
   controls.send.disabled = true;
   controls.copy.disabled = true;

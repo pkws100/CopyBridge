@@ -1,5 +1,5 @@
 import http from "node:http";
-import { randomBytes, createHash, createHmac } from "node:crypto";
+import { ECDH, randomBytes, createHash, createHmac } from "node:crypto";
 import { loadStaticAssets } from "./Http/static-assets.js";
 import { serveVideo } from "./Http/video-response.js";
 import { connectSessionStore } from "./Redis/session-store.js";
@@ -18,7 +18,22 @@ const files = await loadStaticAssets();
 const pepper = randomBytes(32);
 const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const newCode = () => Array.from(randomBytes(8), byte => alphabet[byte & 31]).join("");
+const newId = () => randomBytes(16).toString("hex");
+const newToken = () => randomBytes(32).toString("base64url");
+const newOffer = () => ({rendezvous: newId(), secureToken: newToken()});
 const hash = (token) => createHash("sha256").update(token).digest("hex");
+const isId = value => typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
+const isProof = value => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
+const hasKeys = (data, ...names) => data && typeof data === "object" && !Array.isArray(data) &&
+  Object.keys(data).length === names.length && names.every(name => Object.hasOwn(data, name));
+function isPublicKey(value) {
+  if (typeof value !== "string" || !/^04[0-9a-f]{128}$/.test(value)) return false;
+  try {
+    return ECDH.convertKey(value, "prime256v1", "hex", "hex", "uncompressed") === value;
+  } catch {
+    return false;
+  }
+}
 // UTC-Tag der Zaehler. Der Tageswechsel ist damit ueberall derselbe.
 const today = () => new Date().toISOString().slice(0, 10);
 const fail = (status) => {
@@ -106,16 +121,27 @@ const server = http.createServer(async (req, res) => {
       code = "",
       token,
       op;
-    let payload = "", index = 0;
-    if (req.method === "POST" && (path === prefix || path === prefix + "/join")) {
+    let payload = "", index = 0, offer, rendezvous = "";
+    if (req.method === "POST" && [prefix, prefix + "/join", prefix + "/protected-join"].includes(path)) {
       const data = await body(req);
       if (!data || typeof data !== "object" || Array.isArray(data)) fail(400);
-      token = randomBytes(32).toString("base64url");
+      token = newToken();
       if (path === prefix) {
-        if (Object.keys(data).length) fail(400);
+        if (Object.keys(data).length) {
+          if (!hasKeys(data, "publicKey") || !isPublicKey(data.publicKey)) fail(400);
+          offer = newOffer();
+          payload = data.publicKey;
+        }
         op = "create";
-        id = randomBytes(16).toString("hex");
+        id = newId();
         code = newCode();
+      } else if (path === prefix + "/protected-join") {
+        if (!hasKeys(data, "id", "rendezvous", "publicKey") || !isId(data.id) ||
+            !isId(data.rendezvous) || !isPublicKey(data.publicKey)) fail(400);
+        op = "protected-join";
+        id = data.id;
+        rendezvous = data.rendezvous;
+        payload = data.publicKey;
       } else {
         if (Object.keys(data).length !== 1 || typeof data.code !== "string" ||
             data.code.length !== 8 || ![...data.code].every(c => alphabet.includes(c))) fail(400);
@@ -123,12 +149,14 @@ const server = http.createServer(async (req, res) => {
         code = data.code;
       }
     } else {
-      const route = /^\/api\/v1\/sessions\/([a-f0-9]{32})(?:\/(state|invite|send|next)(?:\/(\d{1,2}))?)?$/.exec(path);
+      const route = /^\/api\/v1\/sessions\/([a-f0-9]{32})(?:\/(state|invite|send|next|offer|handshake)(?:\/(\d{1,2}))?)?$/.exec(path);
       if (!route) fail(404);
       id = route[1];
       op = route[2] || "end";
       if ((op === "next") !== Boolean(route[3])) fail(404);
-      if (req.method !== ({state:"GET",next:"GET",invite:"POST",send:"POST",end:"DELETE"})[op]) fail(405);
+      if (req.method !== ({
+        state:"GET", next:"GET", invite:"POST", send:"POST", offer:"POST", handshake:"POST", end:"DELETE",
+      })[op]) fail(405);
       token = /^Bearer ([\w-]{43})$/.exec(req.headers.authorization || "")?.[1];
       if (!token) fail(401);
       if (op === "next") index = Number(route[3]);
@@ -137,12 +165,42 @@ const server = http.createServer(async (req, res) => {
         if (!data || typeof data !== "object" || Array.isArray(data) || Object.keys(data).length) fail(400);
         code = newCode();
       }
+      if (op === "offer") {
+        const data = await body(req);
+        if (!hasKeys(data, "publicKey") || !isPublicKey(data.publicKey)) fail(400);
+        offer = newOffer();
+        payload = data.publicKey;
+      }
+      if (op === "handshake") {
+        const data = await body(req);
+        if (hasKeys(data, "auth") && isProof(data.auth)) {
+          op = "handshake-auth";
+          payload = data.auth;
+        } else if (hasKeys(data, "confirm") && isProof(data.confirm)) {
+          op = "handshake-confirm";
+          payload = data.confirm;
+        } else {
+          fail(400);
+        }
+      }
       if (op === "send") {
         const data = await body(req);
-        if (!data || typeof data.text !== "string" || !data.text.length ||
-            !Number.isSafeInteger(data.index) || data.index < 1 || data.index > 32) fail(400);
-        if (Buffer.byteLength(data.text) > 8192) fail(413);
-        payload = data.text;
+        if (!data || !Number.isSafeInteger(data.index) || data.index < 1 || data.index > 32) fail(400);
+        if (Object.hasOwn(data, "ciphertext")) {
+          const ciphertext = data.ciphertext;
+          if (!hasKeys(data, "index", "ciphertext") || typeof ciphertext !== "string") fail(400);
+          // Unpadded base64url of the original 8192-byte limit plus a 128-bit GCM tag.
+          if (ciphertext.length > 10944) fail(413);
+          if (ciphertext.length < 23 || !/^[A-Za-z0-9_-]+$/.test(ciphertext) ||
+              Buffer.from(ciphertext, "base64url").toString("base64url") !== ciphertext)
+            fail(400);
+          op = "protected-send";
+          payload = ciphertext;
+        } else {
+          if (typeof data.text !== "string" || !data.text.length) fail(400);
+          if (Buffer.byteLength(data.text) > 8192) fail(413);
+          payload = data.text;
+        }
         index = data.index;
       }
     }
@@ -150,12 +208,27 @@ const server = http.createServer(async (req, res) => {
       .update(req.socket.remoteAddress || "")
       .digest("hex");
     const [
-      status, value, deadline, deviceCount, canInvite, inviteExpires, sentCount, receivedCount, inviteCode,
+      status, value, deadline, ...stateFields
     ] = await sessions.run([
       op, id, code, hash(token), ip, payload, String(index), today(),
+      offer?.rendezvous ?? rendezvous, offer ? hash(offer.secureToken) : "",
     ]);
     if (status >= 400) fail(status);
     if (op === "state") {
+      if (value === "PROTECTED_LOCKED") return send(status, {state: value});
+      if (["SECURE_WAITING", "PENDING", "ACTIVE"].includes(value)) {
+        const [handshakeDeadline, hostKey, guestKey, peerAuth, peerConfirm] = stateFields;
+        return send(status, {
+          state: value === "SECURE_WAITING" ? "WAITING" : value,
+          deadline: Number(deadline),
+          handshakeDeadline: handshakeDeadline || null,
+          hostKey,
+          guestKey: guestKey || null,
+          peerAuth: peerAuth || null,
+          peerConfirm: peerConfirm || null,
+        });
+      }
+      const [deviceCount, canInvite, inviteExpires, sentCount, receivedCount, inviteCode] = stateFields;
       return send(status, {
         state: value,
         deadline: Number(deadline),
@@ -167,14 +240,18 @@ const server = http.createServer(async (req, res) => {
         inviteCode: inviteCode || null,
       });
     }
-    if (op === "invite") return send(status, { code: value, expiresAt: deadline, deviceCount });
-    if (op === "next") return send(status, {text: value ?? null});
-    if (op === "end" || op === "send") return send(status);
+    if (op === "invite") return send(status, { code: value, expiresAt: deadline, deviceCount: stateFields[0] });
+    if (op === "offer") return send(status, offer);
+    if (op === "next") return send(status, { [deadline === "protected" ? "ciphertext" : "text"]: value ?? null });
+    if (["end", "send", "protected-send", "handshake-auth", "handshake-confirm"].includes(op)) {
+      return send(status);
+    }
     send(status, {
       id: value,
       token,
       deadline: Number(deadline),
       ...(op === "create" ? { code } : {}),
+      ...offer,
     });
   } catch (err) {
     send(err.status || 503, { error: "request_failed" });

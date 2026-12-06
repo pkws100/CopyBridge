@@ -2,41 +2,40 @@
 
 **Text und Links zwischen Geräten übertragen — ohne Konto, ohne Installation, ohne App.**
 
-Auf beiden Geräten dieselbe Seite öffnen, den achtstelligen Einmalcode eingeben oder den QR-Code scannen, Text senden. Weil nur ein Browser nötig ist, funktioniert dieselbe Strecke zwischen iPhone, Android, Windows, Mac und Linux — auch dort, wo die Bordmittel der Hersteller am Rand ihres eigenen Ökosystems aufhören. Eine Sitzung fasst bis zu vier Geräte und endet spätestens zehn Minuten nach dem Start. Danach löscht der Server die Inhalte. Jedes beteiligte Gerät kann vorher für alle löschen.
+Auf beiden Geräten dieselbe Seite öffnen, den achtstelligen Einmalcode eingeben oder den geschützten QR-Code scannen, Text senden. Die Sitzung endet spätestens zehn Minuten nach dem Start. Jedes beteiligte Gerät kann sie vorher für alle löschen.
 
 **Dienst:** [cc.pow24.org](https://cc.pow24.org) · **Lizenz:** GPL-2.0 · **Selbst betreiben:** [Lokaler Betrieb](#lokaler-betrieb)
 
 ![CopyBridge auf zwei Geräten: links die gestartete Sitzung mit Einmalcode und QR-Code, rechts die Startseite des zweiten Geräts](public/tutorial/poster.webp)
 
-> **Der Server kann den Text lesen.** HTTPS schützt die Übertragung bis zum Betreiber; dort liegt der Text im Klartext im Arbeitsspeicher. Sende keine Passwörter, Schlüssel oder vertraulichen Daten. Eine Ende-zu-Ende-Verschlüsselung ist in [PR #1](https://github.com/pkws100/CopyBridge/pull/1) ausgearbeitet und für diese Version bewusst nicht aktiv. Diese Version hat noch kein unabhängiges Sicherheitsreview.
+> Der geschützte Modus aus CB-002 befindet sich im Review. Der oben verlinkte Dienst zeigt den jeweils bereitgestellten Stand. Ein unabhängiges Sicherheitsreview und die Freigabe für echte Zugangsdaten stehen aus.
 
 ## In English
 
-CopyBridge moves text and links between devices in the browser — no account, no installation, no app. Open the page on both devices, enter the eight-character one-time code or scan the QR code, send text. Up to four devices per session; the session expires ten minutes after it starts and any participant can delete it for everyone before that. Because it only needs a browser, it works iPhone-to-Windows just as well as within one ecosystem.
+CopyBridge moves text and links between browsers. Enter the eight-character code for quick mode with up to four devices. Scan the protected QR code or open its invitation link for an end-to-end encrypted session between two devices. The first successful join locks in the mode. Either mode ends no later than ten minutes after start, and any participant can delete it early.
 
-**The server can read the text.** HTTPS protects the transport up to the operator, where the text sits in memory in the clear. Do not send passwords, keys or confidential data. End-to-end encryption is worked out in [PR #1](https://github.com/pkws100/CopyBridge/pull/1) and is deliberately not active in this version. This version has not had an independent security review.
+**In quick mode, the server can read the text.** Keep passwords, keys and confidential information out of that mode. Quick sessions can resume after reloading the same tab. Protected sessions end on reload. The protected QR code and link contain the invitation key and should only be shared with the intended device. An operator who can replace the delivered JavaScript can capture plaintext and keys even in protected mode. Independent security review is pending.
 
 The interface and all legal texts are available in German and English; this README is German below this point. Run it yourself with Docker and Redis — see [Lokaler Betrieb](#lokaler-betrieb).
 
 ## Bedienung
 
-Bestätige die Nutzungsbedingungen und starte auf einem Gerät eine Sitzung. Scanne auf dem anderen Gerät den QR-Code mit der Kamera oder gib den achtstelligen Einmalcode ein. **Code kopieren** übernimmt den Einmalcode mit dem Leerzeichen nach vier Zeichen. Du kannst ihn auch direkt im Codefeld markieren. Der Sitzungsstarter kann weitere Geräte einzeln einladen. Jede zusätzliche Einladung gilt für einen Beitritt und höchstens 60 Sekunden. Eine Sitzung fasst bis zu vier Geräte.
+Bestätige die Nutzungsbedingungen und starte auf einem Gerät eine Sitzung. Der erste Beitritt legt den Modus für beide Geräte fest. Der Sendebereich zeigt den aktiven Modus dauerhaft an.
 
-Gesendeter Text erreicht alle anderen Geräte, die zu diesem Zeitpunkt verbunden sind. Neu beigetretene Geräte erhalten danach gesendete Texte. Der zuletzt empfangene Text lässt sich kopieren.
-
-Lädst du denselben Tab neu, verbindet CopyBridge ihn wieder mit der laufenden Sitzung und lädt den zuletzt empfangenen Text vom Server. Die Sitzung endet zehn Minuten nach ihrer Erstellung. Einen ungesendeten Entwurf musst du nach dem Neuladen erneut eingeben.
+- **Schnellmodus.** Gib auf dem zweiten Gerät den Einmalcode in zwei Vierergruppen ein. Du kannst ihn markieren oder per Schaltfläche kopieren. Der Starter kann bis zu drei andere Geräte einzeln einladen. Jede Folgeeinladung gilt einmal und höchstens 60 Sekunden. Ihr QR-Code bleibt als Schnellmodus gekennzeichnet. Texte gehen an die derzeit verbundenen Geräte. Der Server kann den Text lesen. Passwörter, private Schlüssel und vertrauliche Daten gehören aus diesem Modus heraus. Derselbe Tab kann die Sitzung bis zur ursprünglichen Frist wieder aufnehmen.
+- **Geschützter Modus.** Scanne auf dem zweiten Gerät den geschützten Start-QR-Code oder öffne den geschützten Einladungslink. Nach der Zustimmung zu den Nutzungsbedingungen bestätigen sich die beiden Geräte kryptografisch im Hintergrund. Sobald der Sendebereich Ende-zu-Ende-Verschlüsselung anzeigt, kann gesendet werden. QR-Code und Link enthalten den Einladungsschlüssel. Teile sie nur mit dem gewünschten Gerät. Der Modus verbindet zwei Geräte. Beim Neuladen gehen die Schlüssel verloren und eine neue Sitzung ist erforderlich.
 
 Jedes teilnehmende Gerät kann die Sitzung vorzeitig beenden und löschen. Nach der Bestätigung entfernt der Server die Sitzungsdaten und Texte sofort. Die anderen Geräte leeren ihre CopyBridge-Anzeige beim nächsten Kontakt mit dem Server.
 
 Die Oberfläche wählt Deutsch oder Englisch anhand der Browsersprache. Mit **DE** und **EN** lässt sich die Sprache auch in einer laufenden Sitzung wechseln. Unter **Design** stehen **System**, **Hell** und **Dunkel** zur Auswahl. Die Sprache und ein manuell gewähltes Design bleiben lokal im Browser gespeichert. **System** folgt dem Gerät und entfernt die gespeicherte Design-Auswahl. Die Oberfläche berücksichtigt reduzierte Bewegung.
 
-**Der Server kann den Text lesen.** HTTPS schützt die Übertragung bis zum Betreiber. Keine Passwörter oder privaten Schlüssel eingeben. Wer den Code zuerst einlöst, erhält den zweiten Platz. In Zwischenablagen und Editoren können Kopien erhalten bleiben.
+Ein Betreiber, der das ausgelieferte JavaScript austauschen kann, kann auch im geschützten Modus Klartext und Schlüssel abgreifen. In Zwischenablagen und Editoren können Kopien erhalten bleiben.
 
 Über **Tutorial ansehen** erreichst du eine kurze Demo mit der Oberfläche, Beispielen, Sprachausgabe, Untertiteln und einer Textanleitung in der gewählten Sprache. Beide Videos enthalten leise Hintergrundmusik. Die Videos, Vorschaubilder und Untertitel liegen in `public/tutorial/` und werden von CopyBridge ausgeliefert.
 
 ## Produktentscheidung
 
-Christian hat für diese erste Version ausdrücklich serverlesbare Kurzzeitsitzungen ohne Kamera, Fingerprintvergleich oder zusätzliche Freigabe gewählt. Der HTTPS-MVP liegt seit PR #2 auf `main`. Die E2EE-Protokolldokumente und PR #1 beschreiben ein eigenes Sicherheitsprofil für spätere Prüfung. Docker-Basis, Runtime-Pins und Teile der HTTP-/Redis-Zugriffskontrolle stammen aus PR #1.
+Der HTTPS-MVP aus PR #2 ist der Schnellmodus. CB-002 ergänzt den geschützten Modus anhand des [QR-Profils](docs/PROTECTED_PROFILE.md). Die bewusste Freigabe besteht im Anzeigen beziehungsweise Scannen der Einladung. Die kryptografische Bestätigung beider Seiten bleibt Voraussetzung für jeden Transfer. [Protokollanforderungen](docs/SECURITY_AND_PROTOCOL.md)
 
 ## Lokaler Betrieb
 
@@ -115,8 +114,8 @@ Der Browser-Einstieg in `public/app.js` steuert die Sitzung. `public/assets/` tr
 
 ## Sicherheit und Grenzen
 
-- Der Code hat 40 Zufallsbits. Redis verbraucht ihn atomar. Teilnehmer erhalten getrennte 256-Bit-Tokens, deren Hashes im Sitzungsschlüssel liegen. Tokens werden im Authorization-Header übertragen. Zur Wiederaufnahme hält die App im `sessionStorage` des Tabs ausschließlich die Sitzungskennung, das Teilnehmertoken und die ursprüngliche Ablaufzeit. Sobald die App das Ende oder den Ablauf erkennt, entfernt sie den Eintrag. Sitzungsantworten tragen `Cache-Control: no-store`.
-- QR-Codes entstehen lokal im Browser mit `qrcode-generator@2.0.4` (MIT). Der Beitrittscode steht im URL-Fragment und wird vor dem Beitritt aus der Adresszeile entfernt. Wer eine gültige Einladung zuerst einlöst, belegt den jeweiligen Platz. [Bibliothek und Lizenz](https://github.com/kazuhikoarase/qrcode-generator/tree/js2.0.4)
+- Der Schnellcode hat 40 Zufallsbits. Redis verbraucht Einladungen atomar. Teilnehmer erhalten getrennte 256-Bit-Tokens, deren Hashes im Sitzungsdatensatz liegen. Tokens werden im Authorization-Header übertragen. Für die Wiederaufnahme des Schnellmodus speichert der Tab ausschließlich Sitzungskennung, Schnellmodus-Token und ursprüngliche Ablaufzeit. Sobald die App das Ende oder den Wechsel in den geschützten Modus erkennt, entfernt sie den Eintrag. Geschützte Tokens und Schlüssel bleiben im Arbeitsspeicher. Sitzungsantworten tragen `Cache-Control: no-store`.
+- QR-Codes entstehen lokal mit `qrcode-generator@2.0.4` (MIT). Der Browser entfernt das Einladungsfragment beim Öffnen. Das geschützte Einladungsgeheimnis erreicht den Server nicht. Für den geschützten Modus trägt Redis ausschließlich öffentliche Schlüssel, Proofs, Zustelldaten und verschlüsselte Umschläge. Der Relay löscht eine ausstehende Bestätigung spätestens nach 60 Sekunden. Beim Neuladen gehen die Schlüssel sofort verloren. Der Browser versucht zugleich, den Relay-Datensatz zu löschen. Scheitert diese Anfrage, verfällt er zur ursprünglichen Frist. [Bibliothek und Lizenz](https://github.com/kazuhikoarase/qrcode-generator/tree/js2.0.4)
 - Die ursprüngliche Frist gilt auch beim Neuladen, Einladen und Beitreten. Es gibt maximal 1000 gleichzeitige Sitzungen, 8192 UTF-8-Byte je Text, 32 Texte pro Gerät und insgesamt 64 Texte pro Sitzung. Pro Minute gelten global 360000 Anfragen, 2000 Sitzungsstarts und 1600 Beitrittsversuche sowie pro TCP-Gegenstelle 30 Sitzungsstarts und 60 Beitrittsversuche. Hinter einem Proxy teilen sich Nutzer dessen Kontingent. Behauptete Weiterleitungsheader haben keine Wirkung.
 - Der Redis-Datensatz mit den Nachrichten und der zugehörige Eintrag im Kapazitätsindex verfallen zur ursprünglichen Sitzungsfrist. Beim Beenden entfernt Redis beide sowie die noch vorhandenen Einmalcode-Zuordnungen. Eine berechtigte Löschung funktioniert auch am Redis-Speicherlimit. Redis kann den freigegebenen Arbeitsspeicher für neue Sitzungen wiederverwenden.
 - CopyBridge führt je UTC-Tag fünf Summen: Aufrufe der Startseite, gestartete Sitzungen, beigetretene Geräte, gesendete Texte und vorzeitig gelöschte Sitzungen. Gespeichert wird nur die Zahl. Es gibt keine Kennung je Besucher, kein Cookie, keine Wiedererkennung und keinen Analysedienst. Fünf Schlüssel je Tag laufen nach 90 Tagen ab, der Speicherbedarf wächst also nicht mit der Zahl der Nutzer. Die Summen sind nicht über HTTP abrufbar. In einer Arbeitskopie des Repositorys zeigt sie `sh scripts/stats.sh [Tage]`, aufgerufen im Verzeichnis der Compose-Datei. Wer ohne Arbeitskopie bereitstellt, kann das Skript aus dem Git-Stand in die Shell leiten. Redis läuft ohne RDB und AOF: eine Auslieferung der App lässt die Summen stehen, ein Neustart von Redis setzt sie auf null.

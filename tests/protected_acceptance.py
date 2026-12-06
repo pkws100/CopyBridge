@@ -1,0 +1,445 @@
+"""Synthetic browser acceptance on the local TLS stack only."""
+
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import ssl
+import subprocess
+import sys
+import tempfile
+import time
+import traceback
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
+
+from playwright.sync_api import expect, sync_playwright
+
+
+ORIGIN = os.environ.get("HTTPS_ORIGIN", "https://localhost:18443")
+CERT = os.environ.get("CB_TEST_TLS_CERT", "/tmp/cb-protected-cert")
+API = "/api/v1/sessions"
+INVITATION = re.compile(r"secure=([0-9a-f]{32})\.([0-9a-f]{32})\.([0-9a-f]{64})")
+EARLY_CIPHERTEXT = base64.urlsafe_b64encode(bytes(17)).rstrip(b"=").decode("ascii")
+TLS = ssl.create_default_context(cafile=CERT)
+
+BROWSER_OBSERVERS = """
+  window.cbAcceptance = { clicks: [], clipboard: [] };
+  document.addEventListener("click", event => {
+    if (event.isTrusted && event.target instanceof Element) {
+      const button = event.target.closest("button");
+      if (button) window.cbAcceptance.clicks.push(button.id);
+    }
+  }, true);
+  if (navigator.clipboard) {
+    const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+    navigator.clipboard.writeText = async value => {
+      await write(value);
+      window.cbAcceptance.clipboard.push(value);
+    };
+  }
+"""
+
+REDIS_SNAPSHOT = """
+  local entries = {}
+  for _, key in ipairs(redis.call('KEYS', '*')) do
+    local kind = redis.call('TYPE', key).ok
+    local value
+    if kind == 'hash' then value = redis.call('HGETALL', key)
+    elseif kind == 'string' then value = redis.call('GET', key)
+    elseif kind == 'zset' then value = redis.call('ZRANGE', key, 0, -1, 'WITHSCORES')
+    else return redis.error_reply('Unexpected isolated fixture key type') end
+    entries[#entries + 1] = {key, value}
+  end
+  return entries
+"""
+
+
+def api(method, suffix, data=None, token=None):
+    headers = {"Origin": ORIGIN, "Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    request = Request(ORIGIN + API + suffix, method=method, headers=headers,
+                      data=json.dumps(data).encode() if data is not None else None)
+    try:
+        with urlopen(request, context=TLS, timeout=5) as response:
+            assert response.headers["Cache-Control"] == "no-store"
+            return response.status, json.load(response)
+    except HTTPError as error:
+        return error.code, None
+
+
+def redis(*args, json_output=False):
+    return subprocess.check_output(
+        ["docker", "compose", "exec", "-T", "redis", "redis-cli",
+         "--json" if json_output else "--raw", *args],
+        encoding="utf-8", stderr=subprocess.PIPE,
+    ).strip()
+
+
+def browser_spki():
+    spki_pem = subprocess.check_output(
+        ["openssl", "x509", "-in", CERT, "-pubkey", "-noout"], stderr=subprocess.PIPE,
+    )
+    spki_der = subprocess.check_output(
+        ["openssl", "pkey", "-pubin", "-outform", "DER"], input=spki_pem, stderr=subprocess.PIPE,
+    )
+    return base64.b64encode(hashlib.sha256(spki_der).digest()).decode("ascii")
+
+
+def browser_page(browser, locale="de-DE"):
+    context = browser.new_context(permissions=["clipboard-write"], locale=locale)
+    context.add_init_script(BROWSER_OBSERVERS)
+    page = context.new_page()
+    network = []
+    dialogs = []
+    devtools = context.new_cdp_session(page)
+    devtools.send("Network.enable")
+
+    def observe(request):
+        network.append((request.url, request.headers, request.post_data or ""))
+
+    def observe_wire_headers(event):
+        # CDP supplies the original outbound headers, including credentials
+        # that Playwright's synchronous Request.headers accessor omits.
+        network.append(("", event["headers"], ""))
+
+    def dismiss(dialog):
+        dialogs.append(dialog.type)
+        dialog.dismiss()
+
+    page.on("request", observe)
+    page.on("dialog", dismiss)
+    devtools.on("Network.requestWillBeSentExtraInfo", observe_wire_headers)
+    return page, network, dialogs
+
+
+def is_api_response(response, method, suffix):
+    return response.request.method == method and urlsplit(response.url).path == API + suffix
+
+
+def start(browser, locale="de-DE"):
+    page, network, dialogs = browser_page(browser, locale)
+    page.goto(ORIGIN)
+    assert page.evaluate("isSecureContext")
+    page.locator("#accept-terms").click()
+    started = time.time()
+    with page.expect_response(lambda response: is_api_response(response, "POST", "")) as creation:
+        page.locator("#create").click()
+    assert creation.value.status == 201
+    room = creation.value.json()
+    assert 598 <= room["deadline"] - started <= 601
+    expect(page.locator("#invite-qr")).to_be_visible()
+    assert page.locator("#invite").input_value().replace(" ", "") == room["code"]
+    return page, room, network, dialogs
+
+
+def read_qr(page, room):
+    data_url = page.locator("#invite-qr").evaluate("canvas => canvas.toDataURL('image/png')")
+    with tempfile.TemporaryDirectory(prefix="cb-qr-") as directory:
+        png = Path(directory) / "invitation.png"
+        png.write_bytes(base64.b64decode(data_url.split(",", 1)[1]))
+        link = subprocess.check_output(
+            ["zbarimg", "--quiet", "--raw", str(png)], encoding="utf-8", stderr=subprocess.PIPE,
+        ).strip()
+    parsed = urlsplit(link)
+    assert parsed.scheme + "://" + parsed.netloc == ORIGIN and parsed.path == "/" and not parsed.query
+    invite = INVITATION.fullmatch(parsed.fragment)
+    assert invite and invite.groups()[:2] == (room["id"], room["rendezvous"])
+    return link, invite[3]
+
+
+def join_protected(browser, link, configure=None):
+    page, network, dialogs = browser_page(browser, "en-US")
+    if configure:
+        configure(page)
+    page.goto(link, wait_until="domcontentloaded")
+    page.wait_for_function("location.hash === ''")
+    expect(page.locator("#room")).to_be_hidden()
+    assert not any(urlsplit(url).path == API + "/protected-join" for url, _, _ in network)
+    with page.expect_response(lambda response: is_api_response(response, "POST", "/protected-join")) as joining:
+        page.locator("#accept-terms").click()
+    assert joining.value.status == 200
+    return page, joining.value.json(), network, dialogs
+
+
+def wait_protected(page):
+    expect(page.locator("#session-mode")).to_have_attribute("data-mode", "protected", timeout=12_000)
+    expect(page.locator("#send")).to_be_enabled()
+    expect(page.locator("dialog[open]")).to_have_count(0)
+
+
+def paste_exact(page, sample):
+    page.locator("#draft").evaluate(
+        """(field, text) => {
+          field.focus();
+          const clipboardData = new DataTransfer();
+          clipboardData.setData('text/plain', text);
+          field.dispatchEvent(new ClipboardEvent('paste', {bubbles: true, cancelable: true, clipboardData}));
+        }""", sample,
+    )
+
+
+def copy_value(page, selector):
+    page.bring_to_front()
+    count = page.evaluate("cbAcceptance.clipboard.length")
+    page.locator(selector).click()
+    page.wait_for_function("count => cbAcceptance.clipboard.length === count + 1", arg=count)
+    return page.evaluate("cbAcceptance.clipboard.at(-1)")
+
+
+def transfer(sender, recipient, sample):
+    sender.bring_to_front()
+    paste_exact(sender, sample)
+    expected_display = sample.replace("\r\n", "\n").replace("\r", "\n")
+    assert sender.locator("#draft").input_value() == expected_display
+    sender.locator("#send").click()
+    expect(recipient.locator("#copy")).to_be_enabled()
+    assert recipient.locator("#received").input_value() == expected_display
+    assert copy_value(recipient, "#copy") == sample
+
+
+def assert_mode_notice(page, attribute, wording):
+    badge = page.locator("#session-mode")
+    expect(badge).to_be_visible()
+    expect(badge).to_have_attribute("data-mode", attribute)
+    expect(badge).to_contain_text(wording)
+    assert badge.evaluate("element => element.closest('.text-panel')?.contains(document.querySelector('#draft'))")
+
+
+def assert_no_private_storage(page, secret, token):
+    data = page.evaluate("JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), history.state])")
+    assert secret not in data and token not in data
+    assert page.evaluate("sessionStorage.getItem('copybridge.session') === null")
+
+
+def assert_relay_privacy(room, guest, secret, marker_lines, network):
+    snapshot = redis("EVAL", REDIS_SNAPSHOT, "0", json_output=True)
+    entries = json.loads(snapshot)
+    room_key = "session:" + room["id"]
+    assert any(key == room_key for key, _ in entries)
+    sends = [json.loads(body) for url, _, body in network
+             if urlsplit(url).path == API + "/" + room["id"] + "/send" and body]
+    assert len(sends) == 2 and all(set(data) == {"index", "ciphertext"} for data in sends)
+    assert all(data["index"] == 1 and data["ciphertext"] in snapshot for data in sends)
+    request_text = json.dumps(network, ensure_ascii=False)
+    log_result = subprocess.run(["docker", "compose", "logs", "--no-color"], encoding="utf-8",
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+    config = json.loads(subprocess.check_output(
+        ["docker", "compose", "config", "--format", "json"], stderr=subprocess.PIPE,
+    ))
+    assert all(config["services"][name]["logging"]["driver"] == "none"
+               for name in ("app", "front", "redis"))
+    assert redis("CONFIG", "GET", "slowlog-log-slower-than") == "slowlog-log-slower-than\n-1"
+    secret_b64 = base64.urlsafe_b64encode(bytes.fromhex(secret)).decode("ascii").rstrip("=")
+    for data in (snapshot, request_text, log_result.stdout, log_result.stderr):
+        assert all(private_value not in data for private_value in [secret, secret_b64, *marker_lines])
+    assert room["secureToken"] not in snapshot and guest["token"] not in snapshot
+    assert all(re.fullmatch(r"stat:\d{4}-\d{2}-\d{2}:[a-z]+", key) and value.isdigit()
+               for key, value in entries if key.startswith("stat:"))
+
+
+def verify_primary(browser):
+    host, room, host_network, host_dialogs = start(browser)
+    link, secret = read_qr(host, room)
+    assert_mode_notice(host, "quick", re.compile("Server.*mitlesen", re.I))
+    assert api("POST", "/" + room["id"] + "/send",
+               {"index": 1, "ciphertext": EARLY_CIPHERTEXT}, room["secureToken"])[0] == 409
+    guest, guest_room, guest_network, guest_dialogs = join_protected(browser, link)
+    assert guest_room["id"] == room["id"] and guest_room["deadline"] == room["deadline"]
+    wait_protected(host)
+    wait_protected(guest)
+    assert_mode_notice(host, "protected", re.compile("Ende-zu-Ende", re.I))
+    assert_mode_notice(guest, "protected", re.compile("end-to-end", re.I))
+    assert host.evaluate("cbAcceptance.clicks") == ["accept-terms", "create"]
+    assert guest.evaluate("cbAcceptance.clicks") == ["accept-terms"]
+    assert not host_dialogs and not guest_dialogs
+    assert host.evaluate("location.hash === ''") and guest.evaluate("location.hash === ''")
+    assert api("POST", "/join", {"code": room["code"]})[0] == 404
+    assert api("POST", "/" + room["id"] + "/invite", {}, room["secureToken"])[0] >= 400
+    guest_key = guest.evaluate(
+        """async () => {
+          const pair = await crypto.subtle.generateKey({name:'ECDH', namedCurve:'P-256'}, false, ['deriveBits']);
+          const bytes = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
+          return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+        }"""
+    )
+    assert api("POST", "/protected-join", {
+        "id": room["id"], "rendezvous": room["rendezvous"], "publicKey": guest_key,
+    })[0] >= 400
+    for page, token in ((host, room["secureToken"]), (guest, guest_room["token"])):
+        assert_no_private_storage(page, secret, token)
+    markers = ["m7vYq3Kd8Ux4b5Rs", "N4kJs7Uv2Sq9m8Tx", "a6Px7Gt39QB1c4Nz", "J9p2C6qRuZ5k7Us8"]
+    transfer(host, guest, markers[0] + " ä🔑\r\n" + markers[1] + " 漢\rEnde\n")
+    transfer(guest, host, markers[2] + " 😀\r\n" + markers[3] + " §\n")
+    assert_relay_privacy(room, guest_room, secret, markers, host_network + guest_network)
+    print("PASS QR scan, existing consent only, bilingual mode, exact Unicode/CRLF, copy and relay privacy", flush=True)
+    return host, guest, room, guest_room
+
+
+def verify_quick(browser):
+    host, room, _, _ = start(browser)
+    original_code = host.locator("#invite").input_value()
+    host.reload()
+    expect(host.locator("#invite-qr")).to_be_visible()
+    assert host.locator("#invite").input_value() == original_code
+    guest, _, _ = browser_page(browser, "en-US")
+    guest.goto(ORIGIN)
+    guest.locator("#accept-terms").click()
+    guest.locator("#code").fill(original_code)
+    guest.locator("#join button").click()
+    expect(guest.locator("#send")).to_be_enabled()
+    assert_mode_notice(host, "quick", re.compile("Server.*mitlesen", re.I))
+    assert_mode_notice(guest, "quick", re.compile("server.*read", re.I))
+    host.locator("#draft").fill("Schnellmodus\nBeispiel")
+    host.locator("#send").click()
+    expect(guest.locator("#copy")).to_be_enabled()
+    guest.reload()
+    expect(guest.locator("#copy")).to_be_enabled()
+    assert guest.locator("#received").input_value() == "Schnellmodus\nBeispiel"
+    assert guest.evaluate("sessionStorage.getItem('copybridge.session') !== null")
+    assert api("DELETE", "/" + room["id"], token=room["token"])[0] == 200
+    host.context.close()
+    guest.context.close()
+    print("PASS quick mode typed join, bilingual warning and reload", flush=True)
+
+
+def verify_delete_and_reload(browser):
+    host, room, _, _ = start(browser)
+    link, _ = read_qr(host, room)
+    assert copy_value(host, "#copy-protected-link") == link
+    guest, _, _, _ = join_protected(browser, link)
+    wait_protected(host)
+    wait_protected(guest)
+    guest.locator("#end").click()
+    with guest.expect_response(lambda response: is_api_response(response, "DELETE", "/" + room["id"])) as deletion:
+        guest.locator("#confirm-end").click()
+    assert deletion.value.status == 200
+    expect(host.locator("#entry")).to_be_visible()
+    expect(guest.locator("#entry")).to_be_visible()
+    assert redis("EXISTS", "session:" + room["id"], "code:" + room["code"]) == "0"
+    host.context.close()
+    guest.context.close()
+
+    host, room, _, _ = start(browser)
+    link, _ = read_qr(host, room)
+    guest, guest_room, _, _ = join_protected(browser, link)
+    wait_protected(host)
+    wait_protected(guest)
+    guest.reload()
+    expect(guest.locator("#entry")).to_be_visible()
+    expect(guest.locator("#status")).to_contain_text(re.compile("protected|encrypted", re.I))
+    expect(host.locator("#entry")).to_be_visible(timeout=12_000)
+    assert api("GET", "/" + room["id"] + "/state", token=guest_room["token"])[0] == 401
+    assert redis("EXISTS", "session:" + room["id"]) == "0"
+    host.context.close()
+    guest.context.close()
+    print("PASS invitation link copy, delete for everyone and protected reload without recovery", flush=True)
+
+
+def verify_rejected_proof(browser, variant):
+    host, room, _, _ = start(browser)
+    link, _ = read_qr(host, room)
+    host.evaluate("""({sessionPath, variant}) => {
+      const request = window.fetch.bind(window);
+      let hostAuth;
+      window.cbAcceptance.proofReplacements = 0;
+      window.fetch = async (input, options) => {
+        const path = new URL(input, location.origin).pathname;
+        if (path === sessionPath + '/handshake') {
+          hostAuth ??= JSON.parse(options.body).auth;
+        }
+        const response = await request(input, options);
+        if (path !== sessionPath + '/state' || !response.ok) return response;
+        const state = await response.clone().json();
+        if (!state.peerAuth || (variant === 'reflected' && !hostAuth)) return response;
+        state.peerAuth = variant === 'reflected' ? hostAuth : '0'.repeat(64);
+        window.cbAcceptance.proofReplacements++;
+        return new Response(JSON.stringify(state), {status: response.status, headers: response.headers});
+      };
+    }""", {"sessionPath": API + "/" + room["id"], "variant": variant})
+    guest, _, _, _ = join_protected(browser, link)
+    expect(host.locator("#entry")).to_be_visible(timeout=12_000)
+    expect(guest.locator("#entry")).to_be_visible(timeout=12_000)
+    assert host.evaluate("cbAcceptance.proofReplacements > 0")
+    assert redis("EXISTS", "session:" + room["id"]) == "0"
+    assert not host.locator("#received").input_value() and not guest.locator("#received").input_value()
+    host.context.close()
+    guest.context.close()
+
+
+def start_missing_proof(browser):
+    host, room, _, _ = start(browser)
+    link, _ = read_qr(host, room)
+
+    def withhold(page):
+        page.route("**" + API + "/" + room["id"] + "/handshake",
+                   lambda route: route.fulfill(status=200, json={}))
+
+    guest, _, _, _ = join_protected(browser, link, withhold)
+    state_path = "/" + room["id"] + "/state"
+    status, state = api("GET", state_path, token=room["secureToken"])
+    assert status == 200 and state["state"] == "PENDING" and not state["peerAuth"]
+    assert 0 < state["handshakeDeadline"] - time.time() <= 60
+    assert api("POST", "/" + room["id"] + "/send",
+               {"index": 1, "ciphertext": EARLY_CIPHERTEXT}, room["secureToken"])[0] == 409
+    expect(host.locator("#send")).to_be_disabled()
+    expect(guest.locator("#send")).to_be_disabled()
+    return host, guest, room, state["handshakeDeadline"]
+
+
+def wait_through(page, deadline):
+    while (remaining := deadline + 1 - time.time()) > 0:
+        page.wait_for_timeout(min(5, remaining) * 1000)
+
+
+def verify_expired(host, guest, room, deadline):
+    wait_through(host, deadline)
+    expect(host.locator("#entry")).to_be_visible(timeout=12_000)
+    expect(guest.locator("#entry")).to_be_visible(timeout=12_000)
+    path = "/" + room["id"]
+    assert api("GET", path + "/state", token=room["secureToken"])[0] == 401
+    assert api("POST", path + "/handshake", {"auth": "0" * 64}, room["secureToken"])[0] == 401
+    assert redis("EXISTS", "session:" + room["id"], "code:" + room["code"]) == "0"
+    assert redis("HEXPIRETIME", "active:sessions", "FIELDS", "1", room["id"]) == "-2"
+    assert not host.locator("#received").input_value() and not guest.locator("#received").input_value()
+    host.context.close()
+    guest.context.close()
+
+
+def main():
+    parsed = urlsplit(ORIGIN)
+    assert parsed.scheme == "https" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(args=["--ignore-certificate-errors-spki-list=" + browser_spki()])
+        host, guest, room, guest_room = verify_primary(browser)
+        missing = start_missing_proof(browser)
+        verify_quick(browser)
+        verify_delete_and_reload(browser)
+        for variant in ("invalid", "reflected"):
+            verify_rejected_proof(browser, variant)
+        verify_expired(*missing)
+        print("PASS invalid, reflected, withheld and expired handshake fail closed", flush=True)
+        wait_through(host, room["deadline"] - 8)
+        status, active = api("GET", "/" + room["id"] + "/state", token=guest_room["token"])
+        assert status == 200 and active["state"] == "ACTIVE" and active["deadline"] == room["deadline"]
+        verify_expired(host, guest, room, room["deadline"])
+        assert api("GET", "/" + room["id"] + "/next/1", token=guest_room["token"])[0] == 401
+        print("PASS actual 600-second protected session expiry and ciphertext removal", flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        # A browser exception can include a URL fragment or body. Keep failures actionable
+        # by reporting source locations without exception text, URLs, tokens or test data.
+        frames = [frame for frame in traceback.extract_tb(error.__traceback__)
+                  if Path(frame.filename).name == Path(__file__).name]
+        for frame in frames:
+            print(f"{Path(frame.filename).name}:{frame.lineno} in {frame.name}", file=sys.stderr)
+        print(f"Protected acceptance failed ({type(error).__name__})", file=sys.stderr)
+        sys.exit(1)

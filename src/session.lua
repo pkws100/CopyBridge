@@ -1,5 +1,5 @@
 -- A single script owns admission, participant authorization and deadline changes.
-local op,id,code,who,ip,text,index,day = unpack(ARGV)
+local op,id,code,who,ip,text,index,day,rendezvous,secureToken = unpack(ARGV)
 local now = tonumber(redis.call('TIME')[1])
 local roles = {'host','guest','guest2','guest3'}
 local active = 'active:sessions'
@@ -21,6 +21,16 @@ local function releaseCode(code, id)
 end
 local function trackSession(sessionId, deadline)
   redis.call('HSETEX',active,'EXAT',deadline,'FIELDS',1,sessionId,1)
+end
+local function offerProtection(key)
+  redis.call('HSET',key,'mode','offered','rendezvous',rendezvous,'secureHost',secureToken,'hostKey',text)
+end
+local function deleteSession(key, id, lookup, invite)
+  redis.call('DEL',key)
+  releaseCode(lookup,id)
+  releaseCode(invite,id)
+  redis.call('HDEL',active,id)
+  redis.call('ZREM','active',id)
 end
 local function migrateActiveSessions()
   local entries = redis.call('ZRANGE','active',0,-1,'WITHSCORES')
@@ -53,23 +63,45 @@ if op == 'create' then
   if redis.call('EXISTS','code:'..code,key) > 0 then return {409} end
   local deadline = now + 600
   redis.call('HSET',key,'version','2','host',who,'code',code,'deadline',deadline)
+  if secureToken and secureToken ~= '' then offerProtection(key) end
   redis.call('EXPIREAT',key,deadline)
   redis.call('SET','code:'..code,id,'EXAT',deadline)
   trackSession(id,deadline)
   bump('sessions')
   return {201,id,deadline}
 end
-if op == 'join' then
+if op == 'join' or op == 'protected-join' then
   if limited('limit:join',1600) or limited('join:'..ip,60) then return {429} end
+end
+if op == 'protected-join' then
+  local mode,storedRendezvous,hostKey,deadline,lookup = unpack(
+    redis.call('HMGET',key,'mode','rendezvous','hostKey','deadline','code')
+  )
+  if mode ~= 'offered' or storedRendezvous ~= rendezvous or hostKey == text or
+     not deadline or tonumber(deadline) <= now then return {404} end
+  local handshakeDeadline = math.min(now + 60,tonumber(deadline))
+  -- Selection is atomic. The short code can never be used in a protected room.
+  releaseCode(lookup,id)
+  redis.call('HDEL',key,'code','rendezvous')
+  redis.call('HSET',key,'mode','protected','secureGuest',who,'guestKey',text,'handshakeDeadline',handshakeDeadline)
+  -- A pending room with a missing proof expires even if neither browser polls.
+  redis.call('EXPIREAT',key,handshakeDeadline)
+  trackSession(id,handshakeDeadline)
+  return {200,id,deadline}
+end
+if op == 'join' then
   id = redis.call('GET','code:'..code)
   if not id then return {404} end
   key = 'session:'..id
-  local deadline,original,guest,guest2,guest3,version,invite,inviteExpires = unpack(
-    redis.call('HMGET',key,'deadline','code','guest','guest2','guest3','version','invite','inviteExpires')
+  local deadline,original,guest,guest2,guest3,version,invite,inviteExpires,mode = unpack(
+    redis.call('HMGET',key,'deadline','code','guest','guest2','guest3','version','invite','inviteExpires','mode')
   )
-  if not deadline or tonumber(deadline)<=now then return {404} end
+  if not deadline or tonumber(deadline)<=now or mode == 'protected' then return {404} end
   if code == original and not guest then
     redis.call('HSET',key,'guest',who)
+    if mode == 'offered' then
+      redis.call('HDEL',key,'mode','rendezvous','secureHost','hostKey')
+    end
   elseif version == '2' and guest and not guest3 and code == invite and (tonumber(inviteExpires) or 0) > now then
     redis.call('HSET',key,guest2 and 'guest3' or 'guest2',who)
     redis.call('HDEL',key,'invite','inviteExpires')
@@ -80,10 +112,81 @@ if op == 'join' then
   bump('joins')
   return {200,id,deadline}
 end
-local host,guest,guest2,guest3,deadline,lookup,version,invite,inviteExpires = unpack(
-  redis.call('HMGET',key,'host','guest','guest2','guest3','deadline','code','version','invite','inviteExpires')
+local host,guest,guest2,guest3,deadline,lookup,version,invite,inviteExpires,mode,secureHost,secureGuest = unpack(
+  redis.call('HMGET',key,'host','guest','guest2','guest3','deadline','code','version','invite','inviteExpires',
+    'mode','secureHost','secureGuest')
 )
 if not deadline or tonumber(deadline)<=now then return {401} end
+if op == 'offer' then
+  if host ~= who then return {401} end
+  if guest or mode == 'protected' or not lookup or redis.call('GET','code:'..lookup) ~= id then return {409} end
+  offerProtection(key)
+  return {200}
+end
+
+local secureRole = who == secureHost and 'host' or who == secureGuest and 'guest'
+if mode == 'protected' or secureRole then
+  if not secureRole and who ~= host then return {401} end
+  if op == 'end' then
+    deleteSession(key,id,lookup,invite)
+    bump('deleted')
+    return {200}
+  end
+  local hostKey,guestKey,handshakeDeadline,hostAuth,guestAuth,hostConfirm,guestConfirm = unpack(
+    redis.call('HMGET',key,'hostKey','guestKey','handshakeDeadline','auth:host','auth:guest','confirm:host','confirm:guest')
+  )
+  local handshakeUntil = tonumber(handshakeDeadline) or 0
+  local confirmed = hostConfirm and guestConfirm
+  if mode == 'protected' and not confirmed and handshakeUntil <= now then
+    deleteSession(key,id,lookup,invite)
+    return {401}
+  end
+  if not secureRole then
+    if op == 'state' then return {200,'PROTECTED_LOCKED'} end
+    return {401}
+  end
+  local peer = secureRole == 'host' and 'guest' or 'host'
+  if op == 'state' then
+    local peerAuth,peerConfirm = unpack(redis.call('HMGET',key,'auth:'..peer,'confirm:'..peer))
+    local state = confirmed and 'ACTIVE' or secureGuest and 'PENDING' or 'SECURE_WAITING'
+    return {200,state,deadline,handshakeUntil,hostKey,guestKey,peerAuth,peerConfirm}
+  end
+  if not secureGuest then return {409} end
+  if op == 'handshake-auth' or op == 'handshake-confirm' then
+    local confirming = op == 'handshake-confirm'
+    if confirming and not (hostAuth and guestAuth) then return {409} end
+    local field = (confirming and 'confirm:' or 'auth:')..secureRole
+    local previous = redis.call('HGET',key,field)
+    if previous then return {previous == text and 200 or 409} end
+    redis.call('HSET',key,field,text)
+    if confirming and (hostConfirm or guestConfirm) then
+      redis.call('EXPIREAT',key,deadline)
+      trackSession(id,deadline)
+      bump('joins')
+    end
+    return {200}
+  end
+  if not confirmed then return {409} end
+  if op == 'next' then
+    if tonumber(index) < 1 or tonumber(index) > 32 then return {400} end
+    return {200,redis.call('HGET',key,'cipher:'..peer..':'..index),'protected'}
+  end
+  if op ~= 'protected-send' then return {409} end
+  local sent = 'count:'..secureRole
+  local count = tonumber(redis.call('HGET',key,sent) or '0')
+  local wanted = tonumber(index)
+  local field = 'cipher:'..secureRole..':'..index
+  if wanted <= count then
+    return {redis.call('HGET',key,field) == text and 200 or 409}
+  end
+  if count >= 32 then return {429} end
+  if wanted ~= count + 1 then return {409} end
+  redis.call('HSET',key,field,text,sent,index)
+  bump('messages')
+  return {200}
+end
+if op == 'protected-send' or op == 'handshake-auth' or op == 'handshake-confirm' then return {401} end
+
 local members = {host,guest,guest2,guest3}
 local role
 local deviceCount = 0
@@ -97,11 +200,7 @@ local canInvite = groupRoom and role == 'host' and guest and deviceCount < #role
 local inviteUntil = tonumber(inviteExpires) or 0
 if inviteUntil <= now then inviteUntil = 0 end
 if op == 'end' then
-  redis.call('DEL',key)
-  releaseCode(lookup,id)
-  releaseCode(invite,id)
-  redis.call('HDEL',active,id)
-  redis.call('ZREM','active',id)
+  deleteSession(key,id,lookup,invite)
   -- Erst nach dem Loeschen, damit der Zaehler am Speicherlimit nichts belegt.
   bump('deleted')
   return {200}

@@ -22,10 +22,10 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=6">
+    <link rel="stylesheet" href="/style.css?v=7">
     <link rel="stylesheet" href="/assets/dark.css" media="(prefers-color-scheme: dark)" blocking="render" data-dark-theme>
     <script src="/assets/theme.js"></script>
-    <script type="module" src="/app.js?v=6"></script>
+    <script type="module" src="/app.js?v=7"></script>
     <script type="module" src="/assets/pwa.js"></script>
   </head>
   <body>
@@ -119,13 +119,21 @@
           <section class="invite-panel" id="invite-panel" aria-labelledby="invite-heading" hidden>
             <div class="invite-text">
               <h2 id="invite-heading" data-i18n="inviteHeading">Einmalcode</h2>
-              <p data-i18n="inviteHelp">Scanne den QR-Code am anderen Gerät oder gib dort den Einmalcode ein.</p>
+              <p data-i18n="inviteHelp">Gib den Einmalcode am anderen Gerät für den Schnellmodus ein.</p>
               <div class="invite-code-row">
                 <input id="invite" type="text" readonly autocomplete="off" spellcheck="false" aria-labelledby="invite-heading">
                 <button class="button secondary" id="copy-invite" type="button" data-i18n="copyInvite" disabled>Code kopieren</button>
               </div>
               <p id="invite-copy-status" class="invite-copy-status" role="status"></p>
               <p id="invite-remaining" class="invite-remaining" hidden></p>
+              <div id="protected-invite" class="protected-invite" hidden>
+                <h2 data-i18n="protectedInvite">Geschützter Modus per QR-Code</h2>
+                <p data-i18n="protectedLinkHelp">Der QR-Code und der Link enthalten den Einladungs­schlüssel. Teile sie nur mit dem gewünschten Gerät.</p>
+                <button id="copy-protected-link" class="button secondary" type="button" data-i18n="copyProtectedLink">Einladungslink kopieren</button>
+                <input id="protected-link" type="text" readonly autocomplete="off" spellcheck="false"
+                  aria-label="Geschützter Einladungslink" data-i18n-label="protectedLinkLabel" hidden>
+              </div>
+              <p id="quick-qr-hint" data-i18n="quickQrHint" hidden>Der QR-Code für weitere Geräte verbindet im Schnellmodus.</p>
             </div>
             <canvas id="invite-qr" class="invite-qr" role="img" aria-label="QR-Code zum Beitreten"
               data-i18n-label="inviteQrLabel" hidden></canvas>
@@ -134,6 +142,7 @@
           <div class="transfer-grid">
             <div class="surface text-panel">
               <label for="draft" data-i18n="draftLabel">Dein Text</label>
+              <p id="session-mode" class="session-mode" role="status" aria-atomic="true"></p>
               <textarea id="draft" rows="5" autocomplete="off" placeholder="Text schreiben oder einfügen"
                 data-i18n-placeholder="draftPlaceholder"></textarea>
               <p id="send-audience" class="transfer-hint" data-i18n="sendAudience">Dein Text geht an alle anderen verbundenen Geräte.</p>
@@ -170,7 +179,7 @@
         <div class="footer-overview">
           <div class="footer-notes">
             <p data-i18n="footerRetention">Der Server löscht Sitzungsinhalte beim Beenden, spätestens zehn Minuten nach Sitzungsstart. Kopierter Text bleibt auf deinem Gerät.</p>
-            <p data-i18n="footerTransport">HTTPS schützt die Übertragung. Der Server kann den Text lesen. Sende keine Passwörter oder privaten Schlüssel.</p>
+            <p data-i18n="footerTransport">Im Schnellmodus kann der Server den Text lesen. Für Vertrauliches verwende die geschützte QR-Einladung.</p>
           </div>
           <nav class="legal-links footer-links" aria-label="Rechtliche Informationen" data-i18n-label="legalNavLabel">
             <a class="legal-link" href="/de/nutzungsbedingungen/" target="_blank" rel="noopener noreferrer"
@@ -189,6 +198,7 @@
               <p data-i18n="privacyService">CopyBridge verarbeitet Texte und Sitzungsdaten zum Übertragen zwischen Geräten. Zur Missbrauchsabwehr verwenden wir kurzlebige Anfragelimits mit pseudonymisierten Verbindungsdaten. Außerdem zählt CopyBridge je Tag nur Summen: Seitenaufrufe, gestartete Sitzungen, beigetretene Geräte, gesendete Texte und vorzeitig gelöschte Sitzungen. Diese Zahlen enthalten keine Adressen, Kennungen oder Inhalte und werden nach 90 Tagen gelöscht.</p>
               <p data-i18n="privacyDevice">Dein Browser speichert die von dir gewählte Sprache und ein ausdrücklich gewähltes helles oder dunkles Design. Beim Start als Web-App kann er Symbole, Stylesheets und Skripte zwischenspeichern. Dieser Zwischenspeicher enthält keine Texte, Einmalcodes und Sitzungstokens.</p>
               <p data-i18n="resumeStorage">Für die Wiederaufnahme speichert der Tab die Sitzungskennung, deinen Teilnehmer-Token und die Ablauffrist. Der Browser kann diesen Eintrag für die Wiederherstellung des Tabs aufbewahren. Nach dem Neuladen lädt CopyBridge den zuletzt empfangenen Text vom Server.</p>
+              <p data-i18n="privacyClientCode">Ein Betreiber, der das ausgelieferte JavaScript austauschen kann, kann auch im geschützten Modus Klartext und Schlüssel abgreifen.</p>
               <p data-i18n="termsStorage">Nach dem Neuladen kannst du dieselbe Sitzung direkt fortsetzen. Für eine neue Sitzung oder einen neuen Beitritt ist eine erneute Bestätigung nötig.</p>
             </div>
           </details>
