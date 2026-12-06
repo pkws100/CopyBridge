@@ -14,7 +14,7 @@ if (
 const sessions = await connectSessionStore(
   process.env.REDIS_URL || "redis://127.0.0.1:6379",
 );
-const files = await loadStaticAssets();
+const files = await loadStaticAssets(origin);
 const pepper = randomBytes(32);
 const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const newCode = () => Array.from(randomBytes(8), byte => alphabet[byte & 31]).join("");

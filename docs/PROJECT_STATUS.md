@@ -1,5 +1,9 @@
 # Reviewstand · 6. Dezember 2026
 
+## Öffentliche Adresse
+
+Für den Domainwechsel ist `https://copybridge.org` der Hauptursprung. Die App erzeugt kanonische URLs, absolute Sprach- und Vorschaulinks sowie `robots.txt` und `sitemap.xml` aus dem konfigurierten Ursprung. Der lokale Web-Build bleibt ohne Domainvorgabe nutzbar. Andere öffentliche Hostnamen werden am Reverse Proxy dauerhaft auf die entsprechende Seite des Hauptursprungs weitergeleitet.
+
 ## CB-002
 
 PR #15 ergänzt den HTTPS-MVP um einen geschützten Zwei-Geräte-Modus. Der Stand liegt seit dem 6. Dezember 2026 auf `main` und wird damit auf cc.pow24.org ausgeliefert. Der erste Beitritt legt den Modus atomar fest. Der Start-QR und sein kopierbarer Link wählen den geschützten Modus. Der Tippcode und bestehende Schnellmodus-Folgeeinladungen einschließlich ihrer gekennzeichneten QR-Codes bleiben kompatibel. Ein geschützter Beitritt widerruft den Tippcode. Geschützte Browser speichern weder Schlüssel noch geschützte Zugangstokens. Neuladen beendet die lokale Verbindung und löst nach Möglichkeit das Löschen auf dem Server aus. Der Serverdatensatz verfällt spätestens nach der ursprünglichen Frist. Die Modusanzeige bleibt in beiden Sprachen beim Sendefeld sichtbar.
@@ -10,7 +14,7 @@ PR #15 ergänzt den HTTPS-MVP um einen geschützten Zwei-Geräte-Modus. Der Stan
 
 Nach dem Merge wurde der geschützte Modus zusätzlich auf dem laufenden Dienst durchgespielt: Beitritt über den Einladungslink mit der bestehenden Zustimmung als einzigem Klick, Modusanzeige im Sendebereich, Text mit Umlaut und Emoji zeichengenau übertragen. Im Redis des Dienstes lag für diese Sitzung ausschließlich der Umschlag — 60 Byte für 44 Byte Klartext samt 128-Bit-Prüfwert — und der gesuchte Klartext nicht. Die Felder für Tippcode und Rendezvous waren entfernt, die Teilnehmertokens lagen als Hash vor, und das Löschen für alle entfernte den Datensatz tatsächlich.
 
-**Offen.** Unabhängige Prüfung des Profils einschließlich Nutzerfreigabe und des parallelen Angebots beider Modi. Tests auf realen Mobilgeräten bleiben offen. Der Modus ist ausgeliefert, aber nicht freigegeben: er steht auf cc.pow24.org zur Verfügung, ohne dass ein unabhängiges Sicherheitsreview vorliegt. Echte Zugangsdaten gehören erst nach dieser Prüfung hinein. Das steht auch in README und Datenschutzhinweis.
+**Offen.** Unabhängige Prüfung des Profils einschließlich Nutzerfreigabe und des parallelen Angebots beider Modi. Tests auf realen Mobilgeräten bleiben offen. Der geschützte Modus läuft im öffentlichen Dienst und wartet auf die unabhängige Sicherheitsfreigabe. Echte Zugangsdaten gehören erst nach dieser Prüfung hinein. Das steht auch in README und Datenschutzhinweis.
 
 ## Bisheriger HTTPS-MVP
 

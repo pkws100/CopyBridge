@@ -26,8 +26,29 @@ SOFTWARE.
 */
 `;
 
-export async function loadStaticAssets() {
+function escapeAttribute(value) {
+  return value.replace(/[&"<>]/g, character => ({
+    "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;",
+  })[character]);
+}
+
+function withSearchMetadata(bytes, route, origin) {
+  const url = escapeAttribute(new URL(route, origin).href);
+  const canonical = `\n    <link rel="canonical" href="${url}">`;
+  const shareUrl = route === "/" ? `\n    <meta property="og:url" content="${url}">` : "";
+  const html = bytes.toString("utf8");
+  const language = html.match(/<html lang="(de|en)">/)?.[1];
+  const alternate = language && route !== "/" ? `\n    <link rel="alternate" hreflang="${language}" href="${url}">` : "";
+  const document = html.replace("<head>", `<head>${canonical}${shareUrl}${alternate}`)
+    .replace(/(<link rel="alternate" hreflang="[^"]+" href="|<meta property="og:image" content=")(\/[^"]+)"/g,
+      (_, prefix, path) => `${prefix}${escapeAttribute(new URL(path, origin).href)}"`);
+  return Buffer.from(document);
+}
+
+// Omit the origin for the portable web build, which has no public hostname.
+export async function loadStaticAssets(origin) {
   const files = new Map();
+  const pages = [];
   for (const [path, file, type] of [
     ["/", "index.html", "text/html"],
     ["/de/tutorial/", "tutorial/de.html", "text/html"],
@@ -62,8 +83,19 @@ export async function loadStaticAssets() {
     ["/assets/icons/icon-512.png", "assets/icons/icon-512.png", "image/png"],
     ["/assets/icons/icon-maskable-512.png", "assets/icons/icon-maskable-512.png", "image/png"],
   ]) {
-    const bytes = await readFile(new URL("../../public/" + file, import.meta.url));
+    let bytes = await readFile(new URL("../../public/" + file, import.meta.url));
+    if (origin && type === "text/html") {
+      pages.push(escapeAttribute(new URL(path, origin).href));
+      bytes = withSearchMetadata(bytes, path, origin);
+    }
     files.set(path, [type, bytes]);
+  }
+  if (origin) {
+    const sitemap = new URL("/sitemap.xml", origin);
+    files.set("/robots.txt", ["text/plain", Buffer.from(`User-agent: *\nDisallow: /api/\nSitemap: ${sitemap.href}\n`)]);
+    const urls = pages.map(url => `  <url><loc>${url}</loc></url>`).join("\n");
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+    files.set("/sitemap.xml", ["application/xml", Buffer.from(xml)]);
   }
   const qrCode = await readFile(new URL("../../node_modules/qrcode-generator/dist/qrcode.mjs", import.meta.url));
   files.set("/assets/qrcode.mjs", ["text/javascript", Buffer.concat([Buffer.from(qrCodeLicense), qrCode])]);
