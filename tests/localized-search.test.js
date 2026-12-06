@@ -38,11 +38,16 @@ test("publishes reciprocal search metadata and localized initial HTML", async ()
 
     const clip = `/promo/clip-${lang}.mp4`;
     const poster = `/promo/poster-${lang}.webp`;
+    const captions = `/promo/captions-${lang}.vtt`;
     assert.ok(page.includes('controls preload="none" playsinline'));
-    assert.ok(page.includes(`src="${clip}" data-i18n-src="promoUrl"`));
+    assert.ok(page.includes(`src="${clip}?v=2" data-i18n-src="promoUrl"`));
+    assert.ok(page.includes(`href="${clip}?v=2" data-i18n="videoDirect"`));
     assert.ok(page.includes(`poster="${poster}"`));
+    assert.ok(page.includes(`kind="captions" src="${captions}"`));
+    assert.ok(page.includes(`srclang="${lang}" data-i18n-srclang="promoCaptionsLanguage"`));
     assert.equal(files.get(clip)[0], "video/mp4");
     assert.equal(files.get(poster)[0], "image/webp");
+    assert.equal(files.get(captions)[0], "text/vtt");
   }
 });
 
@@ -65,6 +70,7 @@ test("lists the dedicated tutorial videos with metadata that matches the player"
     assert.ok(page.includes(`<meta property="og:image" content="${thumbnail}">`));
     assert.ok(page.includes(`poster="${new URL(thumbnail).pathname}"`));
     assert.ok(page.includes(`<source src="${new URL(video).pathname}" type="video/mp4">`));
+    assert.ok(page.slice(page.indexOf("</video>")).includes(`href="${new URL(video).pathname}"`));
     assert.equal(files.get(new URL(thumbnail).pathname)[0], "image/webp");
     assert.equal(files.get(new URL(video).pathname)[0], "video/mp4");
   }

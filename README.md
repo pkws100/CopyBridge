@@ -37,7 +37,7 @@ Die Oberfläche wählt Deutsch oder Englisch anhand der Browsersprache. Mit **DE
 
 Ein Betreiber, der das ausgelieferte JavaScript austauschen kann, kann auch im geschützten Modus Klartext und Schlüssel abgreifen. In Zwischenablagen und Editoren können Kopien erhalten bleiben.
 
-Die Startseite bietet einen stummen Neun-Sekunden-Clip zum Gerätewechsel. Über **Tutorial ansehen** erreichst du die ausführlichere Demo mit Beispielen, Sprachausgabe, Untertiteln und einer Textanleitung in der gewählten Sprache. Die Medien werden von CopyBridge ausgeliefert. [Kurzclip auf Deutsch](https://copybridge.org/promo/clip-de.mp4) · [Short clip in English](https://copybridge.org/promo/clip-en.mp4)
+Die Startseite bietet einen Neun-Sekunden-Clip zum Gerätewechsel mit Sprachausgabe, Musik und Untertiteln. Tippe auf **Kurzvideo mit Ton**, um ihn abzuspielen. Über **Tutorial ansehen** erreichst du die ausführlichere Demo mit Beispielen und einer Textanleitung in der gewählten Sprache. Die Medien kommen direkt von CopyBridge. [Kurzclip auf Deutsch](https://copybridge.org/promo/clip-de.mp4?v=2) · [Short clip in English](https://copybridge.org/promo/clip-en.mp4?v=2)
 
 ## Produktentscheidung
 

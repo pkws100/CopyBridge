@@ -241,8 +241,8 @@ h2 {
 }
 
 .promo-demo summary {
-  min-block-size: 2rem;
-  padding-block: .2rem;
+  min-block-size: 2.75rem;
+  padding-block: .6rem;
   color: var(--accent-ink);
   cursor: pointer;
   font-weight: 650;

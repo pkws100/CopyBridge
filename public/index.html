@@ -20,10 +20,10 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=10">
+    <link rel="stylesheet" href="/style.css?v=11">
     <link rel="stylesheet" href="/assets/dark.css" media="(prefers-color-scheme: dark)" blocking="render" data-dark-theme>
     <script src="/assets/theme.js"></script>
-    <script type="module" src="/app.js?v=9"></script>
+    <script type="module" src="/app.js?v=11"></script>
     <script type="module" src="/assets/pwa.js"></script>
   </head>
   <body>
@@ -99,11 +99,16 @@
           </div>
 
           <details class="promo-demo">
-            <summary data-i18n="promoHeading">CopyBridge im Kurzvideo</summary>
+            <summary data-i18n="promoHeading">Kurzvideo mit Ton</summary>
             <video id="copybridge-promo" width="1280" height="720" controls preload="none" playsinline
-              src="/promo/clip-de.mp4" data-i18n-src="promoUrl" poster="/promo/poster-de.webp"
-              data-i18n-poster="promoPoster" aria-label="Kurzvideo über CopyBridge" data-i18n-label="promoVideoLabel"></video>
-            <p data-i18n="promoTranscript">Texte und Links zwischen iPhone, Android, Mac und Windows senden. Im Browser, ohne Anmeldung und kostenlos. Mit dem geschützten Start-QR ist die Übertragung Ende zu Ende verschlüsselt.</p>
+              src="/promo/clip-de.mp4?v=2" data-i18n-src="promoUrl" poster="/promo/poster-de.webp"
+              data-i18n-poster="promoPoster" aria-label="Kurzvideo über CopyBridge" data-i18n-label="promoVideoLabel">
+              <track id="copybridge-promo-captions" kind="captions" src="/promo/captions-de.vtt"
+                data-i18n-src="promoCaptionsUrl" srclang="de" data-i18n-srclang="promoCaptionsLanguage"
+                label="Deutsch" data-i18n-tracklabel="promoCaptionsLabel">
+            </video>
+            <p><a class="legal-link" href="/promo/clip-de.mp4?v=2" data-i18n="videoDirect" data-i18n-href="promoUrl">Video direkt öffnen (MP4)</a></p>
+            <p data-i18n="promoTranscript">Texte und Links von Gerät zu Gerät. Einfach online, ohne Anmeldung. Kostenlos. Auch per QR-Code.</p>
           </details>
 
           <section class="entry-guide" aria-labelledby="entry-guide-heading">

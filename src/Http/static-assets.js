@@ -53,6 +53,7 @@ const tutorialVideos = new Map([
 
 const localizedAttributes = {
   content: "content", href: "href", label: "aria-label", placeholder: "placeholder", poster: "poster", src: "src",
+  srclang: "srclang", tracklabel: "label",
 };
 
 function localizeApp(bytes, language) {
@@ -133,6 +134,8 @@ export async function loadStaticAssets(origin) {
     ["/promo/clip-en.mp4", "promo/clip-en.mp4", "video/mp4"],
     ["/promo/poster-de.webp", "promo/poster-de.webp", "image/webp"],
     ["/promo/poster-en.webp", "promo/poster-en.webp", "image/webp"],
+    ["/promo/captions-de.vtt", "promo/captions-de.vtt", "text/vtt"],
+    ["/promo/captions-en.vtt", "promo/captions-en.vtt", "text/vtt"],
     ...Array.from(tutorialVideos, ([path, { file }]) => [path, file, "text/html"]),
     ["/tutorial/demo.mp4", "tutorial/demo.mp4", "video/mp4"],
     ["/tutorial/demo-en.mp4", "tutorial/demo-en.mp4", "video/mp4"],

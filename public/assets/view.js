@@ -1,4 +1,4 @@
-import { getLanguage, translate } from "./i18n.js?v=9";
+import { getLanguage, translate } from "./i18n.js?v=11";
 import { drawInviteQr, formatInviteCode, quickInviteUrl } from "./invite.js?v=7";
 
 const byId = id => document.getElementById(id);
@@ -39,6 +39,20 @@ const connectionState = byId("connection-state");
 const deadlineText = byId("deadline");
 const status = byId("status");
 const promo = byId("copybridge-promo");
+const promoCaptions = byId("copybridge-promo-captions");
+const promoDetails = promo.closest("details");
+promoDetails.querySelector("summary").addEventListener("click", event => {
+  event.preventDefault();
+  promoDetails.open = !promoDetails.open;
+  if (promoDetails.open) {
+    // Keep playback inside the user's click so Safari can start it with sound.
+    promo.play().catch(() => {
+      // The native controls and the direct video link remain available.
+    });
+  } else {
+    promo.pause();
+  }
+});
 export const languageOptions = document.querySelectorAll("[data-language]");
 let notice, inviteNotice;
 
@@ -99,8 +113,11 @@ export function renderLanguage({ deadline, deviceCount, inviteSeconds } = {}) {
     element.href = translate(element.dataset.i18nHref);
   }
   if (promo.getAttribute("src") !== translate("promoUrl")) {
-    promo.src = translate("promoUrl");
     promo.poster = translate("promoPoster");
+    promoCaptions.src = translate("promoCaptionsUrl");
+    promoCaptions.srclang = translate("promoCaptionsLanguage");
+    promoCaptions.label = translate("promoCaptionsLabel");
+    promo.src = translate("promoUrl");
   }
   for (const option of languageOptions) {
     const state = option.matches("a") ? "aria-current" : "aria-pressed";
@@ -160,6 +177,7 @@ export function showInviteAction(available, disabled) {
 
 export function showRoom({ code, deadline, protectedUrl, mode = "quick" }) {
   for (const control of [controls.code, controls.draft, controls.received]) control.value = "";
+  promo.pause();
   entry.hidden = true;
   room.hidden = false;
   room.dataset.state = mode === "pending" ? "pending" : "waiting";

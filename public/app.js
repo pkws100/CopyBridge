@@ -1,5 +1,5 @@
 import { joinProtected, openSession, sessionRequest } from "./assets/api.js?v=7";
-import { setLanguage } from "./assets/i18n.js?v=9";
+import { setLanguage } from "./assets/i18n.js?v=11";
 import { normalizeInviteCode, protectedInviteUrl, takeInviteFromUrl } from "./assets/invite.js?v=7";
 import { prepareProtection, protectedRequest, verifyProtectedRoom } from "./assets/protected-room.js?v=7";
 import { editedDraft, pastedDraft, rawOffset } from "./assets/protected-text.js?v=7";
@@ -21,7 +21,7 @@ import {
   showProtectedPending,
   showReceived,
   showRoom,
-} from "./assets/view.js?v=9";
+} from "./assets/view.js?v=11";
 
 const sessionKey = "copybridge.session";
 let session, pendingEntry, pendingInvite, pollTimer, inviteTimer, expiryTimer, handshakeTimer;

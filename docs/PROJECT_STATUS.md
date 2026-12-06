@@ -4,11 +4,15 @@
 
 Für den Domainwechsel ist `https://copybridge.org` der Hauptursprung. Die App erzeugt kanonische URLs, absolute Sprach- und Vorschaulinks sowie `robots.txt` und `sitemap.xml` aus dem konfigurierten Ursprung. Der lokale Web-Build bleibt ohne Domainvorgabe nutzbar. Andere öffentliche Hostnamen werden am Reverse Proxy dauerhaft auf die entsprechende Seite des Hauptursprungs weitergeleitet.
 
-Für die Suche liefern `/de/` und `/en/` lokalisiertes HTML und eigene Suchmetadaten. Beide Seiten sind mit `hreflang` wechselseitig verknüpft. `/` bleibt der sprachabhängige Einstieg und ist als `x-default` ausgezeichnet. Auf der Startseite gibt es einen stummen Neun-Sekunden-Clip in der gewählten Sprache. Die ausführlichen Tutorials sind weiterhin separat erreichbar.
+Für die Suche liefern `/de/` und `/en/` lokalisiertes HTML und eigene Suchmetadaten. Beide Seiten sind mit `hreflang` wechselseitig verknüpft. `/` bleibt der sprachabhängige Einstieg und ist als `x-default` ausgezeichnet. Auf der Startseite gibt es einen Neun-Sekunden-Clip mit Sprachausgabe, Musik und Untertiteln in der gewählten Sprache. Die ausführlichen Tutorials sind separat erreichbar.
 
 ## Auffindbarkeit und Tutorials
 
 Die Startseiten verlinken beide Sprachfassungen auch im HTML und erklären konkrete Gerätewechsel sowie die Auswahl zwischen Einmalcode und geschütztem Start-QR. Beide Tutorialseiten haben eigene Suchbeschreibungen. Die Sitemap führt die Tutorialvideos mit ihren direkten MP4-Adressen und Vorschaubildern auf. Die gesprochenen Tutorials zeigen einen früheren Stand der Oberfläche. Die Schritte neben den Videos beschreiben die aktuellen Beitrittsarten.
+
+Ein Tipp auf **Kurzvideo mit Ton** startet die Wiedergabe. Beide Clips und beide Tutorials bieten den direkten MP4-Link neben dem Player an. Die Startseiten verwenden eine versionierte MP4-Adresse, damit Browser die neue Tonspur sofort abrufen. Die Bereichsanfragen für alle vier Videos wurden auch mit dem Safari-Profil geprüft.
+
+Die neuen Kurzclips behalten das H.264-Bild und ergänzen AAC-LC mit eigens erzeugter Musik und lokaler Piper-Sprachausgabe. Die Stimmen stammen aus [Thorsten-Voice CC0](https://huggingface.co/Thorsten-Voice/Piper-Thorsten-CC0) und [LJ Speech High](https://huggingface.co/rhasspy/piper-voices/raw/main/en/en_US/ljspeech/high/MODEL_CARD). Der Webdienst liefert die fertigen MP4- und Untertiteldateien aus und lädt keine Sprachmodelle.
 
 Die Domain ist in Google Search Console und Bing Webmaster Tools eingerichtet. Bing bestätigte am 6. Dezember 2026 die Einreichung von `https://copybridge.org/sitemap.xml` zur Verarbeitung. Die Live-URL-Prüfung bestätigte die Indexierbarkeit von `/de/` und meldete eine zweite Hauptüberschrift aus der inaktiven Sitzungsansicht. Die Startseiten haben jetzt jeweils nur eine Hauptüberschrift.
 
