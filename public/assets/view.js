@@ -1,4 +1,4 @@
-import { getLanguage, translate } from "./i18n.js?v=4";
+import { getLanguage, translate } from "./i18n.js?v=5";
 import { drawInviteQr, formatInviteCode } from "./invite.js";
 
 const byId = id => document.getElementById(id);
@@ -13,6 +13,8 @@ export const controls = {
   send: byId("send"),
   received: byId("received"),
   copy: byId("copy"),
+  inviteCode: byId("invite"),
+  copyInvite: byId("copy-invite"),
   resumeUnavailable: byId("resume-unavailable"),
   end: byId("end"),
   endConfirmation: byId("end-confirmation"),
@@ -24,19 +26,24 @@ export const controls = {
 const entry = byId("entry");
 const termsBanner = byId("terms-banner");
 const room = byId("room");
-const invite = byId("invite");
 const invitePanel = byId("invite-panel");
 const inviteQr = byId("invite-qr");
+const inviteCopyStatus = byId("invite-copy-status");
 const inviteRemaining = byId("invite-remaining");
 const connectionState = byId("connection-state");
 const deadlineText = byId("deadline");
 const status = byId("status");
 export const languageOptions = document.querySelectorAll(".language-option");
-let notice;
+let notice, inviteNotice;
 
 export function note(key) {
   notice = key;
   status.textContent = notice ? translate(notice) : "";
+}
+
+export function noteInviteCopy(key) {
+  inviteNotice = key;
+  inviteCopyStatus.textContent = key ? translate(key) : "";
 }
 
 export function showConnection(deviceCount) {
@@ -84,6 +91,7 @@ export function renderLanguage({ deadline, deviceCount, inviteSeconds } = {}) {
   showDeadline(deadline);
   showInviteRemaining(inviteSeconds);
   note(notice);
+  noteInviteCopy(inviteNotice);
 }
 
 export function setEntryDisabled(disabled) {
@@ -100,7 +108,9 @@ export function renderTerms(visible) {
 
 export function showInvite(code) {
   const groupedCode = formatInviteCode(code);
-  invite.textContent = groupedCode;
+  controls.inviteCode.value = groupedCode;
+  controls.copyInvite.disabled = !groupedCode;
+  noteInviteCopy();
   if (invitePanel) invitePanel.hidden = !groupedCode;
   if (inviteQr) inviteQr.hidden = !drawInviteQr(inviteQr, groupedCode ? code : "");
   showInviteRemaining();

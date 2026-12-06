@@ -1,10 +1,11 @@
 import { openSession, sessionRequest } from "./assets/api.js";
-import { setLanguage } from "./assets/i18n.js?v=4";
+import { setLanguage } from "./assets/i18n.js?v=5";
 import { normalizeInviteCode, takeInviteFromUrl } from "./assets/invite.js";
 import {
   controls,
   languageOptions,
   note,
+  noteInviteCopy,
   renderLanguage,
   renderTerms,
   resetView,
@@ -16,7 +17,7 @@ import {
   showPaired,
   showReceived,
   showRoom,
-} from "./assets/view.js?v=4";
+} from "./assets/view.js?v=5";
 
 const sessionKey = "copybridge.session";
 let session, pendingEntry, pendingInvite, pollTimer, inviteTimer, expiryTimer;
@@ -372,18 +373,29 @@ controls.send.addEventListener("click", async () => {
   }
 });
 
-controls.copy.addEventListener("click", async () => {
+async function copyField(field, button, { copied, fallback, announce = note }) {
   const current = session;
-  if (!current || controls.copy.disabled) return;
+  const value = field.value;
+  if (!current || current.ending || button.disabled || !value) return;
   try {
-    await navigator.clipboard.writeText(controls.received.value);
-    if (session === current) note("copied");
+    await navigator.clipboard.writeText(value);
+    if (session === current && !current.ending && field.value === value) announce(copied);
   } catch {
-    if (session !== current) return;
-    controls.received.focus();
-    controls.received.select();
-    note("copyFallback");
+    if (session !== current || current.ending || field.value !== value) return;
+    field.focus();
+    field.select();
+    announce(fallback);
   }
+}
+
+controls.copy.addEventListener("click", () => {
+  void copyField(controls.received, controls.copy, { copied: "copied", fallback: "copyFallback" });
+});
+
+controls.copyInvite.addEventListener("click", () => {
+  void copyField(controls.inviteCode, controls.copyInvite, {
+    copied: "inviteCopied", fallback: "inviteCopyFallback", announce: noteInviteCopy,
+  });
 });
 
 controls.end.addEventListener("click", () => {
