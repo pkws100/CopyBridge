@@ -1,8 +1,8 @@
 # CopyBridge
 
-**Text und Links zwischen Geräten übertragen — ohne Konto, ohne Installation, ohne App.**
+**Texte, Links und Dateien zwischen Geräten übertragen. Direkt im Browser, ohne Konto.**
 
-Auf beiden Geräten dieselbe Seite öffnen, den achtstelligen Einmalcode eingeben oder den geschützten QR-Code scannen, Text senden. Die Sitzung endet spätestens zehn Minuten nach dem Start. Jedes beteiligte Gerät kann sie vorher für alle löschen.
+Öffne CopyBridge auf beiden Geräten. Tritt per achtstelligem Einmalcode oder geschütztem QR-Code bei und sende Text oder im öffentlichen Pilottest eine Beispieldatei bis 5 MB. Die Sitzung endet spätestens zehn Minuten nach dem Start. Jedes beteiligte Gerät kann sie vorher für alle löschen.
 
 **Dienst:** [CopyBridge](https://copybridge.org/) · [Deutsch](https://copybridge.org/de/) · [English](https://copybridge.org/en/) · **Lizenz:** GPL-2.0 · **Selbst betreiben:** [Lokaler Betrieb](#lokaler-betrieb)
 
@@ -10,17 +10,17 @@ Auf beiden Geräten dieselbe Seite öffnen, den achtstelligen Einmalcode eingebe
 
 > **Im Schnellmodus kann der Server den Text lesen.** HTTPS schützt die Übertragung bis zum Betreiber; dort liegt der Text im Klartext im Arbeitsspeicher. Sende in diesem Modus keine Passwörter, Schlüssel oder vertraulichen Daten.
 >
-> **Der geschützte Modus verschlüsselt Ende zu Ende.** Er gilt für den QR-Code und den Einladungslink, verbindet zwei Geräte und ist für Zugangsdaten gedacht. Ein Betreiber, der das ausgelieferte JavaScript austauschen kann, kann auch dort Klartext und Schlüssel abgreifen.
+> **Der geschützte Modus verschlüsselt Ende zu Ende.** Er gilt für den Start-QR-Code und seinen Einladungslink und verbindet zwei Geräte. Ein Betreiber, der das ausgelieferte JavaScript austauschen kann, kann auch dort Klartext und Schlüssel abgreifen.
 >
-> Ein unabhängiges Sicherheitsreview steht für beide Modi aus.
+> Ein unabhängiges Sicherheitsreview steht für beide Modi aus. Verwende im öffentlichen Pilottest Beispieldaten.
 
 ## In English
 
-CopyBridge moves text and links between browsers. Enter the eight-character code for quick mode with up to four devices. Scan the protected QR code or open its invitation link for an end-to-end encrypted session between two devices. The first successful join locks in the mode. Either mode ends no later than ten minutes after start, and any participant can delete it early.
+CopyBridge moves text, links and files between devices in the browser, without an account. Enter the eight-character code for quick mode with up to four devices. Scan the protected start QR code or open its invitation link for an end-to-end encrypted session between two devices. The first successful join sets the mode. Either mode ends no later than ten minutes after start, and any participant can end and delete it early.
 
-Instances can enable files and photos up to 5 MB each. Choose a file, confirm **Send file**, then save or share it on the receiving device. Supported browsers can copy eligible PNG images. The quick-mode relay can read files and filenames. Protected mode encrypts both end to end. The public pilot is available for sample files while device testing and independent review continue. [File transfer profile](docs/FILE_TRANSFER.md)
+The public pilot supports up to two sample files per session, up to 5 MB each. The file channel is off by default on self-hosted instances. Choose a file, confirm **Send file**, then save or share it on the receiving device. Supported browsers can copy eligible PNG images. The quick-mode relay can read files and filenames. Protected mode encrypts both end to end. [File transfer profile](docs/FILE_TRANSFER.md)
 
-To share a file into CopyBridge on Android, first connect both devices in the web app installed via Chrome. Then select **Share → CopyBridge** in the source app. Check the draft in CopyBridge and tap **Send file**. **Open image** previews received PNG or JPEG files within the current session. On iPhone, use **Choose file** to import a PDF saved in Files.
+To share a file into CopyBridge on Android, connect the Chrome-installed CopyBridge web app to the receiving device. The receiver can use a regular browser tab. Then select **Share → CopyBridge** in the source app, review the draft in CopyBridge and tap **Send file**. **Open image** previews received PNG or JPEG files within the current session. On iPhone, save a PDF from the source app to Files and use **Choose file** in CopyBridge.
 
 If you have yet to accept the terms, selecting **Start session**, **Join** or **Scan QR code** opens the terms dialog. Choose **Accept and continue** to carry out that action or **Cancel** to return to the button or code field. For an in-app scan, the browser may then ask for camera access. To join from a direct invitation link, accept in the notice on the start page if prompted. Use the red **End and delete for everyone** button and confirm to end a session.
 
@@ -47,13 +47,13 @@ Wähle in der geöffneten oder installierten Web-App unter **Beitreten** die Opt
 
 Jedes teilnehmende Gerät kann über die rote Schaltfläche **Für alle beenden und löschen** die Sitzung vorzeitig beenden. Nach der Bestätigung entfernt der Server die Sitzungsdaten und Texte sofort. Die anderen Geräte leeren ihre CopyBridge-Anzeige beim nächsten Kontakt mit dem Server.
 
-## Dateien und Bilder in der Testinstanz
+## Dateien und Bilder
 
 Wähle in einer verbundenen Sitzung **Datei wählen** oder **Bild wählen** und danach **Datei senden**. Bis zu zwei Dateien mit je höchstens 5 MB lassen sich pro Sitzung übertragen. Am Ziel stehen **Bild öffnen** für die Vorschau von PNG und JPEG in derselben Sitzung, **Speichern**, unterstütztes System-**Teilen** und **Bild kopieren** für geeignete PNGs bereit. Im Schnellmodus sind Dateien und Dateinamen für den Server lesbar. Im geschützten Modus verschlüsseln die beiden Browser den gesamten Dateirahmen Ende zu Ende.
 
-Unter Android verbindest du zuerst beide Geräte in der über Chrome installierten Web-App. Wähle anschließend in der Quell-App **Teilen → CopyBridge**, prüfe den Dateientwurf und tippe erst danach auf **Datei senden**. Das Teilen-Menü auf dem iPhone kann Dateien an native App-Erweiterungen übergeben. Für PDFs aus Genius Scan wählst du auf dem iPhone **In Dateien sichern** und anschließend in CopyBridge **Datei wählen**.
+Verbinde die über Chrome installierte Android-Web-App mit dem zweiten Gerät. Auf dem zweiten Gerät genügt ein normaler Browser-Tab. Wähle in der Android-Quell-App **Teilen → CopyBridge**, prüfe den Dateientwurf und tippe auf **Datei senden**. Für PDFs aus Genius Scan wählst du auf dem iPhone **In Dateien sichern** und anschließend in CopyBridge **Datei wählen**.
 
-Dateien übernehmen die ursprüngliche Zehn-Minuten-Frist. Beim bestätigten Beenden werden Dateien und Reservierungen mit der Sitzung gelöscht. Gespeicherte oder geteilte Kopien bleiben auf den beteiligten Geräten. Der Dateikanal ist standardmäßig deaktiviert und lässt sich auf einer isolierten Testinstanz erproben. [Dateiprofil und Anleitung für die Testinstanz](docs/FILE_TRANSFER.md)
+Dateien übernehmen die ursprüngliche Zehn-Minuten-Frist. Beim bestätigten Beenden werden Dateien und Reservierungen mit der Sitzung gelöscht. Gespeicherte oder geteilte Kopien bleiben auf den beteiligten Geräten. Auf CopyBridge.org ist der Dateikanal für den Pilottest freigeschaltet. Eigene Installationen starten standardmäßig mit deaktiviertem Dateikanal. [Dateiprofil und lokale Abnahme](docs/FILE_TRANSFER.md)
 
 ## Sprache, Design und Anzeige
 
@@ -67,7 +67,7 @@ Die Startseite bietet einen Neun-Sekunden-Clip zum Gerätewechsel mit Sprachausg
 
 ## Produktentscheidung
 
-Der HTTPS-MVP aus PR #2 ist der Schnellmodus. CB-002 ergänzt den geschützten Modus anhand des [QR-Profils](docs/PROTECTED_PROFILE.md). Die bewusste Freigabe besteht im Anzeigen beziehungsweise Scannen der Einladung. Die kryptografische Bestätigung beider Seiten bleibt Voraussetzung für jeden Transfer. [Protokollanforderungen](docs/SECURITY_AND_PROTOCOL.md)
+Der HTTPS-MVP aus PR #2 ist der Schnellmodus. CB-002 ergänzt den geschützten Modus anhand des QR-Profils. Die bewusste Freigabe besteht beim QR-Beitritt im Anzeigen beziehungsweise Scannen der Einladung. Im geschützten Modus geht die automatische kryptografische Bestätigung beider Seiten jedem Transfer voraus. [QR-Profil](docs/PROTECTED_PROFILE.md) · [Protokollanforderungen](docs/SECURITY_AND_PROTOCOL.md)
 
 ## Lokaler Betrieb
 
@@ -77,7 +77,7 @@ Für HTTPS setzt der Betreiber HTTPS_ORIGIN auf den exakten Ursprung und kombini
 
 ## Bereitstellung
 
-Änderungen gehen nach Review und bestandenen **HTTPS MVP acceptance** und **Protected QR acceptance** aus dem Pull Request auf `main`. Beim Fast-Forward entspricht `main` danach dem geprüften PR-Kopf. Der VPS prüft `main` alle 45 Sekunden und stellt den App-Container aus diesem Commit bereit. Der Wechsel erhält offene Sitzungen in Redis. Die öffentliche Betriebsprüfung erfolgt über [CopyBridge Readiness](https://copybridge.org/health/ready). Suchmaschinen finden die öffentlichen HTML-Seiten über die [Sitemap](https://copybridge.org/sitemap.xml).
+Änderungen gehen nach Review und bestandenen **HTTPS MVP acceptance**, **Protected QR acceptance** und **File transfer acceptance** aus dem Pull Request per Fast-Forward auf `main`. Der VPS prüft `main` alle 45 Sekunden und baut den App-Container aus dem übernommenen Commit. Bei einem reinen App-Wechsel laufen offene Redis-Sitzungen bis zu ihrer ursprünglichen Frist weiter. [Betriebs- und Abnahmeanleitung](docs/ABNAHME_UND_DEPLOYMENT.md) · [Öffentliche Readiness](https://copybridge.org/health/ready) · [Sitemap](https://copybridge.org/sitemap.xml)
 
 ## Überwachung
 
@@ -144,7 +144,7 @@ In der gestarteten Web-App zwischenspeichert der Service Worker ausschließlich 
 
 ## Web-Build für Capacitor
 
-Nach `npm ci --ignore-scripts` erzeugt `npm run build:web` in `dist/` dieselben Web-Dateien, die der Server ausliefert. Das Verzeichnis enthält `index.html`, Module, Icons, Manifest und die Rechtstexte und kann später als `webDir` eines Capacitor-Projekts verwendet werden. [Capacitor-Buildanleitung](https://capacitorjs.com/docs/v8/getting-started)
+Nach `npm ci --ignore-scripts` erzeugt `npm run build:web` in `dist/` ein Web-Paket mit `index.html`, Modulen, Icons, Manifest und Rechtstexten. Der Build ist unabhängig vom öffentlichen Ursprung und kann später als `webDir` eines Capacitor-Projekts verwendet werden. Die Android-Dateiübergabe aus dem Teilen-Menü setzt die freigeschaltete Server-Web-App voraus. [Capacitor-Buildanleitung](https://capacitorjs.com/docs/v8/getting-started)
 
 Für eine native App sind der HTTPS-API-Ursprung im API-Modul, die öffentlichen QR-Links und die Zwischenablage gezielt an die native Umgebung anzubinden. Der QR-Scanner braucht dort auch die Kamerafreigabe der jeweiligen Plattform. Der Browserbetrieb nutzt die bestehende Origin-Prüfung. Bei der späteren Anbindung bleiben Teilnehmer-Tokens im Arbeitsspeicher. [Capacitor-Konfiguration](https://capacitorjs.com/docs/v8/config) · [Capacitor-Zwischenablage](https://capacitorjs.com/docs/v8/apis/clipboard)
 
@@ -160,4 +160,4 @@ Der Browser-Einstieg in `public/app.js` steuert die Sitzung. `public/assets/` tr
 - Die ursprüngliche Frist gilt auch beim Neuladen, Einladen und Beitreten. Es gibt maximal 1000 gleichzeitige Sitzungen, 8192 UTF-8-Byte je Text, 32 Texte pro Gerät und insgesamt 64 Texte pro Sitzung. Pro Minute gelten global 360000 Anfragen, 2000 Sitzungsstarts und 1600 Beitrittsversuche sowie pro TCP-Gegenstelle 30 Sitzungsstarts und 60 Beitrittsversuche. Hinter einem Proxy teilen sich Nutzer dessen Kontingent. Behauptete Weiterleitungsheader haben keine Wirkung.
 - Der Redis-Datensatz mit den Nachrichten und der zugehörige Eintrag im Kapazitätsindex verfallen zur ursprünglichen Sitzungsfrist. Beim Beenden entfernt Redis beide sowie die noch vorhandenen Einmalcode-Zuordnungen. Eine berechtigte Löschung funktioniert auch am Redis-Speicherlimit. Redis kann den freigegebenen Arbeitsspeicher für neue Sitzungen wiederverwenden.
 - CopyBridge führt je UTC-Tag fünf Summen: Aufrufe der Startseite, gestartete Sitzungen, beigetretene Geräte, gesendete Texte und vorzeitig gelöschte Sitzungen. Gespeichert wird nur die Zahl. Es gibt keine Kennung je Besucher, kein Cookie, keine Wiedererkennung und keinen Analysedienst. Fünf Schlüssel je Tag laufen nach 90 Tagen ab, der Speicherbedarf wächst also nicht mit der Zahl der Nutzer. Die Summen sind nicht über HTTP abrufbar. In einer Arbeitskopie des Repositorys zeigt sie `sh scripts/stats.sh [Tage]`, aufgerufen im Verzeichnis der Compose-Datei. Wer ohne Arbeitskopie bereitstellt, kann das Skript aus dem Git-Stand in die Shell leiten. Redis läuft ohne RDB und AOF: eine Auslieferung der App lässt die Summen stehen, ein Neustart von Redis setzt sie auf null.
-- Die Browseroberfläche zeigt empfangene Daten als Text. Kopieren erfolgt auf Klick. Bei gesperrtem Clipboard-Zugriff markiert sie den Text für das Gerätemenü. App und Redis verwenden keine persistierten Container-Logs. Redis arbeitet mit einem 768-MiB-Datenlimit im Arbeitsspeicher und ohne RDB, AOF, Slowlog und Crash-Diagnosen. Die Container deaktivieren Swap und Core-Dumps. Infrastruktur-Snapshots und die Konfiguration des vorgeschalteten Proxys gehören zur Betriebsprüfung.
+- Die Browseroberfläche zeigt empfangene Texte als Text. Die Vorschau für PNG und JPEG öffnet sich erst auf Klick. Bei gesperrtem Clipboard-Zugriff markiert die Oberfläche den Text für das Gerätemenü. App und Redis verwenden keine persistierten Container-Logs. Redis arbeitet mit einem 768-MiB-Datenlimit im Arbeitsspeicher und ohne RDB, AOF, Slowlog und Crash-Diagnosen. Die Container deaktivieren Swap und Core-Dumps. Infrastruktur-Snapshots und die Konfiguration des vorgeschalteten Proxys gehören zur Betriebsprüfung.

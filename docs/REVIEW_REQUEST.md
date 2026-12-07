@@ -6,13 +6,17 @@ repository is German-first. The protocol itself is specified in
 [PROTECTED_PROFILE.md](PROTECTED_PROFILE.md); this file states what we claim,
 what we do not claim, and where we think the soft spots are.
 
-CopyBridge moves short text between two browsers. No accounts, no database, no
-persistence. Sessions live in Redis without RDB or AOF and expire ten minutes
-after they start. The service runs at <https://copybridge.org>, the code is
-GPL-2.0, and there has been **no independent security review**. That is what we
-are asking for.
+CopyBridge transfers short text between browsers without accounts. Sessions use
+Redis with RDB and AOF disabled and expire no later than ten minutes after they
+start. Both text modes are available on the public service. The code is
+GPL-2.0. Independent security review is pending. [CopyBridge](https://copybridge.org/)
 
-The separate [file transfer profile](FILE_TRANSFER.md) can be exercised on an isolated test instance. Its release needs review of the attachment key separation and replay handling, the quick-mode plaintext boundary, and the original session expiry across the proxy, application and Redis. Test vectors cover the binary envelope alongside the existing text profile.
+File transfer is enabled on the public service for a pilot with sample files.
+Review the attachment key separation and replay handling, the quick-mode
+plaintext boundary, and the original session expiry across the proxy,
+application and Redis. The independent test vectors cover the binary envelope
+and text profile. Run adversarial tests against an isolated instance.
+[File transfer profile and local test setup](FILE_TRANSFER.md)
 
 ## The two modes
 
@@ -41,11 +45,15 @@ For the protected mode only, and only against a relay that serves the
 3. The relay cannot complete the handshake in place of the invited device. It
    does not know the 256-bit invitation secret, so it cannot produce the
    role- and transcript-bound HMAC proof.
-4. No message is sent or displayed before both sides' key confirmations are
-   present and verified. This is enforced in the browser **and** in the Lua
-   script on the relay.
-5. A completed session leaves nothing behind: ephemeral ECDH keys per session,
-   no key material in `localStorage`, `sessionStorage` or IndexedDB.
+4. Each browser requires its own published confirmation and a cryptographically
+   verified peer confirmation before sending or displaying a message. The Lua
+   script binds confirmations to participant roles and enables message routes
+   only after both confirmations have been published. Cryptographic verification
+   takes place in the browsers.
+5. Session records in Redis expire by the original deadline. Any participant can
+   delete those records earlier. Ephemeral ECDH keys stay in the corresponding
+   page's memory. Copies in a participant's clipboard or saved files remain
+   under that participant's control.
 
 ## What we explicitly do not claim
 
@@ -54,9 +62,9 @@ For the protected mode only, and only against a relay that serves the
   the delivered JavaScript gets plaintext and keys. This is inherent to
   browser-delivered end-to-end encryption and is stated in the README and the
   privacy notice. We consider it a limitation, not a solved problem.
-- **No identity.** Possession of the invitation secret is the only
-  authentication. It proves that a device saw the starter's screen or received
-  the link; it proves nothing about who operates that device.
+- **No identity.** The authentication proves possession of the invitation secret.
+  The device may have scanned the starter's screen, opened the invitation link,
+  or received a forwarded copy.
 - **No anonymity.** The relay sees IP addresses, timing and ciphertext sizes.
 - **No protection against a compromised endpoint**, browser extension,
   recipient copies or a screen photographed by a bystander.
@@ -71,26 +79,25 @@ them found as surprises.
 1. **The deliberate-release interpretation.** Our own requirements document
    asks for mutual key confirmation *and* a deliberate user release before
    activation. We treat the act of displaying the invitation and the act of
-   scanning that specific screen as the release, and we deliberately added no
-   confirmation dialog, because an extra tap buys nothing when the entropy is
-   already in the QR code. The key confirmation stayed automatic and
-   mandatory. We think this is sound; we may be wrong, and this was a product
-   decision made against the written requirement, not an oversight.
+   scanning that specific screen or opening a deliberately shared invitation
+   link as the release. Key confirmation is automatic and mandatory. This
+   interpretation is a documented product decision and an open review question.
+   [CB-002, section 5](CODEX_AUFTRAG_E2EE.md)
 2. **The relay can deny the protected mode.** It generates and stores the
    rendezvous id, so it can occupy the guest slot with its own public key.
-   It cannot authenticate, so the room is deleted after the 60-second
-   handshake deadline and the short code is already revoked — the result is
-   denial of service, not a downgrade and not a read. We believe fail-closed is
-   the right trade here, but the asymmetry is worth a second opinion.
+   The substitute key fails authentication and the short code has already been
+   revoked. An incomplete handshake expires within 60 seconds or at the original
+   session deadline, whichever comes first. The review should assess this
+   denial-of-service tradeoff.
 3. **IV construction.** The 96-bit IV is eight zero bytes followed by a 32-bit
    sequence counter. Uniqueness rests entirely on the traffic key being
    distinct per session *and* per direction. If that separation were ever
    broken, nonce reuse would follow immediately.
-4. **No rekeying.** 32 messages per direction per session, then the session is
-   done. We chose a hard cap over rekeying complexity.
-5. **The invitation link is the key.** A copied link carries the full secret.
-   The browser strips the fragment via `history.replaceState` on arrival, but
-   the starter's clipboard is outside our reach.
+4. **No rekeying.** Each direction has a cap of 32 text messages per session.
+   Reaching the cap stops further text sends in that direction.
+5. **The invitation link carries the pairing secret.** A copied link includes
+   the full secret. The browser strips the fragment via `history.replaceState`
+   on arrival. A copy may remain in the starter's clipboard.
 
 ## Reproducing the byte contract in five minutes
 
@@ -119,16 +126,18 @@ request body, nor the container logs — while asserting that the ciphertext
 |---|---|
 | Protocol | [PROTECTED_PROFILE.md](PROTECTED_PROFILE.md) |
 | Requirements and threat model | [SECURITY_AND_PROTOCOL.md](SECURITY_AND_PROTOCOL.md) |
-| Browser crypto | `public/assets/protected-crypto.js` (~145 lines) |
-| Handshake state machine | `public/assets/protected-room.js` |
-| Relay authorization | `src/session.lua`, `src/server.js` |
-| Test vector and probes | `tests/protected-profile/`, `tests/protected_acceptance.py` |
+| Browser crypto | [protected-crypto.js](../public/assets/protected-crypto.js) |
+| Handshake state machine | [protected-room.js](../public/assets/protected-room.js) |
+| Relay authorization | [session.lua](../src/session.lua) and [server.js](../src/server.js) |
+| Test vector and probes | [Protected profile tests](../tests/protected-profile/) and [protected_acceptance.py](../tests/protected_acceptance.py) |
 
 ## How to report
 
-Please use GitHub's private vulnerability reporting, as described in
-[SECURITY.md](../SECURITY.md). Please run intrusive tests against a local
-instance rather than the public service — `docker compose up` is enough.
+Report findings privately using the process in [SECURITY.md](../SECURITY.md).
+Use a local instance for intrusive tests. Start the text instance with
+`docker compose up --build -d --wait` and open `http://localhost:8080`.
+CopyBridge serves this local HTTP exception on loopback. The file acceptance
+setup uses an isolated TLS proxy and Redis. [File test setup](FILE_TRANSFER.md)
 
 Findings about the design are as welcome as findings about the code. So is the
 answer that the whole approach is unsound; we would rather hear it now.

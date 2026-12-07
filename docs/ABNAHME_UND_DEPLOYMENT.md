@@ -1,10 +1,10 @@
 # CopyBridge — Abnahme und Docker-Deployment
 
-## Betrieb des aktuellen HTTPS-MVP
+## Betrieb des aktuellen Dienstes
 
-CB-002 liegt seit dem 6. Dezember 2026 auf `main` und ist im laufenden Dienst aktiv. Die getrennte Abnahme `Protected QR acceptance` verwendet dieselbe isolierte Loopback-TLS-Compose-Umgebung wie die unveränderte Schnellmodus-Abnahme. Details zur Reproduktion und zu den offenen Freigabepunkten stehen im [geschützten Protokollprofil](PROTECTED_PROFILE.md) und im [Projektstatus](PROJECT_STATUS.md).
+Der öffentliche Pilottest auf CopyBridge.org verarbeitet Text und Dateien. Der Schnellmodus per Tippcode verbindet bis zu vier Geräte und der Relay kann Inhalte lesen. Der geschützte Modus per Start-QR oder Einladungslink verbindet zwei Geräte und verschlüsselt Inhalte und Dateinamen Ende zu Ende. Beide Modi behalten die feste Zehn-Minuten-Frist. Verwende im Pilottest Beispieldaten. [Projektstatus](PROJECT_STATUS.md) · [Geschütztes Protokollprofil](PROTECTED_PROFILE.md) · [Dateiprofil](FILE_TRANSFER.md)
 
-Der Dienst auf `main` verarbeitet Text über HTTPS. Der Schnellmodus über den Tippcode verbindet bis zu vier Geräte je Sitzung, der geschützte Modus über den Start-QR oder seinen Einladungslink zwei Geräte Ende zu Ende verschlüsselt. Die folgenden nummerierten Abschnitte dokumentieren das eigenständige E2EE-Konzept CB-001; das ausgelieferte geschützte Protokoll steht im [geschützten Protokollprofil](PROTECTED_PROFILE.md). Die Bedien- und Betriebsangaben für die ausgelieferte Textversion stehen im Projektstatus und in der README. [Projektstatus](PROJECT_STATUS.md) · [README](../README.md)
+Für den lokalen Start gilt Docker Compose ab Version 2.24.4.
 
 ```bash
 docker compose config --quiet
@@ -13,8 +13,16 @@ docker compose ps
 curl --fail http://localhost:8080/health/ready
 ```
 
-- Prüfe Änderungen in einem Pull Request mit **HTTPS MVP acceptance**, **Protected QR acceptance** und Review. Übernimm den geprüften PR-Kopf per Fast-Forward nach `main`. Das VPS-Deployment prüft `main` im 45-Sekunden-Takt und erstellt das Image aus dem übernommenen Commit. Der App-Wechsel erhält aktive Sitzungen in Redis. Gleiche Commit und laufendes Image ab und prüfe die Betriebsbereitschaft. [Öffentliche Readiness](https://copybridge.org/health/ready)
+Die Standardkonfiguration bindet die App nur an Loopback. Redis erhält keinen veröffentlichten Port. Für Dateien setzt du beim Start `COPYBRIDGE_FILES=1`. Für die Reproduktion der Datei-Abnahme mit TLS und ohne veröffentlichte App- oder Redis-Ports verwende den isolierten Compose-Aufbau. [Dateiprofil](FILE_TRANSFER.md)
+
+### GitHub und VPS
+
+- Prüfe Änderungen in einem Pull Request mit **HTTPS MVP acceptance**, **Protected QR acceptance** und **File transfer acceptance**. Übernimm nach dem Review den geprüften PR-Kopf per Fast-Forward nach `main`. Das VPS-Deployment prüft `main` im 45-Sekunden-Takt und baut das App-Image aus dem übernommenen Commit.
+- Der VPS aktiviert das Image und prüft die Betriebsbereitschaft. Schlägt die Aktivierung fehl, versucht das Deployment, das vorherige Image wieder zu starten. Gleiche nach einem Rollout den Commit auf `main` mit dem laufenden Image und der öffentlichen Readiness ab. Ein reiner App-Wechsel erhält aktive Redis-Sitzungen. Ein Redis-Neustart beendet sie. [Öffentliche Readiness](https://copybridge.org/health/ready)
 - Die App liest den exakten öffentlichen HTTPS-Ursprung aus `PUBLIC_ORIGIN`. Bei Einsatz von `compose.proxy.yaml` setzt du `HTTPS_ORIGIN`. Die Compose-Ergänzung übergibt den Wert als `PUBLIC_ORIGIN` an den Container. Der Proxy leitet diesen Host an die App weiter. Daraus erzeugt die App kanonische URLs, absolute Sprach- und Vorschaulinks sowie die Sitemap. HTTPS-Aliase erhalten eigene gültige Zertifikate und leiten den ursprünglichen Pfad und die Query dauerhaft an den Hauptursprung weiter. Die interne Bereitschaftsprobe und `MONITOR_ORIGIN` verwenden den Hauptursprung. Bei einem Wechsel des Browser-Ursprungs bleiben alte Tab-Sitzungsdaten an ihren ursprünglichen Ursprung gebunden.
+
+### Aktuelle Geräteabnahme
+
 - Prüfe das Neuladen einer wartenden und einer verbundenen Schnellmodus-Sitzung im selben Tab. Nach der Wiederaufnahme gelten die ursprüngliche Ablaufzeit und der zuletzt empfangene Text. Senden und Empfangen müssen wieder möglich sein. Der Tab-Eintrag enthält ausschließlich Kennung, Teilnehmertoken und Ablaufzeit. Prüfe den regulären Ablauf, das Entfernen lokaler Sitzungsdaten und den verworfenen Entwurf. Im geschützten Modus beendet Neuladen die lokale Verbindung und zeigt einen Hinweis an.
 - Wechsle in der installierten Android-Web-App nach dem Kopieren eines empfangenen Texts zu einer anderen App, füge ihn dort ein und kehre zurück. Prüfe in beiden Modi denselben empfangenen Text, dieselbe Frist und den erneuten Transfer in beide Richtungen. Die Browserabnahme führt einen Wechsel mit im Speicher gehaltener Seite und eine unterbrochene Statusabfrage im geschützten Modus nach. Prüfe auf dem Gerät auch den Ablauf während eines App-Wechsels und einen erzwungenen Neustart.
 - Prüfe auf einer frischen Seite in beiden Sprachen **Sitzung starten**, **Beitreten** und **QR-Code scannen**. Bis zur Zustimmung bleiben Sitzungsanfragen und Kamerazugriff aus. **Akzeptieren und weiter** führt die gewählte Aktion direkt aus. Beim Beitritt mit leerem oder ungültigem Code bleibt die Eingabeprüfung aktiv. **Abbrechen** und Escape verwerfen die Aktion und geben den Fokus an die Schaltfläche oder das Codefeld zurück. Prüfe auch, dass die Zustimmung für die geöffnete Seite gilt. Ein direkt geöffneter Einladungslink führt nach Bestätigung im Hinweis auf der Startseite automatisch zum Beitritt.
@@ -23,29 +31,22 @@ curl --fail http://localhost:8080/health/ready
 - Prüfe Abbrechen und Bestätigen der Löschaktion von einem teilnehmenden Gerät. Nach Bestätigung müssen Datensatz, Kapazitätsindex und verbleibende Einmalcode-Zuordnungen in Redis entfernt sein. Andere Teilnehmer müssen beim nächsten Kontakt das Sitzungsende anzeigen und ihre lokale Anzeige leeren. Ein abgelehnter oder unterbrochener Löschversuch darf keinen Erfolg anzeigen.
 - Prüfe in Hell und Dunkel die roten Schaltflächen für das Beenden und Bestätigen und den anfänglichen Dialogfokus auf **Abbrechen**. Teste Senden und Kopieren nach einer Statusmeldung auf einem schmalen Handy, im kurzen Querformat, auf Tablet und Desktop. Prüfe bei gemeldeten Foldable-Segmenten Buch- und Tischmodus sowie die freie Bedienbarkeit neben dem Scharnier.
 
-Der Dateikanal bleibt bei der regulären Bereitstellung standardmäßig deaktiviert. Für die isolierte TLS-Abnahme, die Proxy-Prüfung auf temporäre Dateien und die Geräteabnahme gilt das [Dateiprofil](FILE_TRANSFER.md). Prüfe auf dem VPS den tatsächlich erzeugten Proxy-Block und das unabhängige Sicherheitsreview vor einer öffentlichen Freischaltung.
+- Verbinde die installierte Android-Web-App mit einem zweiten Gerät. Wähle eine Beispieldatei in der Quell-App über **Teilen → CopyBridge**. Prüfe, dass sie als Entwurf erscheint und erst durch **Datei senden** übertragen wird. Teste auch einen vorhandenen Entwurf und dieselbe Sitzungsfrist nach der Rückkehr zur App.
+- Sende ein PNG oder JPEG von Windows an ein iPhone. Wähle **Bild öffnen**, schließe die Vorschau und sende in derselben Sitzung zurück. Prüfe die ursprüngliche Frist, den Textentwurf und das Schließen der Vorschau, wenn das Gegengerät die Sitzung für alle beendet.
 
-## 1. Ziel: Installation ohne manuelle PHP-/Redis-Einrichtung
+Der öffentliche Pilottest verwendet den freigeschalteten Dateikanal. Bei eigenen Installationen ist er standardmäßig deaktiviert. Prüfe bei Aktivierung den tatsächlichen Proxy-Block für den Dateikanal und den separaten Rückfallpfad `/share-target/`. Automatisierte Browserprofile und der Gerätestand sind getrennt dokumentiert. Das unabhängige Sicherheitsreview steht aus. [Dateiprofil](FILE_TRANSFER.md) · [Projektstatus](PROJECT_STATUS.md)
 
-Codex liefert Dockerfile, compose.yaml, .env.example, .dockerignore, .gitignore, Webserver- und Redis-Konfiguration sowie eine tatsächlich geprüfte Anleitung. Kein produktives Deployment ohne ausdrücklichen Auftrag. Docker Compose v2 und ein vorhandener VPS mit Docker werden vorausgesetzt; Installation des Docker-Daemons auf dem Host ist nicht Bestandteil des Containers.
+## Historische Abnahmespezifikation für CB-001
 
-Zielablauf nach Implementierung:
+Die folgenden Abschnitte halten die ursprünglichen Ziele und Prüfanforderungen fest. Die aktuelle Betriebsanleitung steht oben. Das veröffentlichte QR-Profil und die Auslegung der Nutzerfreigabe sind in CB-002 dokumentiert. [CB-002](CODEX_AUFTRAG_E2EE.md) · [QR-Profil](PROTECTED_PROFILE.md)
 
-```bash
-git clone https://github.com/pkws100/CopyBridge.git
-cd CopyBridge
-cp .env.example .env
-# .env lokal prüfen/anpassen
-docker compose config --quiet
-docker compose up -d --build
-docker compose ps
-docker compose logs --tail=50 app
-curl --fail http://127.0.0.1:8080/api/v1/health/ready
-```
+### 1. Ziel: Installation ohne manuelle PHP-/Redis-Einrichtung
+
+Der ursprüngliche Auftrag fordert Containerkonfigurationen und eine praktisch geprüfte Docker-Anleitung. Ein vorhandener VPS mit Docker wird vorausgesetzt. Für die heute gültigen Compose-Befehle und die Bereitschaftsprobe gilt der Abschnitt zum aktuellen Dienst.
 
 Der lokale Healthcheck muss ohne Nutzdaten funktionieren. Die endgültigen Dienstnamen, Ports und Konfigurationsvariablen müssen der realen Implementierung entsprechen. Keine geheimen Beispielwerte als echte Defaults. Konfiguration mindestens für Host-Bind-Adresse/Port, erlaubte Origin, Proxy-Vertrauensgrenze, Rate Limits, Sessionkapazität, max. Request-/Nachrichtengröße, Redis-Speicher und Container-Ressourcen. Keine Session-Inhalte in Umgebungsvariablen.
 
-## 2. Docker und VPS
+### 2. Docker und VPS
 
 - app und redis in Compose; ausschließlich app erreichbar, Redis in privatem Netz ohne veröffentlichte Ports; keine Docker-Socket-Mounts, kein privileged, keine Host-Netzwerkpflicht.
 - Standard-Hostport 127.0.0.1:8080 (oder begründeter, dokumentierter alternativer Port). HTTPS über vorhandenen Reverse Proxy. Für Nginx Proxy Manager in Docker optional eine bewusst konfigurierte gemeinsame externe Proxy-Netzwerkverbindung ausschließlich für app, ohne Redis; NPM erreicht app über Container-/Netzwerk-DNS. NPM in einem Container erreicht den Host-Loopback nicht über sein eigenes localhost. Separate getestete Anleitung für Host-Proxy und Docker-Proxy geben; keine öffentliche unverschlüsselte Portfreigabe als Workaround.
@@ -56,7 +57,7 @@ Der lokale Healthcheck muss ohne Nutzdaten funktionieren. Die endgültigen Diens
 - Alle Docker-Konfigurationen durch tatsächliches docker compose config und Build/Start prüfen. Logs dürfen keine Texte, Keys, Tokens, Codes, kompletten API-Pfade mit IDs oder Request Bodies enthalten. Nur technische Fehlerklassen ohne vertrauliche Details. Kein PHP debug display_errors in Produktion.
 - Kurze Betriebsanleitung: Start/Stop, Status, Health, Update (git pull, compose build/up nach Prüfung), Rollback auf vorherigen Commit/Image, optional NPM, Zertifikat, DNS, Firewall, Fehlerdiagnose und bewusstes Beenden alter Sessions bei Neustart/Update. Kein automatischer produktiver Rollout. Bei Neustart des Redis-Containers muss die alte Session unbrauchbar sein; eine reine App-Neustart-Session kann bis zum unveränderten TTL-Ende weiterlaufen, sofern alle Sicherheitszustände konsistent sind.
 
-## 3. Abnahmematrix — P0 Sicherheit / P1 Funktion
+### 3. Abnahmematrix — P0 Sicherheit / P1 Funktion
 
 | ID | Prio | Prüfung | Erwartung |
 |---|---|---|---|
@@ -84,7 +85,7 @@ Der lokale Healthcheck muss ohne Nutzdaten funktionieren. Die endgültigen Diens
 | CB-A22 | P1 | Lasttest mit 20 parallelen Sessions / 40 Clients (Pilot) | Metriken für Latenz, Fehler, CPU/RAM; innerhalb dokumentierter Pilotgrenzen; keine Sicherheitsverletzung |
 | CB-A23 | P1 | Reale iOS-Safari/Android-Chrome-Geräte, Geräte in getrennten Netzen | Pairing, Transfer, Kopieren und Ablauf praktisch bestätigt; manuelle Prüfung dokumentieren |
 
-## 4. Automatisierung und Freigabe
+### 4. Automatisierung und Freigabe
 
 - Unit-Tests: Code-/Token-Format, TTL/State, Eingabegrenzen, eindeutige Transkript-/AAD-Kodierung, Crypto-Testvektoren inkl. unabhängiger Referenz soweit möglich. Reproduzierbare Befehle.
 - Integrationstests mit realem Redis in Compose: Session/Join/Delete-Races, Auth, TTL, Rate Limits, Memory-/Body-Limits, Health, Restart. Zeitverkürzung ausschließlich in Testumgebung konfigurierbar; Produktionsdefault 600 s zusätzlich prüfen.
