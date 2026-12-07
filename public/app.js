@@ -205,6 +205,7 @@ function showAdditionalInvite(current, code, expiresAt, deviceCount) {
 }
 
 function updatePairedRoom(current, state) {
+  updateFileAvailability(current, state);
   current.protection = undefined;
   current.secureToken = undefined;
   const reportedCount = Number.isInteger(state.deviceCount) ? state.deviceCount : 2;
@@ -230,6 +231,11 @@ function updatePairedRoom(current, state) {
   }
   updateInviteAction(current);
   updateSendControl(current);
+}
+
+function updateFileAvailability(current, state) {
+  if (current.fileTransfer && state.fileTransfer !== true) attachments.reset();
+  current.fileTransfer = state.fileTransfer === true;
 }
 
 function isActiveSession(current) {
@@ -273,7 +279,7 @@ async function poll(current) {
     if (current.restoring) await restore(current);
     else if (current.protected) await pollProtected(current);
     else await pollQuick(current);
-    if (canPoll(current) && current.paired && !current.reconnecting) void attachments.refresh(current);
+    if (canPoll(current) && current.fileTransfer && !current.reconnecting) void attachments.refresh(current);
   } finally {
     current.polling = undefined;
     if (canPoll(current)) {
@@ -339,6 +345,7 @@ async function pollProtected(current) {
     if (!isCurrent() || state === undefined) return;
     const active = await verifyProtectedRoom(current, state, isCurrent);
     if (!isCurrent() || !active) return;
+    updateFileAvailability(current, state);
     if (!current.paired) {
       clearTimeout(handshakeTimer);
       current.paired = true;

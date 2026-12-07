@@ -245,6 +245,7 @@ const server = http.createServer(requestLimits, async (req, res) => {
           guestKey: guestKey || null,
           peerAuth: peerAuth || null,
           peerConfirm: peerConfirm || null,
+          ...(attachmentsEnabled && value === "ACTIVE" ? { fileTransfer: true } : {}),
         });
       }
       const [deviceCount, canInvite, inviteExpires, sentCount, receivedCount, inviteCode] = stateFields;
@@ -257,6 +258,7 @@ const server = http.createServer(requestLimits, async (req, res) => {
         sentCount,
         receivedCount,
         inviteCode: inviteCode || null,
+        ...(attachmentsEnabled && value === "PAIRED" ? { fileTransfer: true } : {}),
       });
     }
     if (op === "invite") return send(status, { code: value, expiresAt: deadline, deviceCount: stateFields[0] });

@@ -10,7 +10,7 @@ Eine Datei umfasst 1 bis 5.000.000 Byte. Pro Sitzung sind höchstens zwei Abschl
 
 ## Authentifizierter Binärkanal
 
-Alle Routen liegen unter `/api/v1/sessions/:id/files` und verwenden den existierenden Bearer-Token- und Origin-Vertrag. Der Relay prüft Sitzung, Rolle und absolute Frist atomar. Im geschützten Modus dürfen nur die beiden geschützten Teilnehmer nach vollständiger Bestätigung auf den Dateikanal zugreifen. Der Browser prüft den Peer vor dem Registrieren der Dateifunktion.
+Alle Routen liegen unter `/api/v1/sessions/:id/files` und verwenden den existierenden Bearer-Token- und Origin-Vertrag. Die autorisierte Zustandsantwort meldet `fileTransfer: true`, sobald der Dateikanal auf der Instanz aktiv und die Sitzung verbunden ist. Der Relay prüft Sitzung, Rolle und absolute Frist atomar. Im geschützten Modus dürfen nur die beiden geschützten Teilnehmer nach vollständiger Bestätigung auf den Dateikanal zugreifen. Der Browser prüft den Peer vor dem Registrieren der Dateifunktion.
 
 | Methode und Zusatzpfad | Verhalten |
 | --- | --- |

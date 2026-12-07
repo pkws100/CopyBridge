@@ -165,6 +165,7 @@ def assert_room_deleted(path, token, permits):
 def verify_quick():
     room, host, guest = quick_room()
     files = room + "/files"
+    assert api("GET", room + "/state", token=host)[1]["fileTransfer"] is True
     # Simulate Redis dropping its script cache while the app still has active sessions.
     assert redis("SCRIPT", "FLUSH") == "OK"
     assert api("POST", room + "/send", {"index": 1, "text": "ordinary quick text"}, host)[0] == 200
@@ -417,6 +418,7 @@ def main():
     assert origin.scheme == "https" and origin.hostname in {"localhost", "127.0.0.1", "::1"}
     if sys.argv[1:] == ["--disabled"]:
         room, host, guest = quick_room()
+        assert "fileTransfer" not in api("GET", room + "/state", token=host)[1]
         assert api("GET", room + "/files", token=host)[0] == 404
         assert api("POST", room + "/files/capability", {}, guest)[0] == 404
         assert api("POST", room + "/send", {"index": 1, "text": "synthetic text"}, host)[0] == 200
