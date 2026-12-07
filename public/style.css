@@ -302,6 +302,18 @@ h2 {
   color: var(--muted);
 }
 
+.shared-file-notice [data-share-message] {
+  margin: 0;
+  color: var(--ink);
+}
+
+.shared-file-details {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-size: .88rem;
+  font-weight: 660;
+}
+
 .entry-options,
 .transfer-grid {
   display: grid;
@@ -1307,6 +1319,11 @@ textarea {
 
   .app-shell :is(.resume-unavailable, #end, .feedback, .site-footer) {
     max-inline-size: var(--book-pane);
+  }
+
+  .app-shell .shared-file-notice {
+    max-inline-size: var(--book-pane);
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .app-shell .room-header {

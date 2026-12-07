@@ -49,7 +49,9 @@ def new_page(browser, *, mobile=False, locale="de-DE", device=None, ignore_https
                                   bypass_csp=share_fixture, service_workers="block" if workerless else "allow")
     context.add_init_script(OBSERVER)
     if share_fixture:
-        context.add_init_script("Object.defineProperty(navigator, 'standalone', { value: true });")
+        context.add_init_script("""Object.defineProperty(navigator, 'standalone', {
+          value: !new URL(location.href).searchParams.has('test-ordinary-browser'),
+        });""")
     page = context.new_page()
     files = []
     errors = []
@@ -72,6 +74,25 @@ def png_with_marker(marker):
     header = struct.pack("!IIBBBBB", 1, 1, 8, 2, 0, 0, 0)
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"tEXt", b"Comment\x00" + marker)
             + chunk(b"IDAT", zlib.compress(b"\x00\x11\x77\xcc")) + chunk(b"IEND", b""))
+
+
+def pdf_with_marker(marker):
+    pdf = bytearray(b"%PDF-1.4\n% " + marker + b"\n")
+    objects = (
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 72 72] /Resources << >> >>",
+    )
+    offsets = []
+    for index, value in enumerate(objects, 1):
+        offsets.append(len(pdf))
+        pdf.extend(f"{index} 0 obj\n".encode() + value + b"\nendobj\n")
+    xref = len(pdf)
+    pdf.extend(b"xref\n0 4\n0000000000 65535 f \n")
+    for offset in offsets:
+        pdf.extend(f"{offset:010d} 00000 n \n".encode())
+    pdf.extend(f"trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
+    return bytes(pdf)
 
 
 def choose_file(page, button, name, mime_type, contents):
@@ -155,8 +176,9 @@ def assert_private_file_url(url):
         assert error.code == 401
 
 
-def start_file_room(host):
-    host.goto(ORIGIN)
+def start_file_room(host, *, navigate=True):
+    if navigate:
+        host.goto(ORIGIN)
     assert host.evaluate("isSecureContext")
     expect(host.locator("#room")).to_be_hidden()
     host.locator("#create").click()
@@ -290,20 +312,26 @@ def test_transfer(browser, protected, *, device=None, ignore_https_errors=False)
         guest.context.close()
 
 
-def share_from_system(page, name, contents, *, controlled=True):
-    page.evaluate("""action => {
+def prepare_system_share(page, name, contents, mime_type):
+    page.evaluate("""({action, attachFile}) => {
       const form = Object.assign(document.createElement('form'), {
         id: 'test-android-share', method: 'post', enctype: 'multipart/form-data', action,
       });
-      const input = Object.assign(document.createElement('input'), {type: 'file', name: 'file'});
+      if (attachFile) form.append(Object.assign(document.createElement('input'), {type: 'file', name: 'file'}));
       const caption = Object.assign(document.createElement('input'), {
         type: 'hidden', name: 'caption', value: 'Android share caption stays outside the draft',
       });
-      form.append(input, caption);
+      form.append(caption);
       document.body.append(form);
-    }""", SHARE_TARGET)
+    }""", {"action": SHARE_TARGET, "attachFile": name is not None})
     form = page.locator("#test-android-share")
-    form.locator("input[type=file]").set_input_files({"name": name, "mimeType": "image/png", "buffer": contents})
+    if name is not None:
+        form.locator("input[type=file]").set_input_files({"name": name, "mimeType": mime_type, "buffer": contents})
+    return form
+
+
+def share_from_system(page, name, contents, *, mime_type="image/png", controlled=True):
+    form = prepare_system_share(page, name, contents, mime_type)
     url = ORIGIN + SHARE_TARGET
     with page.expect_response(lambda response: response.url == url and response.request.method == "POST") as submitted:
         form.evaluate("form => form.requestSubmit()")
@@ -321,67 +349,73 @@ def share_from_system(page, name, contents, *, controlled=True):
 
 def claim_shared_file(page, name):
     selected = page.locator("#file-outgoing-name").filter(has_text=name)
-    claim = page.locator("#shared-file-import:enabled")
-    expect(selected.or_(claim)).to_be_visible(timeout=WAIT)
-    if claim.is_visible():
+    claim = page.locator("#shared-file-import:visible:enabled")
+    expect(selected.or_(claim).first).to_be_visible(timeout=WAIT)
+    if not selected.is_visible() and claim.is_visible():
         claim.tap()
-    expect(selected).to_be_visible()
+    expect(selected).to_be_visible(timeout=WAIT)
+
+
+def record_share_posts(context):
+    posts = []
+    context.on("request", lambda request: posts.append(request.is_navigation_request())
+               if request.method == "POST" and urlsplit(request.url).path == SHARE_TARGET else None)
+    return posts
+
+
+def reserve_or_upload(request):
+    method, url, _ = request
+    return method == "PUT" or method == "POST" and urlsplit(url).path.endswith("/files")
 
 
 def test_android_share(browser, device):
     host, _, host_errors = new_page(browser)
     guest, guest_requests, guest_errors = new_page(browser, locale="en-US", device=device, share_fixture=True)
-    intercepted_posts = []
     guest_context = guest.context
-    guest_context.on("request", lambda request: intercepted_posts.append(request.is_navigation_request())
-                     if request.method == "POST" and urlsplit(request.url).path == SHARE_TARGET else None)
-    session_posts = []
-    guest.on("request", lambda request: session_posts.append(request.url)
-             if request.method == "POST" and urlsplit(request.url).path.startswith(API) else None)
-    first = "android-shared-from-current.png"
-    second = "android-shared-from-other-window.png"
-    png = png_with_marker(b"android-share-synthetic-47b6")
-
-    def share_before_consent():
-        guest.wait_for_function("() => Boolean(navigator.serviceWorker.controller)", timeout=WAIT)
-        manifest = guest.evaluate("async () => (await (await fetch('/manifest.webmanifest')).json()).share_target")
-        assert manifest["action"] == SHARE_TARGET and manifest["method"].upper() == "POST"
-        assert manifest["enctype"] == "multipart/form-data"
-        fields = manifest["params"]["files"]
-        assert fields[0]["name"] == "file"
-        share_from_system(guest, "android-before-consent.png", png)
-        expect(guest.locator("#shared-file-notice")).to_contain_text("Connect both devices")
-        expect(guest.locator("#terms-banner")).to_be_visible()
-        expect(guest.locator("#room")).to_be_hidden()
-        assert not session_posts and intercepted_posts == [True]
-
+    intercepted_posts = record_share_posts(guest_context)
+    revoked = []
+    guest_context.on("request", lambda request: revoked.append(request.url)
+                     if request.method == "DELETE" and urlsplit(request.url).path.startswith(API) else None)
+    first = "android-shared-from-current.pdf"
+    second = "android-shared-from-new-app-window.pdf"
+    first_pdf = pdf_with_marker(b"android-warm-same-document")
+    second_pdf = pdf_with_marker(b"android-warm-new-app-window")
     try:
         room = start_file_room(host)
-        joined = join_file_room(host, guest, room, True, before_accept=share_before_consent)
+        joined = join_file_room(host, guest, room, True)
+        guest.wait_for_function("() => Boolean(navigator.serviceWorker.controller)", timeout=WAIT)
         expect(guest.locator("#file-outgoing")).to_be_hidden()
         deadline = guest.locator("#deadline").inner_text()
         draft = "Draft before opening the Android share target."
         guest.locator("#draft").fill(draft)
         guest.evaluate("window.fileAcceptance.document = document")
-        share_from_system(guest, first, png)
+        share_from_system(guest, first, first_pdf, mime_type="application/pdf")
         claim_shared_file(guest, first)
         expect(guest.locator("#file-send")).to_be_enabled()
         expect(host.locator("#file-received-list li")).to_have_count(0)
-        # A platform may launch the share as a new browser client instead of using the open app.
-        fixture_url = ORIGIN + "/__test-share-source__/"
+        # Model the phone opening a fresh CopyBridge app window, not a second participating room.
         source = guest_context.new_page()
         try:
-            source.route(fixture_url, lambda route: route.fulfill(content_type="text/html", body="<!doctype html>"))
-            source.goto(fixture_url)
-            share_from_system(source, second, png)
+            source.goto(ORIGIN + "/en/")
+            source.wait_for_function("() => Boolean(navigator.serviceWorker.controller)", timeout=WAIT)
+            source.evaluate("window.fileAcceptance.document = document")
+            share_from_system(source, second, second_pdf, mime_type="application/pdf")
+            expect(guest.locator("#shared-file-notice")).to_be_visible(timeout=WAIT)
+            expect(source.locator("#shared-file-notice")).to_contain_text("window that is already connected")
+            expect(source.locator("#room")).to_be_hidden()
+            expect(source.locator("#shared-file-import")).to_be_hidden()
+            expect(source.locator("#terms-banner")).to_be_visible()
+            assert source.evaluate("fileAcceptance.document === document")
         finally:
             source.close()
-        expect(guest.locator("#shared-file-notice")).to_contain_text("A shared file is waiting")
         expect(guest.locator("#file-outgoing-name")).to_have_text(first)
         guest.locator("#file-remove").tap()
         claim_shared_file(guest, second)
         share_from_system(guest, "too-large.png", bytes(5_000_001))
         expect(guest.locator("#shared-file-notice")).to_contain_text("The shared file exceeds 5 MB")
+        expect(guest.locator("#file-outgoing-name")).to_have_text(second)
+        share_from_system(guest, None, None)
+        expect(guest.locator("#shared-file-notice")).to_contain_text(re.compile(r"no file|without a file", re.I))
         expect(guest.locator("#file-outgoing-name")).to_have_text(second)
 
         expect(guest.locator("#deadline")).to_have_text(deadline)
@@ -393,12 +427,11 @@ def test_android_share(browser, device):
         assert guest.evaluate("fileAcceptance.document === document")
         # Chromium's context observer sees network requests initiated by workers as well as page requests.
         assert intercepted_posts == [True] * 4
-        assert not any(method == "PUT" or method == "POST" and urlsplit(url).path.endswith("/files")
-                       for method, url, _ in guest_requests)
+        assert not revoked and not any(map(reserve_or_upload, guest_requests))
         status, state = api("GET", f"/{room['id']}/state", token=joined["token"])
         assert status == 200 and state["deadline"] == room["deadline"]
         send_selected(guest, second, room["id"])
-        save_and_check(host, second, png)
+        save_and_check(host, second, second_pdf)
         end_file_room(guest, room["id"])
         for page in (host, guest):
             expect(page.locator("#entry")).to_be_visible(timeout=WAIT)
@@ -409,6 +442,96 @@ def test_android_share(browser, device):
     finally:
         host.context.close()
         guest_context.close()
+
+
+def test_android_cold_share(browser, device):
+    seed, _, _ = new_page(browser, locale="en-US", device=device, share_fixture=True)
+    other, _, other_errors = new_page(browser)
+    context = seed.context
+    name = "android-shared-before-pairing.pdf"
+    pdf = pdf_with_marker(b"android-cold-share-before-pairing")
+    try:
+        seed.goto(ORIGIN + "/en/")
+        seed.wait_for_function("() => Boolean(navigator.serviceWorker.controller)", timeout=WAIT)
+        manifest = seed.evaluate("async () => (await (await fetch('/manifest.webmanifest')).json()).share_target")
+        assert manifest["action"] == SHARE_TARGET and manifest["method"].upper() == "POST"
+        assert manifest["enctype"] == "multipart/form-data"
+        assert manifest["params"]["files"] == [{"name": "file", "accept": ["*/*"]}]
+        seed.close()
+
+        # A regular Chrome tab left open after installation must not claim the cold-start share.
+        ordinary = context.new_page()
+        ordinary.goto(ORIGIN + "/en/?test-ordinary-browser")
+        ordinary.wait_for_function("() => Boolean(navigator.serviceWorker.controller)", timeout=WAIT)
+        assert ordinary.evaluate("navigator.standalone === false")
+        ordinary.locator("#code").fill("ABCD EFGH")
+        ordinary.evaluate("window.fileAcceptance.document = document")
+        fixture_url = ORIGIN + "/__test-cold-share-source__/"
+        source = context.new_page()
+        source.route(fixture_url, lambda route: route.fulfill(content_type="text/html", body="<!doctype html>"))
+        source.goto(fixture_url)
+        source.wait_for_function("() => Boolean(navigator.serviceWorker.controller)", timeout=WAIT)
+        cdp = context.new_cdp_session(source)
+        redirects = []
+
+        def observe_redirect(event):
+            redirect = event.get("redirectResponse")
+            if redirect and urlsplit(redirect["url"]).path == SHARE_TARGET:
+                redirects.append((int(redirect["status"]), redirect.get("fromServiceWorker")))
+
+        cdp.on("Network.requestWillBeSent", observe_redirect)
+        cdp.send("Network.enable")
+        cdp.send("ServiceWorker.enable")
+        cdp.send("ServiceWorker.stopAllWorkers")
+
+        errors, api_requests = [], []
+        source.on("pageerror", lambda error: errors.append(str(error)))
+        source.on("request", lambda request: api_requests.append((request.method, urlsplit(request.url).path))
+                  if urlsplit(request.url).path.startswith(API) else None)
+        posts = record_share_posts(context)
+        form = prepare_system_share(source, name, pdf, "application/pdf")
+        # Chromium may hide the worker's synthetic 303 in Playwright. Check the redirect's actual GET.
+        with source.expect_response(lambda response: response.request.method == "GET" and
+                                    urlsplit(response.url).query == "shared-file=ready") as landing:
+            form.evaluate("form => { setTimeout(() => form.requestSubmit(), 0); }")
+        assert landing.value.status == 200 and urlsplit(landing.value.url).path == "/"
+        assert redirects == [(303, True)]
+        expect(source.locator("#terms-banner")).to_be_visible(timeout=WAIT)
+        expect(source.locator("#room")).to_be_hidden()
+        expect(source.locator("#file-outgoing")).to_be_hidden()
+        notice = source.locator("#shared-file-notice")
+        claim = source.locator("#shared-file-import:visible:enabled")
+        expect(notice.filter(has_text=name).or_(claim).first).to_be_visible(timeout=WAIT)
+        if claim.is_visible():
+            claim.tap()
+        expect(notice).to_contain_text(name)
+        assert source.evaluate("location.search === '' && location.hash === ''")
+        assert not api_requests and all(posts)
+        assert ordinary.evaluate("fileAcceptance.document === document")
+        expect(ordinary.locator("#code")).to_have_value("ABCD EFGH")
+        expect(ordinary.locator("#shared-file-notice")).to_be_hidden()
+
+        # The landing document owns the pending file now. Restarting its worker must not lose the draft.
+        source.evaluate("window.fileAcceptance.document = document")
+        cdp.send("ServiceWorker.stopAllWorkers")
+        expect(notice).to_contain_text(name)
+        room = start_file_room(source, navigate=False)
+        join_file_room(source, other, room, True)
+        claim_shared_file(source, name)
+        assert source.evaluate("fileAcceptance.document === document")
+        expect(other.locator("#file-received-list li")).to_have_count(0)
+        assert not any(method == "PUT" or method == "POST" and path.endswith("/files")
+                       for method, path in api_requests)
+        send_selected(source, name, room["id"])
+        save_and_check(other, name, pdf)
+        end_file_room(source, room["id"])
+        expect(other.locator("#room")).to_be_hidden(timeout=WAIT)
+        assert not errors and not other_errors
+        print("PASS Android cold share: worker opens app; a PDF survives until consent and a new protected pairing,"
+              " then transfers only after Send", flush=True)
+    finally:
+        context.close()
+        other.context.close()
 
 
 def test_share_without_worker(browser, device):
@@ -438,6 +561,7 @@ def main():
             test_transfer(browser, protected=False)
             test_transfer(browser, protected=True, device=playwright.devices["iPhone 13"])
             test_android_share(browser, device=playwright.devices["Pixel 7"])
+            test_android_cold_share(browser, device=playwright.devices["Pixel 7"])
             test_share_without_worker(browser, device=playwright.devices["Pixel 7"])
         finally:
             browser.close()

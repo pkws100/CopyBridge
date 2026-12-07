@@ -20,11 +20,11 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=17">
+    <link rel="stylesheet" href="/style.css?v=18">
     <link rel="stylesheet" href="/assets/dark.css?v=13" media="(prefers-color-scheme: dark)" blocking="render" data-dark-theme>
     <script src="/assets/theme.js"></script>
-    <script type="module" src="/app.js?v=17"></script>
-    <script type="module" src="/assets/pwa.js?v=17"></script>
+    <script type="module" src="/app.js?v=18"></script>
+    <script type="module" src="/assets/pwa.js?v=18"></script>
   </head>
   <body>
     <div class="page-shell app-shell">
@@ -54,11 +54,14 @@
       </header>
 
       <main>
-        <aside id="shared-file-notice" class="terms-banner" hidden>
-          <p data-share-message role="status" aria-atomic="true"></p>
+        <aside id="shared-file-notice" class="terms-banner shared-file-notice" hidden>
+          <div>
+            <p data-share-message role="status" aria-atomic="true" tabindex="-1"></p>
+            <p id="shared-file-details" class="shared-file-details" hidden><bdi id="shared-file-name"></bdi></p>
+          </div>
           <div class="file-actions">
             <button type="button" class="button primary" id="shared-file-import" data-i18n="sharedFileImport" hidden>Datei übernehmen</button>
-            <button type="button" class="button secondary" id="shared-file-dismiss" data-i18n="sharedFileDismiss">Schließen</button>
+            <button type="button" class="button secondary" id="shared-file-dismiss">Schließen</button>
           </div>
         </aside>
         <section id="entry" aria-labelledby="entry-heading">

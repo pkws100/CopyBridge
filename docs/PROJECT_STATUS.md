@@ -1,5 +1,13 @@
 # Reviewstand · 7. Dezember 2026
 
+## Android-Dateifreigabe vor und während einer Sitzung
+
+Im Samsung-Gerätetest erschien CopyBridge im Teilen-Menü. Das gestartete Fenster zeigte jedoch weder die zuvor laufende Sitzung noch die geteilte PDF. Die vorige Web-Version verwarf Anhänge ohne bereits verbundene Sitzung. Bei einem zweiten geöffneten Fenster fehlte die Priorisierung der laufenden Sitzung.
+
+Die Datei wartet jetzt als lokaler Entwurf, auch vor der Zustimmung und vor dem Start oder Beitritt. Bei mehreren Fenstern erhält das eindeutig verbundene Fenster Vorrang. Die Übergabe erhält bestehende Dateientwürfe, verändert die Sitzungsfrist nicht und startet erst über **Datei senden** einen Transfer. Die geschützte Sitzung bleibt an das ursprüngliche Dokument gebunden. Hat Android es verworfen, wartet der empfangene Entwurf auf eine neue Kopplung.
+
+**Lokal geprüft.** Chromium mit Android-Profil erhielt das verbundene Dokument, die Frist und den Entwurf beim gleichzeitigen Öffnen eines zweiten App-Fensters. Beim Kaltstart mit einem gewöhnlichen inaktiven Browser-Tab erhielt das neu gestartete Dokument die PDF. Ein erneuter Start des Workers ließ den bereits übernommenen Entwurf im Dokument bestehen. Nach der Kopplung kam die PDF in beiden Fällen bytegenau an, sobald der Nutzer den Versand bestätigte. Der Worker wies den Entwurfsverweis anderer Fenster ab und leitete die Dateiübergabe nicht an den Server weiter. Die Oberfläche hielt den Entwurf vor der Kopplung im Arbeitsspeicher, verwarf ihn auf Wunsch und gab ihn nach Ablauf der Wartezeit frei. **Offen.** Wiederholung mit einer PDF aus dem System-Teilen-Menü auf einem physischen Samsung-Gerät.
+
 ## Dateiübergabe aus Android und Bildvorschau
 
 Eine über das Teilen-Menü an die installierte Android-Web-App übergebene Datei wird für die bereits verbundene Sitzung als Entwurf bereitgestellt. Erst „Datei senden“ nutzt den bestehenden Dateikanal. Bei mehreren offenen Fenstern oder einer nicht eindeutig zuordenbaren Übergabe ist die Auswahl in CopyBridge erforderlich. Die Übergabe speichert keine Sitzungsdaten und verlängert die Zehn-Minuten-Frist nicht.

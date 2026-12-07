@@ -20,7 +20,7 @@ CopyBridge moves text, links and files between devices in the browser, without a
 
 The public pilot supports up to two sample files per session, up to 5 MB each. The file channel is off by default on self-hosted instances. Choose a file, confirm **Send file**, then save or share it on the receiving device. Supported browsers can copy eligible PNG images. The quick-mode relay can read files and filenames. Protected mode encrypts both end to end. [File transfer profile](docs/FILE_TRANSFER.md)
 
-To share a file into CopyBridge on Android, connect the Chrome-installed CopyBridge web app to the receiving device. The receiver can use a regular browser tab. Then select **Share → CopyBridge** in the source app, review the draft in CopyBridge and tap **Send file**. **Open image** previews received PNG or JPEG files within the current session. On iPhone, save a PDF from the source app to Files and use **Choose file** in CopyBridge.
+To share a file into CopyBridge on Android, select **Share → CopyBridge** in the source app. CopyBridge uses an open connected window when it can identify a single one. You can also share before connecting. The local draft waits while you start or join a session. The receiver can use a regular browser tab. Review the draft, then tap **Send file**. **Open image** previews received PNG or JPEG files within the current session. On iPhone, save a PDF from the source app to Files and use **Choose file** in CopyBridge.
 
 If you have yet to accept the terms, selecting **Start session**, **Join** or **Scan QR code** opens the terms dialog. Choose **Accept and continue** to carry out that action or **Cancel** to return to the button or code field. For an in-app scan, the browser may then ask for camera access. To join from a direct invitation link, accept in the notice on the start page if prompted. Use the red **End and delete for everyone** button and confirm to end a session.
 
@@ -51,7 +51,7 @@ Jedes teilnehmende Gerät kann über die rote Schaltfläche **Für alle beenden 
 
 Wähle in einer verbundenen Sitzung **Datei wählen** oder **Bild wählen** und danach **Datei senden**. Bis zu zwei Dateien mit je höchstens 5 MB lassen sich pro Sitzung übertragen. Am Ziel stehen **Bild öffnen** für die Vorschau von PNG und JPEG in derselben Sitzung, **Speichern**, unterstütztes System-**Teilen** und **Bild kopieren** für geeignete PNGs bereit. Im Schnellmodus sind Dateien und Dateinamen für den Server lesbar. Im geschützten Modus verschlüsseln die beiden Browser den gesamten Dateirahmen Ende zu Ende.
 
-Verbinde die über Chrome installierte Android-Web-App mit dem zweiten Gerät. Auf dem zweiten Gerät genügt ein normaler Browser-Tab. Wähle in der Android-Quell-App **Teilen → CopyBridge**, prüfe den Dateientwurf und tippe auf **Datei senden**. Für PDFs aus Genius Scan wählst du auf dem iPhone **In Dateien sichern** und anschließend in CopyBridge **Datei wählen**.
+Wähle in der Android-Quell-App **Teilen → CopyBridge**. Die über Chrome installierte Web-App bevorzugt ein bereits verbundenes Fenster, wenn es sich eindeutig zuordnen lässt. Du kannst auch vor dem Verbinden teilen. Der lokale Entwurf wartet, während du eine Sitzung startest oder ihr beitrittst. Auf dem zweiten Gerät genügt ein normaler Browser-Tab. Prüfe den Dateinamen und tippe auf **Datei senden**. Für PDFs aus Genius Scan wählst du auf dem iPhone **In Dateien sichern** und anschließend in CopyBridge **Datei wählen**.
 
 Dateien übernehmen die ursprüngliche Zehn-Minuten-Frist. Beim bestätigten Beenden werden Dateien und Reservierungen mit der Sitzung gelöscht. Gespeicherte oder geteilte Kopien bleiben auf den beteiligten Geräten. Auf CopyBridge.org ist der Dateikanal für den Pilottest freigeschaltet. Eigene Installationen starten standardmäßig mit deaktiviertem Dateikanal. [Dateiprofil und lokale Abnahme](docs/FILE_TRANSFER.md)
 
@@ -140,7 +140,7 @@ Die Startseite verlinkt auf die zweisprachigen CopyBridge-Nutzungsbedingungen, d
 
 Auf iPhone und iPad öffnet Safari die Installation über das Teilen-Menü. Wähle „Zu Home-Bildschirm hinzufügen“ und aktiviere „Als Web-App öffnen“, falls angeboten. In Chrome auf Android findest du die Installationsoption im Browsermenü. Die App startet mit eigenem Symbol. [Apple-Anleitung](https://support.apple.com/de-de/guide/iphone/iphea86e5236/ios) · [Chrome-Anleitung](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=de)
 
-In der gestarteten Web-App zwischenspeichert der Service Worker ausschließlich die freigegebenen statischen Skripte, Stylesheets und Icons. Er versucht zuerst den Abruf vom Server und verwendet den Cache bei fehlgeschlagenem Netzabruf. Einladungsnavigationen, API-Anfragen und Sitzungsinhalte laufen außerhalb des Caches. Für Sitzungen ist eine Verbindung erforderlich.
+Der Service Worker speichert ausschließlich freigegebene statische Skripte, Stylesheets und Icons im Cache. Er versucht zuerst den Abruf vom Server und verwendet den Cache bei fehlgeschlagenem Netzabruf. Unter Android kann er sich schon vor der Installation der Web-App registrieren, damit die Übergabe aus dem Teilen-Menü auch beim ersten Öffnen funktioniert. Einladungsnavigationen, API-Anfragen, Dateientwürfe und Sitzungsinhalte bleiben außerhalb des Caches. Für Sitzungen ist eine Verbindung erforderlich.
 
 ## Web-Build für Capacitor
 

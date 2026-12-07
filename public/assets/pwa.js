@@ -3,6 +3,7 @@ const installButton = document.querySelector("#install-app");
 const installHelp = document.querySelector("#install-help");
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const nativeApp = window.Capacitor?.isNativePlatform?.() === true;
+const androidBrowser = navigator.userAgentData?.platform === "Android" || /\bAndroid\b/.test(navigator.userAgent);
 
 if (standalone || nativeApp) {
   installation.hidden = true;
@@ -30,7 +31,8 @@ if (standalone || nativeApp) {
   });
 }
 
-if (standalone && !nativeApp && "serviceWorker" in navigator) {
+// Android can launch a share before the user has opened the just-installed app.
+if ((standalone || androidBrowser) && !nativeApp && "serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {
     // CopyBridge also works when the browser disallows static asset caching.
   });

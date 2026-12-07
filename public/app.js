@@ -1,11 +1,11 @@
 import { joinProtected, openSession, sessionRequest, SessionTransportError } from "./assets/api.js?v=14";
-import { createFileTransfer } from "./assets/file-transfer.js?v=17";
-import { setLanguage } from "./assets/i18n.js?v=17";
+import { createFileTransfer } from "./assets/file-transfer.js?v=18";
+import { setLanguage } from "./assets/i18n.js?v=18";
 import { normalizeInviteCode, protectedInviteUrl, takeInviteFromUrl } from "./assets/invite.js?v=12";
 import { prepareProtection, protectedRequest, verifyProtectedRoom } from "./assets/protected-room.js?v=16";
 import { editedDraft, pastedDraft, rawOffset } from "./assets/protected-text.js?v=7";
-import { setupQrScanner } from "./assets/qr-scanner.js?v=17";
-import { setupShareTarget } from "./assets/share-target.js?v=17";
+import { setupQrScanner } from "./assets/qr-scanner.js?v=18";
+import { setupShareTarget } from "./assets/share-target.js?v=18";
 import {
   controls,
   languageOptions,
@@ -24,7 +24,7 @@ import {
   showProtectedPending,
   showReceived,
   showRoom,
-} from "./assets/view.js?v=17";
+} from "./assets/view.js?v=18";
 
 const sessionKey = "copybridge.session";
 let session, pendingEntry, pendingInvite, pollTimer, inviteTimer, expiryTimer, handshakeTimer;
@@ -39,8 +39,7 @@ const attachments = createFileTransfer({
   onRender: () => shareTarget.refresh(),
 });
 const shareTarget = setupShareTarget({
-  currentSession: () => session?.paired && session.fileTransfer && !session.ending && !session.restoring &&
-    Date.now() < session.deadline * 1000 ? session : undefined,
+  currentSession: () => session && Date.now() < session.deadline * 1000 ? session : undefined,
   canStage: attachments.canStageSharedFile,
   stage: attachments.stageSharedFile,
 });
@@ -166,6 +165,7 @@ function activate({ id, token, deadline }, restoring = false) {
     if (session === current) clear("sessionExpired");
   }, Math.min(600000, Math.max(0, deadline * 1000 - Date.now())));
   updateEntryControls();
+  shareTarget.refresh();
   return current;
 }
 
