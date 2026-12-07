@@ -20,10 +20,10 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=13">
+    <link rel="stylesheet" href="/style.css?v=15">
     <link rel="stylesheet" href="/assets/dark.css?v=13" media="(prefers-color-scheme: dark)" blocking="render" data-dark-theme>
     <script src="/assets/theme.js"></script>
-    <script type="module" src="/app.js?v=14"></script>
+    <script type="module" src="/app.js?v=15"></script>
     <script type="module" src="/assets/pwa.js"></script>
   </head>
   <body>
@@ -87,7 +87,7 @@
             <section class="surface join-card" aria-labelledby="join-heading">
               <h2 id="join-heading" data-i18n="join">Beitreten</h2>
               <button id="scan-qr" class="button secondary scan-qr" type="button" aria-haspopup="dialog"
-                aria-controls="qr-scanner" data-i18n="scanQr" disabled>QR-Code scannen</button>
+                aria-controls="terms-dialog" data-i18n="scanQr" disabled>QR-Code scannen</button>
               <form id="join" class="join-code">
                 <div class="field">
                   <label for="code" data-i18n="codeLabel">Einmalcode vom anderen Gerät</label>
@@ -95,7 +95,7 @@
                     autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCD EFGH"
                     data-i18n-placeholder="codePlaceholder">
                 </div>
-                <button class="button secondary" type="submit" disabled>
+                <button id="join-with-code" class="button secondary" type="submit" disabled>
                   <span data-i18n="join">Beitreten</span> <span aria-hidden="true">→</span>
                 </button>
               </form>
@@ -121,6 +121,17 @@
             <p data-i18n="entryGuideProtected">Der geschützte Start-QR oder sein Einladungslink verbindet zwei Geräte mit Ende-zu-Ende-Verschlüsselung. Wenn der Browser die Seite neu lädt oder verwirft, endet diese Verbindung. Das unabhängige Sicherheitsreview steht aus.</p>
           </section>
         </section>
+
+        <dialog id="terms-dialog" class="terms-dialog" aria-labelledby="terms-dialog-heading" aria-describedby="terms-dialog-description">
+          <h2 id="terms-dialog-heading" data-i18n="termsLink">Nutzungsbedingungen</h2>
+          <p id="terms-dialog-description" data-i18n="termsDialogText">Bitte bestätige die Nutzungsbedingungen, um mit CopyBridge fortzufahren.</p>
+          <a class="legal-link" href="/de/nutzungsbedingungen/" target="_blank" rel="noopener noreferrer"
+            data-i18n="termsRead" data-i18n-href="termsUrl">Nutzungsbedingungen lesen</a>
+          <div class="dialog-actions">
+            <button id="cancel-terms" class="button secondary" type="button" data-i18n="cancel" autofocus>Abbrechen</button>
+            <button id="confirm-terms" class="button primary" type="button" data-i18n="termsContinue">Akzeptieren und weiter</button>
+          </div>
+        </dialog>
 
         <dialog id="qr-scanner" class="qr-scan-dialog" aria-labelledby="qr-scanner-heading" aria-describedby="qr-scan-help">
           <h2 id="qr-scanner-heading" data-i18n="scanQrHeading">CopyBridge-QR-Code scannen</h2>
@@ -195,8 +206,8 @@
           <dialog id="end-confirmation" class="end-dialog" aria-labelledby="end-heading" aria-describedby="end-description">
             <h2 id="end-heading" data-i18n="endHeading">Sitzung für alle beenden?</h2>
             <p id="end-description" data-i18n="endDescription">CopyBridge löscht alle Texte und Einladungen dieser Sitzung vom Server. Bereits kopierte Texte bleiben auf den Geräten.</p>
-            <div class="end-dialog-actions">
-              <button id="cancel-end" class="button secondary" type="button" data-i18n="cancelEnd" autofocus>Abbrechen</button>
+            <div class="dialog-actions">
+              <button id="cancel-end" class="button secondary" type="button" data-i18n="cancel" autofocus>Abbrechen</button>
               <button id="confirm-end" class="button danger" type="button" data-i18n="end">Für alle beenden und löschen</button>
             </div>
           </dialog>

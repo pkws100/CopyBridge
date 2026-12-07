@@ -1,5 +1,11 @@
 # Reviewstand · 7. Dezember 2026
 
+## Zustimmung beim Start, Beitritt und QR-Scan
+
+Bei ausstehender Zustimmung öffnen **Sitzung starten**, **Beitreten** und **QR-Code scannen** den zweisprachigen Dialog zu den Nutzungsbedingungen. Die Bestätigung setzt die gewählte Aktion mit demselben Klick fort. Beim Abbrechen oder Drücken von Escape verwirft die App die Aktion und setzt den Fokus zurück. Die Zustimmung gilt für die geöffnete Seite und bleibt im Arbeitsspeicher. Im Hinweis auf der Startseite kann man auch vorab zustimmen. Wer einen Einladungslink direkt öffnet, bestätigt im Hinweis und tritt dann automatisch bei.
+
+**Lokal geprüft am 7. Dezember 2026.** Die Chromium-Abnahme prüft die Fokusrückgabe beim Abbrechen, den Start und Codebeitritt mit je einem Bestätigungsklick sowie das Ausbleiben von Kamera- und Sitzungsanfragen vor der Zustimmung. Im emulierten Android-Profil mit Testkamera startete der Scan im selben Klick. Die Abnahme auf physischen Geräten steht aus.
+
 ## Sitzungen beim App-Wechsel
 
 In beiden Modi bleiben Sitzung, Eingabe und zuletzt empfangener Text erhalten, wenn der Browser die Seite beim App-Wechsel oder in seinem Verlaufsspeicher behält. CopyBridge pausiert weitere Abfragen im Hintergrund. Beim Zurückkehren prüft es dieselbe Sitzung mit derselben Frist und setzt einen unterbrochenen Statusabruf bei einem vorübergehenden Verbindungsfehler fort. Schlüssel und Zähler im geschützten Modus bleiben im Arbeitsspeicher. Die App beendet eine geschützte Verbindung weiterhin bei einer fehlgeschlagenen Protokollprüfung oder wenn infolge eines Neuladens der lokale Zustand verloren geht.

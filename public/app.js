@@ -1,9 +1,9 @@
 import { joinProtected, openSession, sessionRequest, SessionTransportError } from "./assets/api.js?v=14";
-import { setLanguage } from "./assets/i18n.js?v=14";
+import { setLanguage } from "./assets/i18n.js?v=15";
 import { normalizeInviteCode, protectedInviteUrl, takeInviteFromUrl } from "./assets/invite.js?v=12";
 import { prepareProtection, protectedRequest, verifyProtectedRoom } from "./assets/protected-room.js?v=14";
 import { editedDraft, pastedDraft, rawOffset } from "./assets/protected-text.js?v=7";
-import { setupQrScanner } from "./assets/qr-scanner.js?v=14";
+import { setupQrScanner } from "./assets/qr-scanner.js?v=15";
 import {
   controls,
   languageOptions,
@@ -22,19 +22,19 @@ import {
   showProtectedPending,
   showReceived,
   showRoom,
-} from "./assets/view.js?v=14";
+} from "./assets/view.js?v=15";
 
 const sessionKey = "copybridge.session";
 let session, pendingEntry, pendingInvite, pollTimer, inviteTimer, expiryTimer, handshakeTimer;
 let acceptedTerms = false;
+let pendingTermsAction;
 let suspended = false;
 
 function canEnterSession() {
   return acceptedTerms && !pendingEntry && !session;
 }
 
-const stopQrScanner = setupQrScanner({
-  button: controls.scanQr,
+const qrScanner = setupQrScanner({
   canJoin: canEnterSession,
   onInvite(invite) {
     if (!canEnterSession()) return;
@@ -48,8 +48,8 @@ const stopQrScanner = setupQrScanner({
 });
 
 function updateEntryControls() {
-  const disabled = !canEnterSession();
-  if (disabled) stopQrScanner();
+  const disabled = Boolean(pendingEntry || session);
+  if (disabled) qrScanner.stop();
   renderTerms(!acceptedTerms && !session);
   setEntryDisabled(disabled);
 }
@@ -501,21 +501,60 @@ for (const option of languageOptions) {
   });
 }
 
-controls.create.addEventListener("click", () => enter());
-controls.join.addEventListener("submit", event => {
-  event.preventDefault();
-  if (!acceptedTerms) return;
+function requestEntry(event, proceed, trigger = event.currentTarget) {
+  if (!event.isTrusted || pendingEntry || session || controls.termsDialog.open) return;
+  if (acceptedTerms) {
+    proceed(event);
+    return;
+  }
+  trigger?.focus({ preventScroll: true });
+  pendingTermsAction = proceed;
+  controls.termsDialog.showModal();
+}
+
+function joinWithCode() {
+  if (!controls.join.reportValidity()) return;
   const code = normalizeInviteCode(controls.code.value);
   if (code) void enter(code);
-  else note("invalidInvite");
-});
+  else {
+    note("invalidInvite");
+    controls.code.focus();
+  }
+}
 
-controls.acceptTerms?.addEventListener("click", event => {
-  if (!event.isTrusted || acceptedTerms || session) return;
+function acceptTerms(event) {
+  if (!event.isTrusted || acceptedTerms || pendingEntry || session) return false;
   acceptedTerms = true;
   updateEntryControls();
+  return true;
+}
+
+controls.create.addEventListener("click", event => requestEntry(event, () => void enter()));
+controls.scanQr.addEventListener("click", event => requestEntry(event, qrScanner.open));
+controls.join.addEventListener("submit", event => {
+  event.preventDefault();
+  const trigger = document.activeElement === controls.code ? controls.code : event.submitter;
+  requestEntry(event, joinWithCode, trigger);
+});
+
+controls.acceptTerms.addEventListener("click", event => {
+  if (!acceptTerms(event)) return;
   controls.entryHeading.focus();
   usePendingInvite();
+});
+
+controls.cancelTerms.addEventListener("click", () => controls.termsDialog.close());
+controls.termsDialog.addEventListener("close", () => {
+  if (!controls.termsDialog.open) pendingTermsAction = undefined;
+});
+controls.confirmTerms.addEventListener("click", event => {
+  if (!controls.termsDialog.open || !pendingTermsAction || !acceptTerms(event)) return;
+  const proceed = pendingTermsAction;
+  pendingTermsAction = undefined;
+  pendingInvite = undefined;
+  controls.termsDialog.close();
+  // Continue in the same click so the scanner can request camera permission.
+  proceed(event);
 });
 
 updateEntryControls();
@@ -747,6 +786,8 @@ window.addEventListener("pagehide", event => {
     pausePolling();
     return;
   }
+  pendingTermsAction = undefined;
+  if (controls.termsDialog.open) controls.termsDialog.close();
   pendingInvite = undefined;
   if (session?.protected) void revokeProtected(session);
   resetSessionView();

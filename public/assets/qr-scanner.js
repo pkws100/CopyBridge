@@ -1,4 +1,4 @@
-import { translate } from "./i18n.js?v=14";
+import { translate } from "./i18n.js?v=15";
 import { parseScannedInvite } from "./invite.js?v=12";
 
 const scanInterval = 180;
@@ -8,7 +8,7 @@ function stopTracks(stream) {
   for (const track of stream?.getTracks() ?? []) track.stop();
 }
 
-export function setupQrScanner({ button, canJoin, onInvite, onError }) {
+export function setupQrScanner({ canJoin, onInvite, onError }) {
   const dialog = document.getElementById("qr-scanner");
   const video = document.getElementById("qr-scan-video");
   const status = document.getElementById("qr-scan-status");
@@ -82,7 +82,7 @@ export function setupQrScanner({ button, canJoin, onInvite, onError }) {
     scan.timer = setTimeout(() => scanFrame(scan, context, decode), scanInterval);
   }
 
-  button.addEventListener("click", async event => {
+  async function open(event) {
     if (!event.isTrusted || !canJoin() || active) return;
     const media = navigator.mediaDevices;
     const context = canvas.getContext("2d", { willReadFrequently: true });
@@ -118,7 +118,7 @@ export function setupQrScanner({ button, canJoin, onInvite, onError }) {
         : error?.name === "NotFoundError" ? "scanQrUnavailable" : "scanQrFailed";
       fail(scan, key);
     }
-  });
+  }
 
   document.getElementById("close-qr-scanner").addEventListener("click", stop);
   dialog.addEventListener("cancel", event => {
@@ -132,5 +132,5 @@ export function setupQrScanner({ button, canJoin, onInvite, onError }) {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stop();
   });
-  return stop;
+  return { open, stop };
 }

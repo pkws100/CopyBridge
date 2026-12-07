@@ -182,8 +182,10 @@ with sync_playwright() as p:
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         expect(page.locator("#room")).to_be_hidden()
         expect(page.locator("#terms-banner")).to_be_visible()
-        expect(page.locator("#create")).to_be_disabled()
-        expect(page.locator("#join button")).to_be_disabled()
+        expect(page.locator("#terms-dialog")).to_be_hidden()
+        expect(page.locator("#create")).to_be_enabled()
+        expect(page.locator("#join button")).to_be_enabled()
+        expect(page.locator("#scan-qr")).to_be_enabled()
         assert page.locator("#create").bounding_box()["height"] >= 44
     expect(pb.locator("#entry")).to_have_css("animation-name", "none")
     expect(pa.locator("html")).to_have_attribute("lang", "de")
@@ -216,17 +218,8 @@ with sync_playwright() as p:
     expect(pb.locator("#legal-notice")).to_have_attribute("href", "https://pow24.org/de/impressum/")
     pb.locator("#accept-terms").click()
     expect(pb.locator("#terms-banner")).to_be_hidden()
-    pb.reload()
-    expect(pb.locator("html")).to_have_attribute("lang", "de")
-    expect(theme).to_have_value("light")
-    expect(pb.locator("html")).to_have_css("color-scheme", "light")
-    expect(pb.locator("#terms-banner")).to_be_visible()
+    assert pb.evaluate("!Object.hasOwn(localStorage, 'copybridge.terms') && sessionStorage.length === 0")
     pb.get_by_role("button", name="English", exact=True).click()
-    for page in (pa,pb):
-        page.locator("#accept-terms").click()
-        expect(page.locator("#terms-banner")).to_be_hidden()
-        expect(page.locator("#create")).to_be_enabled()
-        assert page.evaluate("!Object.hasOwn(localStorage, 'copybridge.terms') && sessionStorage.length === 0")
     pb.set_viewport_size({"width": 667, "height": 280})
     pb.evaluate("window.scrollTo(0, 0)")
     landscape = pb.evaluate("""() => ({
@@ -236,8 +229,61 @@ with sync_playwright() as p:
     })""")
     assert max(landscape["buttons"]) <= landscape["viewportHeight"], landscape
     pb.set_viewport_size({"width": 320, "height": 700})
+    pb.get_by_role("button", name="Deutsch", exact=True).click()
+    pb.reload()
+    expect(pb.locator("html")).to_have_attribute("lang", "de")
+    expect(theme).to_have_value("light")
+    expect(pb.locator("html")).to_have_css("color-scheme", "light")
+    expect(pb.locator("#terms-banner")).to_be_visible()
+    pb.get_by_role("button", name="English", exact=True).click()
+
+    def observe_session_requests(page):
+        requests = []
+        def watch(request):
+            endpoint = request.url.split("?", 1)[0]
+            if endpoint == origin + base or endpoint.startswith(origin + base + "/"):
+                requests.append((request.method, endpoint))
+        page.on("request", watch)
+        return requests
+
+    host_requests = observe_session_requests(pa)
+    guest_requests = observe_session_requests(pb)
+    host_terms = pa.locator("#terms-dialog")
+    guest_terms = pb.locator("#terms-dialog")
+    start_button = pa.locator("#create")
+    scan_button = pb.locator("#scan-qr")
+    pb.evaluate("""() => {
+      window.cameraAttempts = 0;
+      navigator.mediaDevices.getUserMedia = () => {
+        window.cameraAttempts++;
+        return Promise.reject(new Error("Unexpected camera request"));
+      };
+    }""")
+    scan_button.click()
+    expect(guest_terms).to_be_visible()
+    expect(pb.locator("#qr-scanner")).to_be_hidden()
+    pb.locator("#cancel-terms").click()
+    expect(guest_terms).to_be_hidden()
+    expect(scan_button).to_be_focused()
+    assert pb.evaluate("window.cameraAttempts === 0") and not guest_requests
+
+    start_button.click()
+    expect(host_terms).to_be_visible()
+    assert not host_requests
+    pa.locator("#cancel-terms").click()
+    expect(host_terms).to_be_hidden()
+    expect(start_button).to_be_focused()
+    assert not host_requests
+    for page in (pa,pb):
+        expect(page.locator("#terms-banner")).to_be_visible()
+        assert page.evaluate("!Object.hasOwn(localStorage, 'copybridge.terms') && sessionStorage.length === 0")
+    start_button.click()
+    expect(host_terms).to_be_visible()
+    assert not host_requests
     with pa.expect_response(lambda res: res.url.endswith(base) and res.status == 201) as created:
-        pa.locator("#create").click()
+        pa.locator("#confirm-terms").click()
+    expect(host_terms).to_be_hidden()
+    assert [(method, path) for method, path in host_requests if method == "POST"] == [("POST", origin + base)]
     r = created.value.json()
     expect(pa.locator("#invite-panel")).to_be_visible()
     invite_field = pa.locator("#invite")
@@ -284,8 +330,23 @@ with sync_playwright() as p:
     guest_code = pb.locator("#code")
     guest_code.press("Control+v")
     expect(guest_code).to_have_value(initial_code)
+    join_button = pb.get_by_role("button",name="Join",exact=True)
+    join_button.click()
+    expect(guest_terms).to_be_visible()
+    assert not guest_requests
+    pb.locator("#cancel-terms").click()
+    expect(guest_terms).to_be_hidden()
+    expect(join_button).to_be_focused()
+    expect(guest_code).to_have_value(initial_code)
+    assert not guest_requests
+    join_button.click()
+    expect(guest_terms).to_be_visible()
+    assert not guest_requests
     with pb.expect_response(lambda res: res.url.endswith("/join") and res.status == 200) as joined:
-        pb.get_by_role("button",name="Join",exact=True).click()
+        pb.locator("#confirm-terms").click()
+    expect(guest_terms).to_be_hidden()
+    assert [(method, path) for method, path in guest_requests if method == "POST"] == [("POST", origin + base + "/join")]
+    print("PASS first-action terms, cancellation focus, no premature API or camera, automatic Start and Join", flush=True)
     other = joined.value.json()
     expect(pa.locator("#invite-panel")).to_be_hidden()
     assert api("POST","/join",{"code":r["code"]})[0] == 404

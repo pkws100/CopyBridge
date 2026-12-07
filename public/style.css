@@ -462,7 +462,7 @@ textarea {
   margin-block-start: clamp(.85rem, 2vw, 1.35rem);
 }
 
-:is(.end-dialog, .qr-scan-dialog) {
+:is(.end-dialog, .terms-dialog, .qr-scan-dialog) {
   inline-size: min(30rem, calc(100% - 2rem));
   padding: clamp(1rem, 3vw, 1.5rem);
   border: 1px solid var(--line);
@@ -472,22 +472,29 @@ textarea {
   box-shadow: var(--shadow);
 }
 
-:is(.end-dialog, .qr-scan-dialog)::backdrop {
+:is(.end-dialog, .terms-dialog, .qr-scan-dialog)::backdrop {
   background: #10172599;
 }
 
-.end-dialog p {
+:is(.end-dialog, .terms-dialog) p {
   margin-block: .65rem 1rem;
   color: var(--muted);
 }
 
-.end-dialog-actions {
+.terms-dialog .legal-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  margin-block-end: .55rem;
+}
+
+.dialog-actions {
   display: flex;
   flex-wrap: wrap;
   gap: .55rem;
 }
 
-.end-dialog-actions .button {
+.dialog-actions .button {
   flex: 1 1 12rem;
   inline-size: auto;
   justify-content: center;
@@ -893,6 +900,7 @@ textarea {
 }
 
 .terms-banner a:focus-visible,
+.terms-dialog a:focus-visible,
 .legal-page a:focus-visible,
 .tutorial-link:focus-visible,
 .tutorial-page :is(a, video):focus-visible {
@@ -1154,7 +1162,7 @@ textarea {
     column-gap: var(--book-gap);
   }
 
-  .app-shell :is(.end-dialog, .qr-scan-dialog) {
+  .app-shell :is(.end-dialog, .terms-dialog, .qr-scan-dialog) {
     position: fixed;
     inset-inline: var(--page-left) auto;
     inline-size: min(30rem, var(--book-pane));
@@ -1207,7 +1215,7 @@ textarea {
     block-size: var(--transfer-field-height);
   }
 
-  .app-shell :is(.end-dialog, .qr-scan-dialog) {
+  .app-shell :is(.end-dialog, .terms-dialog, .qr-scan-dialog) {
     position: fixed;
     inset-block: env(viewport-segment-top 0 1) 0;
     max-block-size: calc(env(viewport-segment-height 0 1) - 2rem);

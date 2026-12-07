@@ -18,7 +18,7 @@ Auf beiden Geräten dieselbe Seite öffnen, den achtstelligen Einmalcode eingebe
 
 CopyBridge moves text and links between browsers. Enter the eight-character code for quick mode with up to four devices. Scan the protected QR code or open its invitation link for an end-to-end encrypted session between two devices. The first successful join locks in the mode. Either mode ends no later than ten minutes after start, and any participant can delete it early.
 
-Select **Scan QR code** to join from the open or installed web app. Use the red **End and delete for everyone** button to end the session, then confirm in the dialog.
+If you have yet to accept the terms, selecting **Start session**, **Join** or **Scan QR code** opens the terms dialog. Accept to continue the selected action, or cancel to return to its control. If you open an invitation link directly, accept in the notice on the start page to join automatically. Use the red **End and delete for everyone** button and confirm to end a session.
 
 Switching apps or tabs preserves an active session in either mode while the browser keeps the page in memory. The original deadline still applies. If the browser reloads or discards the page, quick mode can recover the session in the same tab when its tab data is still available. Protected mode needs a new session because its keys live only in page memory.
 
@@ -30,7 +30,9 @@ The interface and all legal texts are available in German and English; this READ
 
 ## Bedienung
 
-Bestätige die Nutzungsbedingungen und starte auf einem Gerät eine Sitzung. Der erste Beitritt legt den Modus für beide Geräte fest. Der Sendebereich zeigt den aktiven Modus dauerhaft an.
+Starte auf einem Gerät eine Sitzung. Solange deine Zustimmung zu den Nutzungsbedingungen aussteht, öffnen **Sitzung starten**, **Beitreten** und **QR-Code scannen** den Bestätigungsdialog. Mit der Bestätigung führt CopyBridge die gewählte Aktion direkt aus. **Abbrechen** oder Escape verwirft die Aktion und bringt den Fokus zurück zur gewählten Schaltfläche. Die Nutzungsbedingungen lassen sich auch vorab im Hinweis auf der Startseite bestätigen.
+
+Der erste Beitritt legt den Modus für beide Geräte fest. Der Sendebereich zeigt den aktiven Modus dauerhaft an.
 
 - **Schnellmodus.** Gib auf dem zweiten Gerät den Einmalcode in zwei Vierergruppen ein. Du kannst ihn markieren oder per Schaltfläche kopieren. Der Starter kann bis zu drei andere Geräte einzeln einladen. Jede Folgeeinladung gilt einmal und höchstens 60 Sekunden. Ihr QR-Code bleibt als Schnellmodus gekennzeichnet. Texte gehen an die derzeit verbundenen Geräte. Der Server kann den Text lesen. Passwörter, private Schlüssel und vertrauliche Daten gehören aus diesem Modus heraus. Derselbe Tab kann die Sitzung bis zur ursprünglichen Frist wieder aufnehmen.
 - **Geschützter Modus.** Scanne auf dem zweiten Gerät den geschützten Start-QR-Code oder öffne den geschützten Einladungslink. Nach der Zustimmung zu den Nutzungsbedingungen bestätigen sich die beiden Geräte kryptografisch im Hintergrund. Sobald der Sendebereich Ende-zu-Ende-Verschlüsselung anzeigt, kann gesendet werden. QR-Code und Link enthalten den Einladungsschlüssel. Teile sie nur mit dem gewünschten Gerät. Der Modus verbindet zwei Geräte. Beim Neuladen gehen die Schlüssel verloren und eine neue Sitzung ist erforderlich.
@@ -118,7 +120,7 @@ An CopyBridge haben drei Beteiligte gearbeitet. Die Commit-Historie nennt sie ni
 
 ## Rechtliche Hinweise
 
-Die Startseite verlinkt auf die zweisprachigen CopyBridge-Nutzungsbedingungen, die CopyBridge-Datenschutzerklärung und das PoW24-Impressum. Die Weboberfläche verlangt die Bestätigung vor Start und Beitritt. Beim Wiederaufnehmen einer laufenden Schnellmodus-Sitzung entfällt die erneute Bestätigung. Die Bestätigung bleibt im Arbeitsspeicher der Seite. Beim Öffnen eines Einladungslinks kann die Einladung bis zur Bestätigung im Arbeitsspeicher warten. Stand und Inhalt der Rechtstexte werden in `public/legal/` gepflegt.
+Die Startseite verlinkt auf die zweisprachigen CopyBridge-Nutzungsbedingungen, die CopyBridge-Datenschutzerklärung und das PoW24-Impressum. Bei einem direkt geöffneten Einladungslink wartet der Beitritt bei ausstehender Zustimmung auf die Bestätigung im Hinweis auf der Startseite. Danach tritt CopyBridge automatisch bei. Die Zustimmung bleibt im Arbeitsspeicher der geöffneten Seite und gilt beim Wiederaufnehmen einer Schnellmodus-Sitzung im selben Tab weiter. Eine wartende Einladung bleibt ebenfalls im Arbeitsspeicher. Stand und Inhalt der Rechtstexte werden in `public/legal/` gepflegt.
 
 ## Als Web-App verwenden
 

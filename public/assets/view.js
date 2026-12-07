@@ -1,4 +1,4 @@
-import { getLanguage, translate } from "./i18n.js?v=14";
+import { getLanguage, translate } from "./i18n.js?v=15";
 import { drawInviteQr, formatInviteCode, quickInviteUrl } from "./invite.js?v=12";
 
 const byId = id => document.getElementById(id);
@@ -6,8 +6,12 @@ const byId = id => document.getElementById(id);
 export const controls = {
   entryHeading: byId("entry-heading"),
   acceptTerms: byId("accept-terms"),
+  termsDialog: byId("terms-dialog"),
+  cancelTerms: byId("cancel-terms"),
+  confirmTerms: byId("confirm-terms"),
   create: byId("create"),
   join: byId("join"),
+  joinButton: byId("join-with-code"),
   scanQr: byId("scan-qr"),
   code: byId("code"),
   draft: byId("draft"),
@@ -136,14 +140,23 @@ export function renderLanguage({ deadline, deviceCount, inviteSeconds } = {}) {
 export function setEntryDisabled(disabled) {
   controls.create.disabled = disabled;
   controls.scanQr.disabled = disabled;
-  for (const button of controls.join.querySelectorAll('button[type="submit"]')) {
-    button.disabled = disabled;
-  }
+  controls.joinButton.disabled = disabled;
 }
 
 export function renderTerms(visible) {
   termsBanner.hidden = !visible;
   controls.acceptTerms.disabled = !visible;
+  controls.join.noValidate = visible;
+  controls.scanQr.setAttribute("aria-controls", visible ? controls.termsDialog.id : "qr-scanner");
+  for (const button of [controls.create, controls.joinButton]) {
+    if (visible) {
+      button.setAttribute("aria-haspopup", "dialog");
+      button.setAttribute("aria-controls", controls.termsDialog.id);
+    } else {
+      button.removeAttribute("aria-haspopup");
+      button.removeAttribute("aria-controls");
+    }
+  }
 }
 
 export function showInvite(code, { protectedUrl = "", quickQr = false } = {}) {
