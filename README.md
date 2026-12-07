@@ -18,7 +18,9 @@ Auf beiden Geräten dieselbe Seite öffnen, den achtstelligen Einmalcode eingebe
 
 CopyBridge moves text and links between browsers. Enter the eight-character code for quick mode with up to four devices. Scan the protected QR code or open its invitation link for an end-to-end encrypted session between two devices. The first successful join locks in the mode. Either mode ends no later than ten minutes after start, and any participant can delete it early.
 
-A test instance can enable files and photos up to 5 MB each. Choose a file, confirm **Send file**, then save or share it on the receiving device. Supported browsers can copy eligible PNG images. The quick-mode relay can read files and filenames. Protected mode encrypts both end to end. Live enablement requires a device test, proxy verification and independent review. [File transfer profile](docs/FILE_TRANSFER.md)
+Instances can enable files and photos up to 5 MB each. Choose a file, confirm **Send file**, then save or share it on the receiving device. Supported browsers can copy eligible PNG images. The quick-mode relay can read files and filenames. Protected mode encrypts both end to end. The public pilot is available for sample files while device testing and independent review continue. [File transfer profile](docs/FILE_TRANSFER.md)
+
+To share a file into CopyBridge on Android, first connect both devices in the web app installed via Chrome. Then select **Share → CopyBridge** in the source app. Check the draft in CopyBridge and tap **Send file**. **Open image** previews received PNG or JPEG files within the current session. On iPhone, use **Choose file** to import a PDF saved in Files.
 
 If you have yet to accept the terms, selecting **Start session**, **Join** or **Scan QR code** opens the terms dialog. Choose **Accept and continue** to carry out that action or **Cancel** to return to the button or code field. For an in-app scan, the browser may then ask for camera access. To join from a direct invitation link, accept in the notice on the start page if prompted. Use the red **End and delete for everyone** button and confirm to end a session.
 
@@ -47,7 +49,9 @@ Jedes teilnehmende Gerät kann über die rote Schaltfläche **Für alle beenden 
 
 ## Dateien und Bilder in der Testinstanz
 
-Wähle in einer verbundenen Sitzung **Datei wählen** oder **Bild wählen** und danach **Datei senden**. Bis zu zwei Dateien mit je höchstens 5 MB lassen sich pro Sitzung übertragen. Am Ziel stehen **Speichern**, unterstütztes System-**Teilen** und **Bild kopieren** für geeignete PNGs bereit. Im Schnellmodus sind Dateien und Dateinamen für den Server lesbar. Im geschützten Modus verschlüsseln die beiden Browser den gesamten Dateirahmen Ende zu Ende.
+Wähle in einer verbundenen Sitzung **Datei wählen** oder **Bild wählen** und danach **Datei senden**. Bis zu zwei Dateien mit je höchstens 5 MB lassen sich pro Sitzung übertragen. Am Ziel stehen **Bild öffnen** für die Vorschau von PNG und JPEG in derselben Sitzung, **Speichern**, unterstütztes System-**Teilen** und **Bild kopieren** für geeignete PNGs bereit. Im Schnellmodus sind Dateien und Dateinamen für den Server lesbar. Im geschützten Modus verschlüsseln die beiden Browser den gesamten Dateirahmen Ende zu Ende.
+
+Unter Android verbindest du zuerst beide Geräte in der über Chrome installierten Web-App. Wähle anschließend in der Quell-App **Teilen → CopyBridge**, prüfe den Dateientwurf und tippe erst danach auf **Datei senden**. Das Teilen-Menü auf dem iPhone kann Dateien an native App-Erweiterungen übergeben. Für PDFs aus Genius Scan wählst du auf dem iPhone **In Dateien sichern** und anschließend in CopyBridge **Datei wählen**.
 
 Dateien übernehmen die ursprüngliche Zehn-Minuten-Frist. Beim bestätigten Beenden werden Dateien und Reservierungen mit der Sitzung gelöscht. Gespeicherte oder geteilte Kopien bleiben auf den beteiligten Geräten. Der Dateikanal ist standardmäßig deaktiviert und lässt sich auf einer isolierten Testinstanz erproben. [Dateiprofil und Anleitung für die Testinstanz](docs/FILE_TRANSFER.md)
 

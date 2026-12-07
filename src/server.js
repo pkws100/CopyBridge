@@ -15,8 +15,8 @@ if (
 const sessions = await connectSessionStore(
   process.env.REDIS_URL || "redis://127.0.0.1:6379",
 );
-const files = await loadStaticAssets(origin);
 const attachmentsEnabled = process.env.COPYBRIDGE_FILES === "1";
+const files = await loadStaticAssets(origin, { attachmentsEnabled });
 const pepper = randomBytes(32);
 const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const newCode = () => Array.from(randomBytes(8), byte => alphabet[byte & 31]).join("");
@@ -99,6 +99,11 @@ const server = http.createServer(requestLimits, async (req, res) => {
     if (["GET", "HEAD", "DELETE"].includes(req.method) &&
         (req.headers["transfer-encoding"] !== undefined || Number(req.headers["content-length"] ?? 0) > 0)) fail(400);
     if (req.headers.host !== local.host && !(path === "/health/ready" && req.headers.host === "localhost:8080")) fail(403);
+    if (req.method === "POST" && path === "/share-target/") {
+      // Fallback without a controlling service worker. Never consume a shared file here.
+      res.writeHead(204, { Connection: "close" });
+      return res.end();
+    }
     const asset = files.get(path);
     // Statische Dateien sind oeffentlich und enthalten keine Sitzungsdaten.
     // Ohne Zwischenspeicherung laedt jeder Aufruf die Tutorial-Videos neu.
@@ -108,7 +113,8 @@ const server = http.createServer(requestLimits, async (req, res) => {
       // Der Service Worker muss Aktualisierungen sofort sehen.
       res.setHeader(
         "Cache-Control",
-        path === "/sw.js" ? "no-cache" : media ? "public, max-age=86400" : "public, max-age=3600",
+        path === "/sw.js" || path === "/manifest.webmanifest" ? "no-cache"
+          : media ? "public, max-age=86400" : "public, max-age=3600",
       );
     }
     if (asset?.[0] === "video/mp4" && (req.method === "GET" || req.method === "HEAD")) {

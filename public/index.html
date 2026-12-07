@@ -20,11 +20,11 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=16">
+    <link rel="stylesheet" href="/style.css?v=17">
     <link rel="stylesheet" href="/assets/dark.css?v=13" media="(prefers-color-scheme: dark)" blocking="render" data-dark-theme>
     <script src="/assets/theme.js"></script>
-    <script type="module" src="/app.js?v=16"></script>
-    <script type="module" src="/assets/pwa.js"></script>
+    <script type="module" src="/app.js?v=17"></script>
+    <script type="module" src="/assets/pwa.js?v=17"></script>
   </head>
   <body>
     <div class="page-shell app-shell">
@@ -54,6 +54,13 @@
       </header>
 
       <main>
+        <aside id="shared-file-notice" class="terms-banner" hidden>
+          <p data-share-message role="status" aria-atomic="true"></p>
+          <div class="file-actions">
+            <button type="button" class="button primary" id="shared-file-import" data-i18n="sharedFileImport" hidden>Datei übernehmen</button>
+            <button type="button" class="button secondary" id="shared-file-dismiss" data-i18n="sharedFileDismiss">Schließen</button>
+          </div>
+        </aside>
         <section id="entry" aria-labelledby="entry-heading">
           <div class="entry-intro">
             <h1 id="entry-heading" tabindex="-1" data-i18n="entryHeading">Text zwischen Geräten senden</h1>
@@ -245,6 +252,8 @@
                 <span class="file-size" data-file-size></span>
               </div>
               <div class="file-actions" data-file-actions>
+                <button class="button secondary" type="button" data-file-action="preview"
+                  aria-haspopup="dialog" aria-controls="file-preview" hidden></button>
                 <button class="button secondary" type="button" data-file-action="save" hidden></button>
                 <button class="button secondary" type="button" data-file-action="share" hidden></button>
                 <button class="button secondary" type="button" data-file-action="copy" hidden></button>
@@ -252,6 +261,19 @@
               <p class="file-status" data-file-status role="status" aria-atomic="true"></p>
             </li>
           </template>
+
+          <dialog id="file-preview" class="file-preview-dialog" aria-labelledby="file-preview-heading">
+            <div class="file-preview-header">
+              <div>
+                <h2 id="file-preview-heading" data-i18n="filePreviewHeading">Bildvorschau</h2>
+                <p><bdi id="file-preview-name"></bdi></p>
+              </div>
+              <button id="close-file-preview" class="button secondary" type="button"
+                data-i18n="filePreviewClose" autofocus>Schließen</button>
+            </div>
+            <canvas id="file-preview-image" class="file-preview-image" width="0" height="0"
+              role="img" aria-labelledby="file-preview-name"></canvas>
+          </dialog>
 
           <button id="end" class="button danger" type="button" data-i18n="end">Für alle beenden und löschen</button>
           <dialog id="end-confirmation" class="end-dialog" aria-labelledby="end-heading" aria-describedby="end-description">

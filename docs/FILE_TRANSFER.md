@@ -1,12 +1,18 @@
 # CopyBridge · Dateien und Bilder
 
-Dieses Profil ergänzt den Text-MVP um einen Dateikanal für Testinstanzen. `COPYBRIDGE_FILES` ist standardmäßig `0`. Eine öffentliche Instanz darf den Dateikanal erst nach Geräteabnahme, Prüfung der tatsächlichen Proxy-Konfiguration und unabhängigem Review des neuen Profils aktivieren. Verwende bis dahin Beispieldateien.
+Dieses Profil ergänzt den Text-MVP um einen optionalen Dateikanal. `COPYBRIDGE_FILES` ist standardmäßig `0`. Für die reguläre Freigabe stehen Geräteabnahme und unabhängiges Review aus. Verwende im Pilottest Beispieldateien.
 
 ## Bedienung und Grenzen
 
-In einer verbundenen Sitzung wählst du eine Datei oder ein Foto aus und bestätigst **Datei senden**. Auf dem Desktop stehen auch Ablegen und bewusstes Einfügen eines Bildes zur Verfügung. Am Ziel stehen **Speichern**, unterstütztes System-**Teilen** und **Bild kopieren** für geeignete PNGs bereit. Die Oberfläche zeigt Dateiname und Größe. Der Download erhält die Originalbytes.
+In einer verbundenen Sitzung wählst du eine Datei oder ein Foto aus und bestätigst **Datei senden**. Auf dem Desktop stehen auch Ablegen und bewusstes Einfügen eines Bildes zur Verfügung. Am Ziel öffnet **Bild öffnen** eine lokale Vorschau für PNG und JPEG. **Speichern** liefert die Originalbytes, auch wenn keine Vorschau verfügbar ist. Unterstützte Browser bieten zusätzlich System-**Teilen** und **Bild kopieren** für geeignete PNGs an.
 
 Eine Datei umfasst 1 bis 5.000.000 Byte. Pro Sitzung sind höchstens zwei Abschlüsse und eine laufende Reservierung möglich. Ein abgebrochener Versuch belegt keinen der zwei Plätze, verbraucht aber eine Sequenznummer. Jede Rolle hat maximal 32 Reservierungsversuche. Alle Geräte müssen Dateiprofil 1 unterstützen. Empfänger im Schnellmodus sind die anderen Geräte, die zum Zeitpunkt des erfolgreichen Uploadabschlusses verbunden waren. Ein späterer Beitritt gewährt keinen Zugriff auf ältere Dateien.
+
+## Übergabe aus dem Android-Teilen-Menü
+
+Bei aktivem Dateikanal enthält das Manifest ein Share Target für installierte Browser-Web-Apps. Der Service Worker verarbeitet genau einen Multipart-Dateianhang für `/share-target/` lokal und ignoriert eine mitgelieferte Bildunterschrift. Er puffert Eingangsdaten ausschließlich im Arbeitsspeicher, hält einen ausstehenden Entwurf höchstens 45 Sekunden und verwendet den Cache weiterhin nur für freigegebene statische Dateien. Die Übernahme ist an ein bereits verbundenes Sitzungsfenster gebunden. Bei mehreren offenen Fenstern oder unbekannter Request-Herkunft bestätigt der Nutzer die Übernahme im gewünschten Fenster. Erst **Datei senden** startet den bereits bestehenden Dateitransfer.
+
+Die lokale Antwort `204` hält das aktuelle Sitzungsdokument bei einer WebAPK-Navigation offen. Der Reverse Proxy braucht auf dem kanonischen HTTPS-Host zusätzlich die exakte Location `/share-target/` mit `return 204` und ohne Weiterleitung oder Zugriffsprotokoll. Damit übernimmt der Relay den Anhang auch bei fehlendem Service Worker nicht. In diesem Rückfall kann der Browser bereits Daten an den TLS-Endpunkt gesendet haben, bevor die Ablehnung eintrifft. [Referenzkonfiguration](../tests/files-nginx.conf)
 
 ## Authentifizierter Binärkanal
 
@@ -21,7 +27,7 @@ Alle Routen liegen unter `/api/v1/sessions/:id/files` und verwenden den existier
 | `GET /:fileId` | Liefert nur an einen vorgesehenen Empfänger den vollständigen Binärwert. |
 | `DELETE /:fileId` | Entfernt die ausstehende Reservierung des Senders. Ein bereits abgeschlossener Upload liefert `409`. |
 
-Die Listen enthalten lediglich Zustelldaten. Bei verlorenem Upload-Status prüft der Client die Liste und klärt die Reservierung, bevor er einen neuen Versuch zulässt. Er wiederholt keinen PUT mit derselben Sequenz. Die HTTP-Binärantwort hat einen generischen Namen, `Cache-Control: no-store` und `Content-Disposition: attachment`. Die Web-App legt Dateidaten weder im Service Worker noch im Tab-Speicher ab. Ein gültiger Schnellmodus-Tab kann nach Neuladen die ihm zugeordneten Dateien aus Redis erneut abrufen. Eine geschützte Sitzung braucht nach Verlust des Browserzustands ein neues Pairing.
+Die Listen enthalten lediglich Zustelldaten. Bei verlorenem Upload-Status prüft der Client die Liste und klärt die Reservierung, bevor er einen neuen Versuch zulässt. Er wiederholt keinen PUT mit derselben Sequenz. Die HTTP-Binärantwort hat einen generischen Namen, `Cache-Control: no-store` und `Content-Disposition: attachment`. Die Web-App hält empfangene Dateidaten im Arbeitsspeicher der Seite. Ein gültiger Schnellmodus-Tab kann nach Neuladen die ihm zugeordneten Dateien aus Redis erneut abrufen. Eine geschützte Sitzung braucht nach Verlust des Browserzustands ein neues Pairing.
 
 ## Dateirahmen und Ende-zu-Ende-Verschlüsselung
 

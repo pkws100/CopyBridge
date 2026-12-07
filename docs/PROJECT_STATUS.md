@@ -1,12 +1,20 @@
 # Reviewstand · 7. Dezember 2026
 
+## Dateiübergabe aus Android und Bildvorschau
+
+Eine über das Teilen-Menü an die installierte Android-Web-App übergebene Datei wird für die bereits verbundene Sitzung als Entwurf bereitgestellt. Erst „Datei senden“ nutzt den bestehenden Dateikanal. Bei mehreren offenen Fenstern oder einer nicht eindeutig zuordenbaren Übergabe ist die Auswahl in CopyBridge erforderlich. Die Übergabe speichert keine Sitzungsdaten und verlängert die Zehn-Minuten-Frist nicht.
+
+Für empfangene PNG- und JPEG-Dateien öffnet „Bild öffnen“ die Vorschau direkt in der Sitzung. Die Vorschau schließt sich beim Sitzungsende und gibt ihre Bilddaten frei. Speichern bleibt für die Originaldatei verfügbar.
+
+**Lokal geprüft am 7. Dezember 2026.** WebKit mit iPhone-13-Profil zeigte ein im geschützten Modus empfangenes PNG bei unverändertem Dokument, ursprünglicher Frist und erhaltenem Textentwurf. Rücktransfer und Löschen für beide Geräte funktionierten auch mit geöffneter Vorschau. Die lokale Vorschau wurde mit PNG und JPEG in WebKit und Chromium geprüft. Die Android-Prüfung verwendet Browsernavigationen mit Multipart-Dateiübergabe. Die installierte App und das Betriebssystem-Menü auf physischen Android- und iOS-Geräten bleiben Teil der Geräteabnahme.
+
 ## Dateien und Bilder bis 5 MB
 
-Der Dateikanal für den Schnellmodus und den geschützten QR-Modus ist auf isolierten Testinstanzen verfügbar. Die öffentliche Freischaltung bleibt deaktiviert. Empfänger können die Originalbytes speichern, auf unterstützten Geräten teilen und geeignete PNGs kopieren. Der geschützte Modus verschlüsselt Inhalt, Namen und Typ mit eigenen Richtungsschlüsseln. Der Relay bindet Reservierungen und vollständige Dateien an die ursprüngliche Sitzungsfrist. [Dateiprofil](FILE_TRANSFER.md)
+Der Dateikanal für den Schnellmodus und den geschützten QR-Modus kann pro Instanz aktiviert werden. Er ist auf copybridge.org für den Pilottest freigeschaltet. Empfänger können die Originalbytes speichern, auf unterstützten Geräten teilen und geeignete PNGs kopieren. Der geschützte Modus verschlüsselt Inhalt, Namen und Typ mit eigenen Richtungsschlüsseln. Der Relay bindet Reservierungen und vollständige Dateien an die ursprüngliche Sitzungsfrist. [Dateiprofil](FILE_TRANSFER.md)
 
 **Lokal geprüft am 7. Dezember 2026.** Die HTTP-Abnahme unter Nginx-TLS und Redis 8.2 bestätigte exakt 5 MB in beiden Modi, Ablehnung oberhalb der Grenze, begrenzte Reservierungen, Empfängersicht, Ablauf, Löschen unter Speicherdruck und Abbruch eines laufenden Uploads beim Beenden. Bei einem partiellen Upload blieben die temporären Nginx-Verzeichnisse leer. Die unabhängigen Python/OpenSSL-Dateivektoren stimmten in Chromium und WebKit bytegenau überein. Die Chromium-Browserabnahme bestätigte in beiden Modi unveränderte Downloads in beide Richtungen und das Leeren der Ansichten beim Löschen. Dazu kamen die Wiederaufnahme nach F5 im Schnellmodus und ein echtes QR-Pairing im geschützten Modus. PNG-Kopieren wurde im Browser bis zum Aufruf der Zwischenablage geprüft.
 
-**Offen.** Geräteabnahme mit Windows, iPhone und Android, Prüfung der tatsächlichen Konfiguration am öffentlichen Reverse Proxy sowie unabhängiges Sicherheitsreview des Dateiprofils.
+**Offen.** Vollständige Geräteabnahme mit Windows, iPhone und Android sowie das unabhängige Sicherheitsreview des Dateiprofils.
 
 ## Zustimmung beim Start, Beitritt und QR-Scan
 

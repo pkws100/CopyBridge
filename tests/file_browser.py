@@ -1,6 +1,7 @@
 """Exercise file transfer in Chromium against the disposable HTTPS Compose stack."""
 
 import hashlib
+import os
 import re
 import struct
 from pathlib import Path
@@ -16,6 +17,7 @@ from protected_acceptance import API, ORIGIN, TLS, api, browser_spki, is_api_res
 
 WAIT = 15_000
 FILE_PATH = re.compile(r"/api/v1/sessions/[0-9a-f]{32}/files(?:/[0-9a-f]{32}|/capability)?")
+SHARE_TARGET = "/share-target/"
 OBSERVER = """
   window.fileAcceptance = { copies: [], urlCreates: [], urlReleases: [] };
   const create = URL.createObjectURL.bind(URL);
@@ -38,10 +40,16 @@ OBSERVER = """
 """
 
 
-def new_page(browser, *, mobile=False, locale="de-DE"):
+def new_page(browser, *, mobile=False, locale="de-DE", device=None, ignore_https_errors=False, share_fixture=False,
+             workerless=False):
     viewport = {"width": 375, "height": 780} if mobile else {"width": 1120, "height": 840}
-    context = browser.new_context(viewport=viewport, is_mobile=mobile, has_touch=mobile, locale=locale)
+    settings = device or {"viewport": viewport, "is_mobile": mobile, "has_touch": mobile}
+    # The test constructs the native multipart navigation in a DOM where form-action is disabled.
+    context = browser.new_context(**settings, locale=locale, ignore_https_errors=ignore_https_errors,
+                                  bypass_csp=share_fixture, service_workers="block" if workerless else "allow")
     context.add_init_script(OBSERVER)
+    if share_fixture:
+        context.add_init_script("Object.defineProperty(navigator, 'standalone', { value: true });")
     page = context.new_page()
     files = []
     errors = []
@@ -106,6 +114,39 @@ def save_and_check(page, name, contents):
     assert hashlib.sha256(Path(download.path()).read_bytes()).digest() == hashlib.sha256(contents).digest()
 
 
+def open_image_preview(page, name):
+    opener = received_card(page, name).locator("[data-file-action=preview]")
+    opener.tap()
+    dialog = page.locator("#file-preview")
+    expect(dialog).to_be_visible()
+    expect(page.locator("#close-file-preview")).to_be_focused()
+    page.wait_for_function("""() => {
+      const canvas = document.querySelector('#file-preview-image');
+      if (canvas.width !== 1 || canvas.height !== 1) return false;
+      const rgba = canvas.getContext('2d').getImageData(0, 0, 1, 1).data;
+      return [...rgba].join(',') === '17,119,204,255';
+    }""", timeout=WAIT)
+    return opener, dialog
+
+
+def check_image_preview(page, name):
+    draft = "Unsent draft stays in this protected room."
+    page.locator("#draft").fill(draft)
+    page.evaluate("window.fileAcceptance.document = document")
+    location = page.url
+    open_pages = list(page.context.pages)
+    downloads = []
+    page.on("download", lambda download: downloads.append(download))
+    opener, dialog = open_image_preview(page, name)
+    assert page.url == location and page.context.pages == open_pages and not downloads
+    assert page.evaluate("fileAcceptance.document === document")
+    expect(page.locator("#session-mode")).to_have_attribute("data-mode", "protected")
+    expect(page.locator("#draft")).to_have_value(draft)
+    page.locator("#close-file-preview").tap()
+    expect(dialog).to_be_hidden()
+    expect(opener).to_be_focused()
+
+
 def assert_private_file_url(url):
     try:
         with urlopen(url, context=TLS, timeout=5) as response:
@@ -114,46 +155,65 @@ def assert_private_file_url(url):
         assert error.code == 401
 
 
-def test_transfer(browser, protected):
-    host, host_requests, host_errors = new_page(browser)
-    guest, guest_requests, guest_errors = new_page(browser, locale="en-US", mobile=True)
-    try:
-        host.goto(ORIGIN)
-        assert host.evaluate("isSecureContext")
-        expect(host.locator("#room")).to_be_hidden()
-        host.locator("#create").click()
-        expect(host.locator("#terms-dialog")).to_be_visible()
-        expect(host.locator("#room")).to_be_hidden()
-        with host.expect_response(lambda response: is_api_response(response, "POST", "")) as creation:
-            host.locator("#confirm-terms").click()
-        assert creation.value.status == 201
-        room = creation.value.json()
-        room_id = room["id"]
-        assert not host.locator("#file-picker").is_visible() or not host.locator("#file-picker").is_enabled()
+def start_file_room(host):
+    host.goto(ORIGIN)
+    assert host.evaluate("isSecureContext")
+    expect(host.locator("#room")).to_be_hidden()
+    host.locator("#create").click()
+    expect(host.locator("#terms-dialog")).to_be_visible()
+    expect(host.locator("#room")).to_be_hidden()
+    with host.expect_response(lambda response: is_api_response(response, "POST", "")) as creation:
+        host.locator("#confirm-terms").click()
+    assert creation.value.status == 201
+    assert not host.locator("#file-picker").is_visible() or not host.locator("#file-picker").is_enabled()
+    return creation.value.json()
 
-        link = read_qr(host, room)[0] if protected else ORIGIN
-        guest.goto(link, wait_until="domcontentloaded")
-        expect(guest.locator("#terms-banner")).to_be_visible()
+
+def join_file_room(host, guest, room, protected, *, before_accept=None):
+    guest.goto(read_qr(host, room)[0] if protected else ORIGIN, wait_until="domcontentloaded")
+    expect(guest.locator("#terms-banner")).to_be_visible()
+    expect(guest.locator("#room")).to_be_hidden()
+    if before_accept:
+        before_accept()
+    route = "/protected-join" if protected else "/join"
+    if not protected:
+        guest.locator("#code").fill(host.locator("#invite").input_value())
+        guest.locator("#join-with-code").click()
+        expect(guest.locator("#terms-dialog")).to_be_visible()
         expect(guest.locator("#room")).to_be_hidden()
-        assert not guest_requests
-        route = "/protected-join" if protected else "/join"
-        if not protected:
-            guest.locator("#code").fill(host.locator("#invite").input_value())
-            guest.locator("#join-with-code").click()
-            expect(guest.locator("#terms-dialog")).to_be_visible()
-            expect(guest.locator("#room")).to_be_hidden()
-        with guest.expect_response(lambda response: is_api_response(response, "POST", route)) as joining:
-            guest.locator("#accept-terms" if protected else "#confirm-terms").click()
-        assert joining.value.status == 200
-        joined = joining.value.json()
-        assert joined["id"] == room_id and joined["deadline"] == room["deadline"]
+    with guest.expect_response(lambda response: is_api_response(response, "POST", route)) as joining:
+        guest.locator("#accept-terms" if protected else "#confirm-terms").click()
+    assert joining.value.status == 200
+    joined = joining.value.json()
+    assert joined["id"] == room["id"] and joined["deadline"] == room["deadline"]
+    if protected:
+        wait_protected(host)
+        wait_protected(guest)
+        assert guest.evaluate("location.hash === ''")
+    for page in (host, guest):
+        expect(page.locator("#file-picker")).to_be_enabled(timeout=WAIT)
+    return joined
 
-        if protected:
-            wait_protected(host)
-            wait_protected(guest)
-            assert guest.evaluate("location.hash === ''")
+
+def end_file_room(page, room_id):
+    page.locator("#end").click()
+    with page.expect_response(lambda response: is_api_response(response, "DELETE", f"/{room_id}")) as ending:
+        page.locator("#confirm-end").click()
+    assert ending.value.status == 200
+
+
+def test_transfer(browser, protected, *, device=None, ignore_https_errors=False):
+    host, host_requests, host_errors = new_page(browser, ignore_https_errors=ignore_https_errors)
+    guest, guest_requests, guest_errors = new_page(browser, locale="en-US", mobile=True, device=device,
+                                                   ignore_https_errors=ignore_https_errors)
+    try:
+        room = start_file_room(host)
+        room_id = room["id"]
+        def verify_no_files_before_consent():
+            assert not guest_requests
+
+        joined = join_file_room(host, guest, room, protected, before_accept=verify_no_files_before_consent)
         for page in (host, guest):
-            expect(page.locator("#file-picker")).to_be_enabled(timeout=WAIT)
             expect(page.locator("#file-limit")).to_contain_text("5 MB")
             expect(page.locator("dialog[open]")).to_have_count(0)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -173,6 +233,9 @@ def test_transfer(browser, protected):
         png_url = send_selected(host, png_name, room_id)
         save_and_check(guest, png_name, png)
         assert_private_file_url(png_url)
+        if protected:
+            check_image_preview(guest, png_name)
+            expect(guest.locator("#deadline")).to_have_text(original_deadline[guest])
         copy = received_card(guest, png_name).locator("[data-file-action=copy]")
         if guest.evaluate("typeof ClipboardItem === 'function' && ClipboardItem.supports?.('image/png') !== false"):
             expect(copy).to_be_visible()
@@ -185,6 +248,7 @@ def test_transfer(browser, protected):
         bin_url = send_selected(guest, bin_name, room_id)
         save_and_check(host, bin_name, binary)
         expect(received_card(host, bin_name).locator("[data-file-action=copy]")).to_be_hidden()
+        expect(received_card(host, bin_name).locator("[data-file-action=preview]")).to_be_hidden()
         assert_private_file_url(bin_url)
 
         # A quick session restores the receipt in the same tab without extending its deadline.
@@ -205,16 +269,20 @@ def test_transfer(browser, protected):
         assert all((marker in wire) == expect_plaintext for wire in uploads)
         assert all((name.encode() in wire) == expect_plaintext for name, wire in zip([png_name, bin_name], uploads))
 
-        guest.locator("#end").click()
-        with guest.expect_response(lambda response: is_api_response(response, "DELETE", f"/{room_id}")) as ending:
-            guest.locator("#confirm-end").click()
-        assert ending.value.status == 200
+        if protected:
+            open_image_preview(guest, png_name)
+        end_file_room(host if protected else guest, room_id)
         for page in (host, guest):
             expect(page.locator("#entry")).to_be_visible(timeout=WAIT)
             expect(page.locator("#file-transfer")).to_be_hidden()
             expect(page.locator("#file-received-list li")).to_have_count(0)
             expect(page.locator("#file-outgoing-name")).to_have_text("")
             assert page.evaluate("fileAcceptance.urlCreates.every(url => fileAcceptance.urlReleases.includes(url))")
+        if protected:
+            expect(guest.locator("#file-preview")).to_be_hidden()
+            assert guest.locator("#file-preview-image").evaluate("canvas => canvas.width === 0 && canvas.height === 0")
+            print("PASS iPhone profile: protected PNG preview stays in room, preserves draft and focus, clears on peer end",
+                  flush=True)
         assert not host_errors and not guest_errors
         print(f"PASS {mode}: consent, desktop/mobile browser layout, PNG and binary both ways, local save, deadline and end", flush=True)
     finally:
@@ -222,12 +290,155 @@ def test_transfer(browser, protected):
         guest.context.close()
 
 
+def share_from_system(page, name, contents, *, controlled=True):
+    page.evaluate("""action => {
+      const form = Object.assign(document.createElement('form'), {
+        id: 'test-android-share', method: 'post', enctype: 'multipart/form-data', action,
+      });
+      const input = Object.assign(document.createElement('input'), {type: 'file', name: 'file'});
+      const caption = Object.assign(document.createElement('input'), {
+        type: 'hidden', name: 'caption', value: 'Android share caption stays outside the draft',
+      });
+      form.append(input, caption);
+      document.body.append(form);
+    }""", SHARE_TARGET)
+    form = page.locator("#test-android-share")
+    form.locator("input").set_input_files({"name": name, "mimeType": "image/png", "buffer": contents})
+    url = ORIGIN + SHARE_TARGET
+    with page.expect_response(lambda response: response.url == url and response.request.method == "POST") as submitted:
+        form.evaluate("form => form.requestSubmit()")
+    try:
+        response = submitted.value
+        assert response.from_service_worker == controlled and response.status == 204
+        assert response.request.is_navigation_request()
+        assert response.request.headers.get("content-type", "").startswith("multipart/form-data; boundary=")
+        if not controlled:
+            # The app replies with a CSP. The loopback Nginx fallback short-circuits before the app.
+            assert response.header_value("content-security-policy") is None
+    finally:
+        form.evaluate("form => form.remove()")
+
+
+def claim_shared_file(page, name):
+    selected = page.locator("#file-outgoing-name").filter(has_text=name)
+    claim = page.locator("#shared-file-import:enabled")
+    expect(selected.or_(claim)).to_be_visible(timeout=WAIT)
+    if claim.is_visible():
+        claim.tap()
+    expect(selected).to_be_visible()
+
+
+def test_android_share(browser, device):
+    host, _, host_errors = new_page(browser)
+    guest, guest_requests, guest_errors = new_page(browser, locale="en-US", device=device, share_fixture=True)
+    intercepted_posts = []
+    guest_context = guest.context
+    guest_context.on("request", lambda request: intercepted_posts.append(request.is_navigation_request())
+                     if request.method == "POST" and urlsplit(request.url).path == SHARE_TARGET else None)
+    session_posts = []
+    guest.on("request", lambda request: session_posts.append(request.url)
+             if request.method == "POST" and urlsplit(request.url).path.startswith(API) else None)
+    first = "android-shared-from-current.png"
+    second = "android-shared-from-other-window.png"
+    png = png_with_marker(b"android-share-synthetic-47b6")
+
+    def share_before_consent():
+        guest.wait_for_function("() => Boolean(navigator.serviceWorker.controller)", timeout=WAIT)
+        manifest = guest.evaluate("async () => (await (await fetch('/manifest.webmanifest')).json()).share_target")
+        assert manifest["action"] == SHARE_TARGET and manifest["method"].upper() == "POST"
+        assert manifest["enctype"] == "multipart/form-data"
+        fields = manifest["params"]["files"]
+        assert fields[0]["name"] == "file"
+        share_from_system(guest, "android-before-consent.png", png)
+        expect(guest.locator("#shared-file-notice")).to_contain_text("Connect both devices")
+        expect(guest.locator("#terms-banner")).to_be_visible()
+        expect(guest.locator("#room")).to_be_hidden()
+        assert not session_posts and intercepted_posts == [True]
+
+    try:
+        room = start_file_room(host)
+        joined = join_file_room(host, guest, room, True, before_accept=share_before_consent)
+        expect(guest.locator("#file-outgoing")).to_be_hidden()
+        deadline = guest.locator("#deadline").inner_text()
+        draft = "Draft before opening the Android share target."
+        guest.locator("#draft").fill(draft)
+        guest.evaluate("window.fileAcceptance.document = document")
+        share_from_system(guest, first, png)
+        claim_shared_file(guest, first)
+        expect(guest.locator("#file-send")).to_be_enabled()
+        expect(host.locator("#file-received-list li")).to_have_count(0)
+        # A platform may launch the share as a new browser client instead of using the open app.
+        fixture_url = ORIGIN + "/__test-share-source__/"
+        source = guest_context.new_page()
+        try:
+            source.route(fixture_url, lambda route: route.fulfill(content_type="text/html", body="<!doctype html>"))
+            source.goto(fixture_url)
+            share_from_system(source, second, png)
+        finally:
+            source.close()
+        expect(guest.locator("#shared-file-notice")).to_contain_text("A shared file is waiting")
+        expect(guest.locator("#file-outgoing-name")).to_have_text(first)
+        guest.locator("#file-remove").tap()
+        claim_shared_file(guest, second)
+        share_from_system(guest, "too-large.png", bytes(5_000_001))
+        expect(guest.locator("#shared-file-notice")).to_contain_text("The shared file exceeds 5 MB")
+        expect(guest.locator("#file-outgoing-name")).to_have_text(second)
+
+        expect(guest.locator("#deadline")).to_have_text(deadline)
+        expect(guest.locator("#session-mode")).to_have_attribute("data-mode", "protected")
+        expect(guest.locator("#draft")).to_have_value(draft)
+        expect(guest.locator("#terms-banner")).to_be_hidden()
+        expect(guest.locator("#terms-dialog")).to_be_hidden()
+        expect(host.locator("#file-received-list li")).to_have_count(0)
+        assert guest.evaluate("fileAcceptance.document === document")
+        # Chromium's context observer sees network requests initiated by workers as well as page requests.
+        assert intercepted_posts == [True] * 4
+        assert not any(method == "PUT" or method == "POST" and urlsplit(url).path.endswith("/files")
+                       for method, url, _ in guest_requests)
+        status, state = api("GET", f"/{room['id']}/state", token=joined["token"])
+        assert status == 200 and state["deadline"] == room["deadline"]
+        send_selected(guest, second, room["id"])
+        save_and_check(host, second, png)
+        end_file_room(guest, room["id"])
+        for page in (host, guest):
+            expect(page.locator("#entry")).to_be_visible(timeout=WAIT)
+            expect(page.locator("#file-outgoing")).to_be_hidden()
+        assert not host_errors and not guest_errors
+        print("PASS Android profile: multipart share stays in service worker, requires consent, preserves room and draft,"
+              " and waits for explicit Send", flush=True)
+    finally:
+        host.context.close()
+        guest_context.close()
+
+
+def test_share_without_worker(browser, device):
+    page, _, errors = new_page(browser, locale="en-US", device=device, share_fixture=True, workerless=True)
+    try:
+        page.goto(ORIGIN + "/en/")
+        assert page.evaluate("!navigator.serviceWorker.controller")
+        page.evaluate("window.fileAcceptance.document = document")
+        page.locator("#code").fill("ABCD EFGH")
+        share_from_system(page, "no-worker.png", bytes(5_000_000), controlled=False)
+        assert page.evaluate("fileAcceptance.document === document")
+        expect(page.locator("#code")).to_have_value("ABCD EFGH")
+        expect(page.locator("#terms-banner")).to_be_visible()
+        expect(page.locator("#file-outgoing")).to_be_hidden()
+        assert not errors
+        print("PASS no-worker share: Nginx handles the navigation without forwarding to the app or replacing the page", flush=True)
+    finally:
+        page.context.close()
+
+
 def main():
+    # Playwright 1.56 requires this switch to emit a worker's outbound HTTP requests at the browser context.
+    os.environ["PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS"] = "1"
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(args=["--ignore-certificate-errors-spki-list=" + browser_spki()])
         try:
             test_transfer(browser, protected=False)
-            test_transfer(browser, protected=True)
+            test_transfer(browser, protected=True, device=playwright.devices["iPhone 13"])
+            test_android_share(browser, device=playwright.devices["Pixel 7"])
+            test_share_without_worker(browser, device=playwright.devices["Pixel 7"])
         finally:
             browser.close()
 

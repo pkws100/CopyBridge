@@ -1,4 +1,4 @@
-import { getLanguage, translate } from "./i18n.js?v=16";
+import { getLanguage, translate } from "./i18n.js?v=17";
 import { maxFileBytes } from "./file-crypto.js?v=16";
 
 const transferStatus = {
@@ -8,12 +8,17 @@ const transferStatus = {
   failed: "fileFailed"
 };
 const receivedActions = {
+  preview: "filePreview",
   save: "fileSave",
   share: "fileShare",
   copy: "fileCopy"
 };
 const maxDownloadUrls = 4;
 const downloadUrlLifetime = 30_000;
+const previewTypes = new Set(["image/png", "image/jpeg"]);
+const maxImagePixels = 20_000_000;
+const maxImageEdge = 8192;
+const maxPreviewEdge = 2048;
 
 function setText(element, value) {
   if (element.textContent !== value) element.textContent = value;
@@ -50,7 +55,49 @@ export function copyPng(blob) {
   return navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
 }
 
-export function createFileView({ onPick, onSend, onCancel, onRemove, onSave, onShare, onCopy }) {
+export function canPreviewImage(file) {
+  return file instanceof Blob && file.size > 0 && file.size <= maxFileBytes
+    && previewTypes.has(file.type) && typeof globalThis.createImageBitmap === "function";
+}
+
+function pngDimensions(data) {
+  if (data.byteLength < 24 || data.getUint32(0) !== 0x89504e47 || data.getUint32(4) !== 0x0d0a1a0a
+      || data.getUint32(8) !== 13 || data.getUint32(12) !== 0x49484452) return;
+  return { width: data.getUint32(16), height: data.getUint32(20) };
+}
+
+function jpegDimensions(data) {
+  if (data.byteLength < 4 || data.getUint16(0) !== 0xffd8) return;
+  let offset = 2;
+  while (offset + 2 < data.byteLength) {
+    if (data.getUint8(offset++) !== 0xff) return;
+    while (offset < data.byteLength && data.getUint8(offset) === 0xff) offset++;
+    if (offset >= data.byteLength) return;
+    const marker = data.getUint8(offset++);
+    if (marker === 0xda || marker === 0xd9 || offset + 2 > data.byteLength) return;
+    const length = data.getUint16(offset);
+    if (length < 2 || offset + length > data.byteLength) return;
+    // SOF markers establish the frame size. DHT, JPG, and DAC carry other data.
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      if (length < 8) return;
+      return { width: data.getUint16(offset + 5), height: data.getUint16(offset + 3) };
+    }
+    offset += length;
+  }
+}
+
+async function decodePreview(file) {
+  if (!canPreviewImage(file)) throw new Error("Image preview is unavailable");
+  const data = new DataView(await file.arrayBuffer());
+  const dimensions = file.type === "image/png" ? pngDimensions(data) : jpegDimensions(data);
+  if (!dimensions?.width || !dimensions.height || Math.max(dimensions.width, dimensions.height) > maxImageEdge
+      || dimensions.width * dimensions.height > maxImagePixels) {
+    throw new Error("Unsupported image dimensions");
+  }
+  return createImageBitmap(file);
+}
+
+export function createFileView({ onPick, onSend, onCancel, onRemove, onPreview, onSave, onShare, onCopy }) {
   const byId = id => document.getElementById(id);
   const section = byId("file-transfer");
   const mode = byId("file-mode");
@@ -74,12 +121,18 @@ export function createFileView({ onPick, onSend, onCancel, onRemove, onSave, onS
   const emptyList = byId("file-received-empty");
   const list = byId("file-received-list");
   const template = byId("file-received-template");
+  const previewDialog = byId("file-preview");
+  const previewName = byId("file-preview-name");
+  const previewImage = byId("file-preview-image");
+  const closePreviewButton = byId("close-file-preview");
   const incomingCards = new Map();
   const downloadUrls = new Map();
-  const actions = { save: onSave, share: onShare, copy: onCopy };
+  const actions = { preview: onPreview, save: onSave, share: onShare, copy: onCopy };
   let cardNumber = 0;
   let allowPick = false;
   let pickStatus = "";
+  let previewGeneration = 0;
+  let previewTrigger;
 
   function clearPicker() {
     fileInput.value = "";
@@ -161,7 +214,7 @@ export function createFileView({ onPick, onSend, onCancel, onRemove, onSave, onS
     for (const action of Object.keys(receivedActions)) {
       const button = card.querySelector(`[data-file-action="${action}"]`);
       button.setAttribute("aria-describedby", name.id);
-      button.addEventListener("click", () => actions[action](id));
+      button.addEventListener("click", () => actions[action](id, button));
       buttons[action] = button;
     }
     return {
@@ -196,6 +249,7 @@ export function createFileView({ onPick, onSend, onCancel, onRemove, onSave, onS
       setText(entry.name, file.name ?? "");
       setText(entry.size, formatSize(file.size));
       setText(entry.status, translate(file.statusKey) ?? "");
+      entry.buttons.preview.hidden = file.canPreview !== true;
       entry.buttons.save.hidden = file.canSave === false;
       entry.buttons.share.hidden = file.canShare !== true;
       entry.buttons.copy.hidden = file.canCopy !== true;
@@ -205,6 +259,46 @@ export function createFileView({ onPick, onSend, onCancel, onRemove, onSave, onS
       }
     });
   }
+
+  function clearImagePreview() {
+    previewImage.width = 0;
+    previewImage.height = 0;
+    setText(previewName, "");
+  }
+
+  function closeImagePreview() {
+    previewGeneration++;
+    if (previewDialog.open) previewDialog.close();
+    clearImagePreview();
+  }
+
+  async function openImagePreview(file, trigger) {
+    const generation = ++previewGeneration;
+    const bitmap = await decodePreview(file);
+    try {
+      if (generation !== previewGeneration || incomingSection.hidden || document.querySelector("dialog[open]")) return;
+      const scale = Math.min(1, maxPreviewEdge / Math.max(bitmap.width, bitmap.height));
+      previewImage.width = Math.max(1, Math.round(bitmap.width * scale));
+      previewImage.height = Math.max(1, Math.round(bitmap.height * scale));
+      previewImage.getContext("2d").drawImage(bitmap, 0, 0, previewImage.width, previewImage.height);
+      setText(previewName, file.name ?? "");
+      previewTrigger = trigger;
+      previewDialog.showModal();
+    } finally {
+      bitmap.close();
+      if (!previewDialog.open) clearImagePreview();
+    }
+  }
+
+  closePreviewButton.addEventListener("click", closeImagePreview);
+  previewDialog.addEventListener("close", () => {
+    if (previewDialog.open) return;
+    clearImagePreview();
+    if (!incomingSection.hidden && previewTrigger?.isConnected) {
+      previewTrigger.focus({ preventScroll: true });
+    }
+    previewTrigger = undefined;
+  });
 
   function revokeDownload(url) {
     clearTimeout(downloadUrls.get(url));
@@ -225,6 +319,8 @@ export function createFileView({ onPick, onSend, onCancel, onRemove, onSave, onS
     downloadUrls.set(url, setTimeout(() => revokeDownload(url), downloadUrlLifetime));
     link.href = url;
     link.download = name;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
     document.body.append(link);
     try {
       link.click();
@@ -240,6 +336,7 @@ export function createFileView({ onPick, onSend, onCancel, onRemove, onSave, onS
       statusKey = "";
       pickStatus = "";
       clearPicker();
+      closeImagePreview();
       revokeDownloads();
     }
     const phase = outgoing?.phase;
@@ -268,5 +365,8 @@ export function createFileView({ onPick, onSend, onCancel, onRemove, onSave, onS
     renderIncoming(incoming);
   }
 
-  return { render, clearPicker, saveFile, shareFile, copyPng, canShareFile, canCopyPng, revokeDownloads };
+  return {
+    render, clearPicker, saveFile, shareFile, copyPng, canShareFile, canCopyPng, revokeDownloads,
+    openImagePreview, closeImagePreview, canPreviewImage
+  };
 }

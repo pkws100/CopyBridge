@@ -31,9 +31,7 @@ if (standalone || nativeApp) {
 }
 
 if (standalone && !nativeApp && "serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {
-      // CopyBridge also works when the browser disallows static asset caching.
-    });
-  }, { once: true });
+  navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {
+    // CopyBridge also works when the browser disallows static asset caching.
+  });
 }

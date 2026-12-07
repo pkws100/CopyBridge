@@ -462,7 +462,7 @@ textarea {
   margin-block-start: clamp(.85rem, 2vw, 1.35rem);
 }
 
-:is(.end-dialog, .terms-dialog, .qr-scan-dialog) {
+:is(.end-dialog, .terms-dialog, .qr-scan-dialog, .file-preview-dialog) {
   inline-size: min(30rem, calc(100% - 2rem));
   padding: clamp(1rem, 3vw, 1.5rem);
   border: 1px solid var(--line);
@@ -472,7 +472,7 @@ textarea {
   box-shadow: var(--shadow);
 }
 
-:is(.end-dialog, .terms-dialog, .qr-scan-dialog)::backdrop {
+:is(.end-dialog, .terms-dialog, .qr-scan-dialog, .file-preview-dialog)::backdrop {
   background: #10172599;
 }
 
@@ -828,6 +828,54 @@ textarea {
 .file-progress {
   inline-size: 100%;
   accent-color: var(--accent);
+}
+
+.file-preview-dialog {
+  --preview-inline-gutter: max(.75rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --preview-block-gutter: max(.75rem, env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px));
+  inline-size: min(52rem, calc(100% - 2 * var(--preview-inline-gutter)));
+  max-block-size: calc(100% - 2 * var(--preview-block-gutter));
+  padding: clamp(.85rem, 3vw, 1.25rem);
+}
+
+.file-preview-dialog[open] {
+  display: grid;
+  gap: .75rem;
+}
+
+.file-preview-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: .45rem .8rem;
+}
+
+.file-preview-header > div {
+  min-inline-size: 0;
+  flex: 1 1 10rem;
+}
+
+.file-preview-header p {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.file-preview-header .button {
+  min-block-size: 2.75rem;
+  inline-size: auto;
+  max-inline-size: 100%;
+}
+
+.file-preview-image {
+  display: block;
+  justify-self: center;
+  max-inline-size: 100%;
+  max-block-size: 65vh;
+  max-block-size: 65dvh;
+  border-radius: .65rem;
+  background: var(--field);
+  object-fit: contain;
 }
 
 .feedback:not(:empty) {
@@ -1271,7 +1319,7 @@ textarea {
     column-gap: var(--book-gap);
   }
 
-  .app-shell :is(.end-dialog, .terms-dialog, .qr-scan-dialog) {
+  .app-shell :is(.end-dialog, .terms-dialog, .qr-scan-dialog, .file-preview-dialog) {
     position: fixed;
     inset-inline: var(--page-left) auto;
     inline-size: min(30rem, var(--book-pane));
@@ -1324,10 +1372,14 @@ textarea {
     block-size: var(--transfer-field-height);
   }
 
-  .app-shell :is(.end-dialog, .terms-dialog, .qr-scan-dialog) {
+  .app-shell :is(.end-dialog, .terms-dialog, .qr-scan-dialog, .file-preview-dialog) {
     position: fixed;
     inset-block: env(viewport-segment-top 0 1) 0;
     max-block-size: calc(env(viewport-segment-height 0 1) - 2rem);
+  }
+
+  .app-shell .file-preview-image {
+    max-block-size: max(4rem, calc(env(viewport-segment-height 0 1) - 8rem));
   }
 }
 

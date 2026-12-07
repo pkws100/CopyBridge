@@ -1,4 +1,4 @@
-import { translate } from "./i18n.js?v=16";
+import { translate } from "./i18n.js?v=17";
 import { parseScannedInvite } from "./invite.js?v=12";
 
 const scanInterval = 180;

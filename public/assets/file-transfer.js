@@ -1,10 +1,10 @@
 import { cancelFile, downloadFile, listFiles, registerFileCapability, reserveFile, uploadFile } from "./file-api.js?v=16";
 import { decodeFile, encodeFile, FileIntegrityError, fileWireSize, maxFileBytes, prepareFile } from "./file-crypto.js?v=16";
-import { createFileView } from "./file-view.js?v=16";
+import { createFileView } from "./file-view.js?v=17";
 
 const refreshInterval = 1800;
 
-export function createFileTransfer({ isCurrent, canReceive, onIntegrityFailure }) {
+export function createFileTransfer({ isCurrent, canReceive, onIntegrityFailure, onRender }) {
   let room;
   const live = owner => room === owner && isCurrent(owner.session) && Date.now() < owner.session.deadline * 1000;
   const usable = owner => live(owner) && !owner.session.ending;
@@ -13,6 +13,7 @@ export function createFileTransfer({ isCurrent, canReceive, onIntegrityFailure }
   const lifetimeOptions = owner => ({ signal: owner.lifetime.signal });
 
   function render() {
+    onRender();
     const owner = room;
     if (!owner?.registered) {
       view.render({ enabled: false });
@@ -29,6 +30,7 @@ export function createFileTransfer({ isCurrent, canReceive, onIntegrityFailure }
       statusKey,
       incoming: [...owner.received.values()].map(({ id, file, copyablePng }) => ({
         id, name: file.name, size: file.size, type: file.type,
+        canPreview: canUseReceived && view.canPreviewImage(file),
         canSave: canUseReceived,
         canShare: canUseReceived && view.canShareFile(file),
         canCopy: canUseReceived && copyablePng && view.canCopyPng(file),
@@ -50,6 +52,18 @@ export function createFileTransfer({ isCurrent, canReceive, onIntegrityFailure }
       view.clearPicker();
     }
     render();
+  }
+
+  function canStageSharedFile() {
+    return Boolean(room && ready(room) && !room.selected);
+  }
+
+  function stageSharedFile(file) {
+    if (!canStageSharedFile()) return false;
+    select(file);
+    if (!room?.selected) return false;
+    document.querySelector("#file-outgoing").scrollIntoView({ block: "nearest" });
+    return true;
   }
 
   function remove() {
@@ -244,6 +258,9 @@ export function createFileTransfer({ isCurrent, canReceive, onIntegrityFailure }
 
   const view = createFileView({
     onPick: select, onRemove: remove, onCancel: cancel, onSend: () => void send(),
+    onPreview: (id, trigger) => withReceived(id, (owner, { file }) => {
+      void view.openImagePreview(file, trigger).catch(() => actionNotice(owner, "filePreviewFailed"));
+    }),
     onSave: id => withReceived(id, (owner, { file }) => {
       try { view.saveFile(file, file.name); }
       catch { actionNotice(owner, "fileSaveFailed"); }
@@ -267,5 +284,5 @@ export function createFileTransfer({ isCurrent, canReceive, onIntegrityFailure }
     render();
   }
 
-  return { refresh, render, reset };
+  return { refresh, render, reset, canStageSharedFile, stageSharedFile };
 }

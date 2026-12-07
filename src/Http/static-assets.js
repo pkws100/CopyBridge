@@ -125,7 +125,7 @@ function sitemapPage(path, origin) {
 }
 
 // Omit the origin for the portable web build, which has no public hostname.
-export async function loadStaticAssets(origin) {
+export async function loadStaticAssets(origin, { attachmentsEnabled = false } = {}) {
   const files = new Map();
   const pages = [];
   for (const [path, file, type] of [
@@ -166,6 +166,7 @@ export async function loadStaticAssets(origin) {
     ["/assets/protected-text.js", "assets/protected-text.js", "text/javascript"],
     ["/assets/pwa.js", "assets/pwa.js", "text/javascript"],
     ["/assets/qr-scanner.js", "assets/qr-scanner.js", "text/javascript"],
+    ["/assets/share-target.js", "assets/share-target.js", "text/javascript"],
     ["/assets/theme.js", "assets/theme.js", "text/javascript"],
     ["/assets/translations.js", "assets/translations.js", "text/javascript"],
     ["/assets/view.js", "assets/view.js", "text/javascript"],
@@ -174,6 +175,10 @@ export async function loadStaticAssets(origin) {
     ["/assets/icons/icon-maskable-512.png", "assets/icons/icon-maskable-512.png", "image/png"],
   ]) {
     let bytes = await readFile(new URL("../../public/" + file, import.meta.url));
+    if (path === "/manifest.webmanifest" && !attachmentsEnabled) {
+      const { share_target, ...manifest } = JSON.parse(bytes);
+      bytes = Buffer.from(JSON.stringify(manifest));
+    }
     const appLanguage = appRoutes.get(path);
     const tutorial = tutorialVideos.get(path);
     if (appLanguage) bytes = localizeApp(bytes, appLanguage);
