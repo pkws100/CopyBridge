@@ -24,7 +24,7 @@ i=0
 while [ "$i" -lt "$days" ]; do
   d=$(day_at "$i")
   dates="$dates $d"
-  for name in views sessions joins messages deleted; do
+  for name in views sessions joins messages files deleted; do
     keys="$keys stat:$d:$name"
   done
   i=$((i + 1))
@@ -36,13 +36,13 @@ docker compose exec -T redis redis-cli --raw MGET $keys |
   awk -v dates="$dates" '
     BEGIN {
       n = split(dates, day, " ")
-      printf "%-12s %8s %10s %10s %7s %10s\n", "Datum", "Aufrufe", "Sitzungen", "Beitritte", "Texte", "Geloescht"
+      printf "%-12s %8s %10s %10s %7s %8s %10s\n", "Datum", "Aufrufe", "Sitzungen", "Beitritte", "Texte", "Dateien", "Geloescht"
     }
     { v[NR] = ($0 == "" ? 0 : $0) }
     END {
       for (k = 1; k <= n; k++) {
-        o = (k - 1) * 5
-        printf "%-12s %8d %10d %10d %7d %10d\n", day[k], v[o+1], v[o+2], v[o+3], v[o+4], v[o+5]
+        o = (k - 1) * 6
+        printf "%-12s %8d %10d %10d %7d %8d %10d\n", day[k], v[o+1], v[o+2], v[o+3], v[o+4], v[o+5], v[o+6]
       }
     }
   '
