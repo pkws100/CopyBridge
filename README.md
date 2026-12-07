@@ -18,7 +18,7 @@ Auf beiden Geräten dieselbe Seite öffnen, den achtstelligen Einmalcode eingebe
 
 CopyBridge moves text and links between browsers. Enter the eight-character code for quick mode with up to four devices. Scan the protected QR code or open its invitation link for an end-to-end encrypted session between two devices. The first successful join locks in the mode. Either mode ends no later than ten minutes after start, and any participant can delete it early.
 
-If you have yet to accept the terms, selecting **Start session**, **Join** or **Scan QR code** opens the terms dialog. Accept to continue the selected action, or cancel to return to its control. If you open an invitation link directly, accept in the notice on the start page to join automatically. Use the red **End and delete for everyone** button and confirm to end a session.
+If you have yet to accept the terms, selecting **Start session**, **Join** or **Scan QR code** opens the terms dialog. Choose **Accept and continue** to carry out that action or **Cancel** to return to the button or code field. For an in-app scan, the browser may then ask for camera access. To join from a direct invitation link, accept in the notice on the start page if prompted. Use the red **End and delete for everyone** button and confirm to end a session.
 
 Switching apps or tabs preserves an active session in either mode while the browser keeps the page in memory. The original deadline still applies. If the browser reloads or discards the page, quick mode can recover the session in the same tab when its tab data is still available. Protected mode needs a new session because its keys live only in page memory.
 
@@ -30,7 +30,7 @@ The interface and all legal texts are available in German and English; this READ
 
 ## Bedienung
 
-Starte auf einem Gerät eine Sitzung. Solange deine Zustimmung zu den Nutzungsbedingungen aussteht, öffnen **Sitzung starten**, **Beitreten** und **QR-Code scannen** den Bestätigungsdialog. Mit der Bestätigung führt CopyBridge die gewählte Aktion direkt aus. **Abbrechen** oder Escape verwirft die Aktion und bringt den Fokus zurück zur gewählten Schaltfläche. Die Nutzungsbedingungen lassen sich auch vorab im Hinweis auf der Startseite bestätigen.
+Wähle auf einem Gerät **Sitzung starten**. Solange deine Zustimmung zu den Nutzungsbedingungen aussteht, öffnen **Sitzung starten**, **Beitreten** und **QR-Code scannen** den Bestätigungsdialog. **Akzeptieren und weiter** führt die gewählte Aktion direkt aus. **Abbrechen** oder Escape verwirft die Aktion und gibt den Fokus an die ursprüngliche Schaltfläche oder das Codefeld zurück. Die Nutzungsbedingungen lassen sich auch vorab im Hinweis auf der Startseite bestätigen.
 
 Der erste Beitritt legt den Modus für beide Geräte fest. Der Sendebereich zeigt den aktiven Modus dauerhaft an.
 
@@ -39,7 +39,7 @@ Der erste Beitritt legt den Modus für beide Geräte fest. Der Sendebereich zeig
 
 Beim Wechsel zu einer anderen App oder einem anderen Tab bleibt eine laufende Sitzung in beiden Modi bis zur ursprünglichen Frist erhalten, solange der Browser die Seite im Arbeitsspeicher behält. Lädt die Seite neu oder verwirft der Browser ihren Zustand, kann der Schnellmodus die Sitzung im selben Tab mit den noch verfügbaren Tab-Daten wiederaufnehmen. Der geschützte Modus braucht dann eine neue Sitzung, weil seine Schlüssel nur im Arbeitsspeicher der Seite liegen.
 
-Für den Scan in der geöffneten oder installierten Web-App wählst du im Bereich **Beitreten** die Option **QR-Code scannen** und erlaubst den Kamerazugriff. Nach einem gültigen Scan tritt die App direkt bei. Die Kamera-App des Geräts kann Einladungslinks ebenfalls öffnen.
+Wähle in der geöffneten oder installierten Web-App unter **Beitreten** die Option **QR-Code scannen**. Bestätige bei Bedarf die Nutzungsbedingungen und erlaube den Kamerazugriff, wenn dein Browser danach fragt. Nach einem gültigen Scan tritt die App direkt bei. Die Kamera-App des Geräts kann Einladungslinks ebenfalls öffnen.
 
 Jedes teilnehmende Gerät kann über die rote Schaltfläche **Für alle beenden und löschen** die Sitzung vorzeitig beenden. Nach der Bestätigung entfernt der Server die Sitzungsdaten und Texte sofort. Die anderen Geräte leeren ihre CopyBridge-Anzeige beim nächsten Kontakt mit dem Server.
 
