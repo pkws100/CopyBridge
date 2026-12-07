@@ -1,5 +1,6 @@
 // The protected-QR profile extends the framing in the CB-001 manual fixture.
 const version = "CopyBridge/protected-qr-v1";
+const fileVersion = "CopyBridge/protected-file-v1";
 const mode = "qr";
 const suite = "P256/HKDF-SHA256/HMAC-SHA256/AES256GCM";
 const curve = { name: "ECDH", namedCurve: "P-256" };
@@ -104,9 +105,25 @@ export async function context(id, host, guest, role, privateKey, inviteSecret) {
   let authenticated = false;
   let localConfirmation = false, peerConfirmation = false;
   let nextSend = 1, nextReceive = 1;
+  let lastFileSent = 0, lastFileReceived = 0;
+  let fileEncrypt, fileDecrypt;
   function requireActive(sequence, next) {
     if (!authenticated || !localConfirmation || !peerConfirmation || sequence !== next || next > maxSequence)
       throw Error("Protected transfer unavailable");
+  }
+
+  function fileEnvelope(descriptor, sender, previous) {
+    const { id: fileId, index, role: fileRole } = descriptor ?? {};
+    if (!authenticated || !localConfirmation || !peerConfirmation || fileRole !== sender ||
+        typeof fileId !== "string" || !/^[0-9a-f]{32}$/.test(fileId) ||
+        !Number.isInteger(index) || index <= previous || index > maxSequence)
+      throw Error("Protected file transfer unavailable");
+    const iv = new Uint8Array(12);
+    new DataView(iv.buffer).setUint32(8, index);
+    return {
+      name: "AES-GCM", iv, tagLength: 128,
+      additionalData: pack(fileVersion, "file", id, transcriptHash, sender, fileId, String(index)),
+    };
   }
 
   return {
@@ -139,6 +156,19 @@ export async function context(id, host, guest, role, privateKey, inviteSecret) {
       const encrypted = readCiphertext(ciphertext);
       nextReceive++;
       return decoder.decode(await subtle.decrypt(envelope(other, sequence), decrypt, encrypted));
+    },
+    async sealFile(descriptor, bytes) {
+      const parameters = fileEnvelope(descriptor, role, lastFileSent);
+      // A cancelled transfer may leave a gap. It can never make a nonce available again.
+      lastFileSent = descriptor.index;
+      fileEncrypt ??= derive("file-traffic", role, aes, "encrypt");
+      return subtle.encrypt(parameters, await fileEncrypt, bytes);
+    },
+    async openFile(descriptor, bytes) {
+      const parameters = fileEnvelope(descriptor, other, lastFileReceived);
+      lastFileReceived = descriptor.index;
+      fileDecrypt ??= derive("file-traffic", other, aes, "decrypt");
+      return subtle.decrypt(parameters, await fileDecrypt, bytes);
     },
   };
 }

@@ -1,5 +1,5 @@
 -- A single script owns admission, participant authorization and deadline changes.
-local op,id,code,who,ip,text,index,day,rendezvous,secureToken = unpack(ARGV)
+local op,id,code,who,ip,text,index,day,rendezvous,secureToken,fileId,fileSize = unpack(ARGV)
 local now = tonumber(redis.call('TIME')[1])
 local roles = {'host','guest','guest2','guest3'}
 local active = 'active:sessions'
@@ -26,6 +26,7 @@ local function offerProtection(key)
   redis.call('HSET',key,'mode','offered','rendezvous',rendezvous,'secureHost',secureToken,'hostKey',text)
 end
 local function deleteSession(key, id, lookup, invite)
+  releaseSessionFiles(key,id)
   redis.call('DEL',key)
   releaseCode(lookup,id)
   releaseCode(invite,id)
@@ -50,9 +51,10 @@ if op == 'view' then
   if not limited('limit:view',60000) then bump('views') end
   return {200}
 end
--- Ending a session must not allocate a counter or wait for rate limits to reset.
-if op ~= 'end' and limited('limit:all',360000) then return {429} end
+-- Deletions must not allocate a counter or wait for rate limits to reset.
+if op ~= 'end' and op ~= 'file-cancel' and limited('limit:all',360000) then return {429} end
 local key = 'session:' .. id
+local fileOperation = string.sub(op,1,5) == 'file-'
 -- Mobilfunkanbieter teilen eine Adresse auf viele Kunden auf, daher sind die
 -- Kontingente pro Gegenstelle grosszuegig; die globalen Limits tragen den Schutz.
 if op == 'create' then
@@ -167,6 +169,10 @@ if mode == 'protected' or secureRole then
     return {200}
   end
   if not confirmed then return {409} end
+  if fileOperation then
+    return runFiles(op,key,id,tonumber(deadline),now,secureRole,roles,{secureHost,secureGuest},
+      true,fileId,tonumber(fileSize),text)
+  end
   if op == 'next' then
     if tonumber(index) < 1 or tonumber(index) > 32 then return {400} end
     return {200,redis.call('HGET',key,'cipher:'..peer..':'..index),'protected'}
@@ -237,6 +243,9 @@ if op == 'invite' then
   return {201,code,expiresAt,deviceCount}
 end
 if not guest then return {409} end
+if fileOperation then
+  return runFiles(op,key,id,tonumber(deadline),now,role,roles,members,false,fileId,tonumber(fileSize),text)
+end
 -- Rooms created by the previous version keep their existing two-device queues.
 if not groupRoom then
   if op == 'next' then

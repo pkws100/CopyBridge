@@ -721,6 +721,115 @@ textarea {
   margin-block-start: auto;
 }
 
+.file-transfer {
+  display: grid;
+  min-inline-size: 0;
+  gap: .6rem;
+  margin-block-start: .4rem;
+  padding-block-start: .85rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.file-transfer h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+
+.file-actions .button {
+  flex: 1 1 7rem;
+  inline-size: auto;
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: .45rem .6rem;
+}
+
+.file-hint,
+.file-status,
+.file-size {
+  font-size: .88rem;
+}
+
+.file-status:empty {
+  position: absolute;
+  margin: 0;
+}
+
+.file-drop {
+  display: grid;
+  gap: .4rem;
+  padding: .55rem;
+  border: 1px dashed var(--field-line);
+  border-radius: .75rem;
+  background: var(--surface-accent);
+  text-align: center;
+  font-size: .88rem;
+}
+
+.file-drop.is-dragging {
+  border-color: var(--focus);
+  background: var(--accent-soft);
+}
+
+.file-drop input {
+  min-block-size: 2.75rem;
+  font-size: 1rem;
+}
+
+.file-drop input:disabled {
+  opacity: .7;
+}
+
+.file-list {
+  display: grid;
+  gap: .55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file-list:empty {
+  display: none;
+}
+
+.file-card {
+  display: grid;
+  gap: .55rem;
+  padding: .65rem;
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+  background: var(--field);
+}
+
+.file-details {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .15rem .65rem;
+}
+
+.file-name {
+  min-inline-size: 0;
+  font-weight: 660;
+  overflow-wrap: anywhere;
+}
+
+.file-size {
+  color: var(--muted);
+}
+
+.file-progress {
+  inline-size: 100%;
+  accent-color: var(--accent);
+}
+
 .feedback:not(:empty) {
   margin-block-start: .65rem;
   padding: .64rem .8rem;

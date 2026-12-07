@@ -1,5 +1,5 @@
 import { sessionRequest } from "./api.js?v=14";
-import { context, keyPair, newInviteSecret, publicHex } from "./protected-crypto.js?v=7";
+import { context, keyPair, newInviteSecret, publicHex } from "./protected-crypto.js?v=16";
 
 const point = /^04[0-9a-f]{128}$/;
 const proof = /^[0-9a-f]{64}$/;

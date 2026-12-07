@@ -23,6 +23,8 @@ curl --fail http://localhost:8080/health/ready
 - Prüfe Abbrechen und Bestätigen der Löschaktion von einem teilnehmenden Gerät. Nach Bestätigung müssen Datensatz, Kapazitätsindex und verbleibende Einmalcode-Zuordnungen in Redis entfernt sein. Andere Teilnehmer müssen beim nächsten Kontakt das Sitzungsende anzeigen und ihre lokale Anzeige leeren. Ein abgelehnter oder unterbrochener Löschversuch darf keinen Erfolg anzeigen.
 - Prüfe in Hell und Dunkel die roten Schaltflächen für das Beenden und Bestätigen und den anfänglichen Dialogfokus auf **Abbrechen**. Teste Senden und Kopieren nach einer Statusmeldung auf einem schmalen Handy, im kurzen Querformat, auf Tablet und Desktop. Prüfe bei gemeldeten Foldable-Segmenten Buch- und Tischmodus sowie die freie Bedienbarkeit neben dem Scharnier.
 
+Der Dateikanal bleibt bei der regulären Bereitstellung standardmäßig deaktiviert. Für die isolierte TLS-Abnahme, die Proxy-Prüfung auf temporäre Dateien und die Geräteabnahme gilt das [Dateiprofil](FILE_TRANSFER.md). Prüfe auf dem VPS den tatsächlich erzeugten Proxy-Block und das unabhängige Sicherheitsreview vor einer öffentlichen Freischaltung.
+
 ## 1. Ziel: Installation ohne manuelle PHP-/Redis-Einrichtung
 
 Codex liefert Dockerfile, compose.yaml, .env.example, .dockerignore, .gitignore, Webserver- und Redis-Konfiguration sowie eine tatsächlich geprüfte Anleitung. Kein produktives Deployment ohne ausdrücklichen Auftrag. Docker Compose v2 und ein vorhandener VPS mit Docker werden vorausgesetzt; Installation des Docker-Daemons auf dem Host ist nicht Bestandteil des Containers.

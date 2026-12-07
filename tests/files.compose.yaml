@@ -1,0 +1,19 @@
+services:
+  app:
+    environment:
+      COPYBRIDGE_FILES: "1"
+  front:
+    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    ports: ["127.0.0.1:${COPYBRIDGE_TEST_PORT:-18443}:8443"]
+    volumes:
+      - ./tests/files-nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${TEST_TLS_PEM:?ephemeral CI certificate required}:/run/test.pem:ro
+    tmpfs: [/var/cache/nginx]
+    networks: [loopback, ingress]
+    depends_on:
+      app:
+        condition: service_healthy
+    logging: {driver: none}
+networks:
+  loopback: {}

@@ -1,0 +1,41 @@
+name: File transfer acceptance
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {contents: read}
+jobs:
+  files:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      HTTPS_ORIGIN: https://localhost:18443
+      TEST_TLS_PEM: /tmp/cb-files-test.pem
+      CB_TEST_TLS_CERT: /tmp/cb-files-cert
+      COMPOSE_FILE: compose.yaml:compose.proxy.yaml:tests/files.compose.yaml
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create a disposable loopback certificate
+        run: |
+          umask 077
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout /tmp/cb-files-key -out "$CB_TEST_TLS_CERT"
+          cat "$CB_TEST_TLS_CERT" /tmp/cb-files-key > "$TEST_TLS_PEM"
+      - name: Start isolated TLS proxy, app and Redis
+        run: |
+          docker compose config --format json | python3 -c 'import json,sys; c=json.load(sys.stdin); assert all(not c["services"][x].get("ports") for x in ["app","redis"]); assert all(c["networks"][n]["internal"] for n in ["ingress","storage"]); assert c["services"]["front"]["ports"][0]["host_ip"]=="127.0.0.1"; assert c["services"]["app"]["environment"]["COPYBRIDGE_FILES"]=="1"'
+          docker compose up --build -d --wait
+          curl --retry 5 --retry-connrefused --cacert "$CB_TEST_TLS_CERT" -fsS "$HTTPS_ORIGIN/health/ready"
+      - name: Install Chromium and independent test tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends zbar-tools
+          python -m venv /tmp/cb-files
+          /tmp/cb-files/bin/pip install playwright==1.56.0 cryptography==50.0.0
+          /tmp/cb-files/bin/playwright install --with-deps chromium
+      - name: Check HTTP authorization, deadlines, memory and proxy temp paths
+        run: /tmp/cb-files/bin/python tests/file_acceptance.py
+      - name: Exercise browser selection, protected pairing and downloads
+        run: /tmp/cb-files/bin/python tests/file_browser.py
+      - if: always()
+        run: docker compose down --volumes

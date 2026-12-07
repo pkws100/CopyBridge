@@ -1,9 +1,10 @@
 import { joinProtected, openSession, sessionRequest, SessionTransportError } from "./assets/api.js?v=14";
-import { setLanguage } from "./assets/i18n.js?v=15";
+import { createFileTransfer } from "./assets/file-transfer.js?v=16";
+import { setLanguage } from "./assets/i18n.js?v=16";
 import { normalizeInviteCode, protectedInviteUrl, takeInviteFromUrl } from "./assets/invite.js?v=12";
-import { prepareProtection, protectedRequest, verifyProtectedRoom } from "./assets/protected-room.js?v=14";
+import { prepareProtection, protectedRequest, verifyProtectedRoom } from "./assets/protected-room.js?v=16";
 import { editedDraft, pastedDraft, rawOffset } from "./assets/protected-text.js?v=7";
-import { setupQrScanner } from "./assets/qr-scanner.js?v=15";
+import { setupQrScanner } from "./assets/qr-scanner.js?v=16";
 import {
   controls,
   languageOptions,
@@ -22,13 +23,19 @@ import {
   showProtectedPending,
   showReceived,
   showRoom,
-} from "./assets/view.js?v=15";
+} from "./assets/view.js?v=16";
 
 const sessionKey = "copybridge.session";
 let session, pendingEntry, pendingInvite, pollTimer, inviteTimer, expiryTimer, handshakeTimer;
 let acceptedTerms = false;
 let pendingTermsAction;
 let suspended = false;
+
+const attachments = createFileTransfer({
+  isCurrent: current => session === current,
+  canReceive: current => canPoll(current) && !current.reconnecting,
+  onIntegrityFailure: current => closeProtected(current),
+});
 
 function canEnterSession() {
   return acceptedTerms && !pendingEntry && !session;
@@ -90,6 +97,7 @@ function saveSession({ id, token, deadline }) {
 function resetSessionView(noticeKey, focusEntry) {
   session = undefined;
   pendingEntry = undefined;
+  attachments.reset();
   clearTimeout(pollTimer);
   clearTimeout(inviteTimer);
   clearTimeout(expiryTimer);
@@ -246,6 +254,7 @@ function waitForConnection(current, interrupted = false) {
     current.reconnecting ??= "quiet";
   }
   updateSendControl(current);
+  attachments.render();
 }
 
 function connectionRestored(current) {
@@ -253,6 +262,7 @@ function connectionRestored(current) {
   if (current.reconnecting === "interrupted") note("sessionRestored");
   current.reconnecting = undefined;
   updateSendControl(current);
+  attachments.render();
 }
 
 async function poll(current) {
@@ -263,6 +273,7 @@ async function poll(current) {
     if (current.restoring) await restore(current);
     else if (current.protected) await pollProtected(current);
     else await pollQuick(current);
+    if (canPoll(current) && current.paired && !current.reconnecting) void attachments.refresh(current);
   } finally {
     current.polling = undefined;
     if (canPoll(current)) {
@@ -498,6 +509,7 @@ for (const option of languageOptions) {
       deviceCount: session?.deviceCount,
       inviteSeconds: inviteSeconds(session?.additionalInvite),
     });
+    attachments.render();
   });
 }
 
@@ -728,6 +740,7 @@ controls.confirmEnd.addEventListener("click", async () => {
   controls.copy.disabled = true;
   updateSendControl(current);
   updateInviteAction(current);
+  attachments.render();
   try {
     await sessionRequest(current, "", "DELETE");
     if (session === current) clear("sessionEnded", true);
@@ -742,6 +755,7 @@ controls.confirmEnd.addEventListener("click", async () => {
     controls.copy.disabled = !controls.received.value;
     updateSendControl(current);
     updateInviteAction(current);
+    attachments.render();
     note("endFailed");
     void poll(current);
   }

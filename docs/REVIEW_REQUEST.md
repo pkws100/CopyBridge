@@ -12,6 +12,8 @@ after they start. The service runs at <https://copybridge.org>, the code is
 GPL-2.0, and there has been **no independent security review**. That is what we
 are asking for.
 
+The separate [file transfer profile](FILE_TRANSFER.md) can be exercised on an isolated test instance. Its release needs review of the attachment key separation and replay handling, the quick-mode plaintext boundary, and the original session expiry across the proxy, application and Redis. Test vectors cover the binary envelope alongside the existing text profile.
+
 ## The two modes
 
 | | Quick mode | Protected mode |

@@ -1,6 +1,7 @@
 import http from "node:http";
 import { ECDH, randomBytes, createHash, createHmac } from "node:crypto";
 import { appRoutes, loadStaticAssets } from "./Http/static-assets.js";
+import { createFileTransfer } from "./Http/file-transfer.js";
 import { serveVideo } from "./Http/video-response.js";
 import { connectSessionStore } from "./Redis/session-store.js";
 
@@ -15,6 +16,7 @@ const sessions = await connectSessionStore(
   process.env.REDIS_URL || "redis://127.0.0.1:6379",
 );
 const files = await loadStaticAssets(origin);
+const attachmentsEnabled = process.env.COPYBRIDGE_FILES === "1";
 const pepper = randomBytes(32);
 const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const newCode = () => Array.from(randomBytes(8), byte => alphabet[byte & 31]).join("");
@@ -22,6 +24,8 @@ const newId = () => randomBytes(16).toString("hex");
 const newToken = () => randomBytes(32).toString("base64url");
 const newOffer = () => ({rendezvous: newId(), secureToken: newToken()});
 const hash = (token) => createHash("sha256").update(token).digest("hex");
+const peerHash = req => createHmac("sha256", pepper).update(req.socket.remoteAddress || "").digest("hex");
+const authorization = req => /^Bearer ([\w-]{43})$/.exec(req.headers.authorization || "")?.[1];
 const isId = value => typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
 const isProof = value => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 const hasKeys = (data, ...names) => data && typeof data === "object" && !Array.isArray(data) &&
@@ -47,10 +51,15 @@ async function body(req, allowEmpty = false) {
   if (!isJson && !allowEmpty) fail(415);
   const chunks = [];
   let size = 0;
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > 50000) fail(413);
-    chunks.push(chunk);
+  const timeout = attachmentsEnabled ? setTimeout(() => req.destroy(), 10000) : undefined;
+  try {
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > 50000) fail(413);
+      chunks.push(chunk);
+    }
+  } finally {
+    clearTimeout(timeout);
   }
   if (allowEmpty && size === 0) return {};
   if (!isJson) fail(415);
@@ -60,7 +69,13 @@ async function body(req, allowEmpty = false) {
     fail(400);
   }
 }
-const server = http.createServer(async (req, res) => {
+const attachments = createFileTransfer(sessions, { enabled: attachmentsEnabled, body, fail });
+const requestLimits = attachmentsEnabled ? {
+  headersTimeout: 10000,
+  requestTimeout: 120000,
+  connectionsCheckingInterval: 1000,
+} : {};
+const server = http.createServer(requestLimits, async (req, res) => {
   // Query-String abtrennen, bevor Pfad und statische Dateien geprueft werden.
   const path = req.url.split("?")[0];
   res.setHeader("Cache-Control", "no-store");
@@ -81,6 +96,8 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify(data));
   }
   try {
+    if (["GET", "HEAD", "DELETE"].includes(req.method) &&
+        (req.headers["transfer-encoding"] !== undefined || Number(req.headers["content-length"] ?? 0) > 0)) fail(400);
     if (req.headers.host !== local.host && !(path === "/health/ready" && req.headers.host === "localhost:8080")) fail(403);
     const asset = files.get(path);
     // Statische Dateien sind oeffentlich und enthalten keine Sitzungsdaten.
@@ -115,6 +132,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && path === "/health/ready")
       return send((await sessions.ping()) === "PONG" ? 200 : 503);
     if (req.method !== "GET" && req.headers.origin !== origin) fail(403);
+    const attachment = attachments.match(path);
+    if (attachment) {
+      const token = authorization(req);
+      return await attachments.handle(req, res, attachment, token && hash(token), peerHash(req), send);
+    }
     const prefix = "/api/v1/sessions";
     let id = "",
       code = "",
@@ -156,7 +178,7 @@ const server = http.createServer(async (req, res) => {
       if (req.method !== ({
         state:"GET", next:"GET", invite:"POST", send:"POST", offer:"POST", handshake:"POST", end:"DELETE",
       })[op]) fail(405);
-      token = /^Bearer ([\w-]{43})$/.exec(req.headers.authorization || "")?.[1];
+      token = authorization(req);
       if (!token) fail(401);
       if (op === "next") index = Number(route[3]);
       if (op === "invite") {
@@ -203,9 +225,7 @@ const server = http.createServer(async (req, res) => {
         index = data.index;
       }
     }
-    const ip = createHmac("sha256", pepper)
-      .update(req.socket.remoteAddress || "")
-      .digest("hex");
+    const ip = peerHash(req);
     const [
       status, value, deadline, ...stateFields
     ] = await sessions.run([
@@ -242,6 +262,7 @@ const server = http.createServer(async (req, res) => {
     if (op === "invite") return send(status, { code: value, expiresAt: deadline, deviceCount: stateFields[0] });
     if (op === "offer") return send(status, offer);
     if (op === "next") return send(status, { [deadline === "protected" ? "ciphertext" : "text"]: value ?? null });
+    if (op === "end") attachments.stopSession(id);
     if (["end", "send", "protected-send", "handshake-auth", "handshake-confirm"].includes(op)) {
       return send(status);
     }
@@ -253,8 +274,11 @@ const server = http.createServer(async (req, res) => {
       ...offer,
     });
   } catch (err) {
-    send(err.status || 503, { error: "request_failed" });
+    if (!res.headersSent && !res.destroyed) {
+      if (!req.complete) res.setHeader("Connection", "close");
+      send(err.status || 503, { error: "request_failed" });
+    } else if (!res.destroyed) res.destroy();
   }
 });
-server.requestTimeout = 10000;
+if (!attachmentsEnabled) server.requestTimeout = 10000;
 server.listen(8080);

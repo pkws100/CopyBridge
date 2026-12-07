@@ -1,5 +1,13 @@
 # Reviewstand · 7. Dezember 2026
 
+## Dateien und Bilder bis 5 MB
+
+Der Dateikanal für den Schnellmodus und den geschützten QR-Modus ist auf isolierten Testinstanzen verfügbar. Die öffentliche Freischaltung bleibt deaktiviert. Empfänger können die Originalbytes speichern, auf unterstützten Geräten teilen und geeignete PNGs kopieren. Der geschützte Modus verschlüsselt Inhalt, Namen und Typ mit eigenen Richtungsschlüsseln. Der Relay bindet Reservierungen und vollständige Dateien an die ursprüngliche Sitzungsfrist. [Dateiprofil](FILE_TRANSFER.md)
+
+**Lokal geprüft am 7. Dezember 2026.** Die HTTP-Abnahme unter Nginx-TLS und Redis 8.2 bestätigte exakt 5 MB in beiden Modi, Ablehnung oberhalb der Grenze, begrenzte Reservierungen, Empfängersicht, Ablauf, Löschen unter Speicherdruck und Abbruch eines laufenden Uploads beim Beenden. Bei einem partiellen Upload blieben die temporären Nginx-Verzeichnisse leer. Die unabhängigen Python/OpenSSL-Dateivektoren stimmten in Chromium und WebKit bytegenau überein. Die Chromium-Browserabnahme bestätigte in beiden Modi unveränderte Downloads in beide Richtungen und das Leeren der Ansichten beim Löschen. Dazu kamen die Wiederaufnahme nach F5 im Schnellmodus und ein echtes QR-Pairing im geschützten Modus. PNG-Kopieren wurde im Browser bis zum Aufruf der Zwischenablage geprüft.
+
+**Offen.** Geräteabnahme mit Windows, iPhone und Android, Prüfung der tatsächlichen Konfiguration am öffentlichen Reverse Proxy sowie unabhängiges Sicherheitsreview des Dateiprofils.
+
 ## Zustimmung beim Start, Beitritt und QR-Scan
 
 Bei ausstehender Zustimmung öffnen **Sitzung starten**, **Beitreten** und **QR-Code scannen** den zweisprachigen Dialog zu den Nutzungsbedingungen. **Akzeptieren und weiter** setzt die gewählte Aktion mit demselben Klick fort. Beim Abbrechen oder Drücken von Escape verwirft die App die Aktion und setzt den Fokus zurück. Die Zustimmung gilt für die geöffnete Seite und bleibt im Arbeitsspeicher. Bei einem direkt geöffneten Einladungslink führt die Bestätigung im Hinweis auf der Startseite automatisch zum Beitritt. Der Hinweis erlaubt auch die Zustimmung vor der Auswahl einer Aktion.

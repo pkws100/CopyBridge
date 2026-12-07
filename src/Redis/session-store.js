@@ -1,20 +1,47 @@
 import { readFile } from "node:fs/promises";
-import { createClient } from "@redis/client";
+import { createClient, defineScript, RESP_TYPES } from "@redis/client";
+
+function sessionScript(source) {
+  return defineScript({
+    SCRIPT: source,
+    NUMBER_OF_KEYS: 0,
+    parseCommand(parser, args) {
+      parser.push(...args);
+    },
+  });
+}
 
 export async function connectSessionStore(url) {
-  const redis = createClient({ url, disableOfflineQueue: true });
+  const [files, sessions] = await Promise.all([
+    readFile(new URL("files.lua", import.meta.url), "utf8"),
+    readFile(new URL("../session.lua", import.meta.url), "utf8"),
+  ]);
+  const script = `${files}\n${sessions}`;
+  const removalScript = `#!lua flags=allow-oom
+if ARGV[1] ~= 'end' and ARGV[1] ~= 'file-cancel' then return {403} end
+${script}`;
+  const redis = createClient({
+    url,
+    disableOfflineQueue: true,
+    scripts: { session: sessionScript(script), removeSession: sessionScript(removalScript) },
+  });
   redis.on("error", () => {});
   redis.connect().catch(() => {});
-  const script = await readFile(new URL("../session.lua", import.meta.url), "utf8");
-  const removalScript = `#!lua flags=allow-oom\nif ARGV[1] ~= 'end' then return {403} end\n${script}`;
+  const binary = redis.withTypeMapping({ [RESP_TYPES.BLOB_STRING]: Buffer });
+
+  function run(client, args) {
+    const [operation] = args;
+    return operation === "end" || operation === "file-cancel"
+      ? client.removeSession(args) : client.session(args);
+  }
 
   return {
     get isReady() {
       return redis.isReady;
     },
     ping: () => redis.ping(),
-    run: (args) => redis.eval(args[0] === "end" ? removalScript : script, {
-      keys: [], arguments: args,
-    }),
+    run: args => run(redis, args),
+    runFile: ({ op, id, who, ip, fileId = "", size = 0, bytes = "" }) =>
+      run(binary, [op, id, "", who, ip, bytes, "0", "", "", "", fileId, String(size)]),
   };
 }

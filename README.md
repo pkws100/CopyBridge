@@ -18,6 +18,8 @@ Auf beiden Geräten dieselbe Seite öffnen, den achtstelligen Einmalcode eingebe
 
 CopyBridge moves text and links between browsers. Enter the eight-character code for quick mode with up to four devices. Scan the protected QR code or open its invitation link for an end-to-end encrypted session between two devices. The first successful join locks in the mode. Either mode ends no later than ten minutes after start, and any participant can delete it early.
 
+A test instance can enable files and photos up to 5 MB each. Choose a file, confirm **Send file**, then save or share it on the receiving device. Supported browsers can copy eligible PNG images. The quick-mode relay can read files and filenames. Protected mode encrypts both end to end. Live enablement requires a device test, proxy verification and independent review. [File transfer profile](docs/FILE_TRANSFER.md)
+
 If you have yet to accept the terms, selecting **Start session**, **Join** or **Scan QR code** opens the terms dialog. Choose **Accept and continue** to carry out that action or **Cancel** to return to the button or code field. For an in-app scan, the browser may then ask for camera access. To join from a direct invitation link, accept in the notice on the start page if prompted. Use the red **End and delete for everyone** button and confirm to end a session.
 
 Switching apps or tabs preserves an active session in either mode while the browser keeps the page in memory. The original deadline still applies. If the browser reloads or discards the page, quick mode can recover the session in the same tab when its tab data is still available. Protected mode needs a new session because its keys live only in page memory.
@@ -42,6 +44,14 @@ Beim Wechsel zu einer anderen App oder einem anderen Tab bleibt eine laufende Si
 Wähle in der geöffneten oder installierten Web-App unter **Beitreten** die Option **QR-Code scannen**. Bestätige bei Bedarf die Nutzungsbedingungen und erlaube den Kamerazugriff, wenn dein Browser danach fragt. Nach einem gültigen Scan tritt die App direkt bei. Die Kamera-App des Geräts kann Einladungslinks ebenfalls öffnen.
 
 Jedes teilnehmende Gerät kann über die rote Schaltfläche **Für alle beenden und löschen** die Sitzung vorzeitig beenden. Nach der Bestätigung entfernt der Server die Sitzungsdaten und Texte sofort. Die anderen Geräte leeren ihre CopyBridge-Anzeige beim nächsten Kontakt mit dem Server.
+
+## Dateien und Bilder in der Testinstanz
+
+Wähle in einer verbundenen Sitzung **Datei wählen** oder **Bild wählen** und danach **Datei senden**. Bis zu zwei Dateien mit je höchstens 5 MB lassen sich pro Sitzung übertragen. Am Ziel stehen **Speichern**, unterstütztes System-**Teilen** und **Bild kopieren** für geeignete PNGs bereit. Im Schnellmodus sind Dateien und Dateinamen für den Server lesbar. Im geschützten Modus verschlüsseln die beiden Browser den gesamten Dateirahmen Ende zu Ende.
+
+Dateien übernehmen die ursprüngliche Zehn-Minuten-Frist. Beim bestätigten Beenden werden Dateien und Reservierungen mit der Sitzung gelöscht. Gespeicherte oder geteilte Kopien bleiben auf den beteiligten Geräten. Der Dateikanal ist standardmäßig deaktiviert und lässt sich auf einer isolierten Testinstanz erproben. [Dateiprofil und Anleitung für die Testinstanz](docs/FILE_TRANSFER.md)
+
+## Sprache, Design und Anzeige
 
 Der Einstieg unter `/` verwendet die gespeicherte Sprache oder die Browsersprache. `/de/` öffnet auf Deutsch und `/en/` auf Englisch. Mit **DE** und **EN** lässt sich die Sprache auch in einer laufenden Sitzung wechseln. Unter **Design** stehen **System**, **Hell** und **Dunkel** zur Auswahl. Die Sprache und ein manuell gewähltes Design bleiben lokal im Browser gespeichert. **System** folgt dem Gerät und entfernt die gespeicherte Design-Auswahl. Die Oberfläche berücksichtigt reduzierte Bewegung.
 

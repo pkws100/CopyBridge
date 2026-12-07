@@ -17,7 +17,18 @@
           "text": "zweite Zeile\rmit host\r\n",
           "ciphertext": "gRVWIf8rryL6wiFQQ-dcCYMOV26t3RZAL92w5_UcVpCQsss8LsHT"
         }
-      ]
+      ],
+      "file": {
+        "reservation": {
+          "id": "404142434445464748494a4b4c4d4e4f",
+          "index": 1,
+          "role": "host"
+        },
+        "name": "Übertragung host 🌱.bin",
+        "type": "application/octet-stream",
+        "bytes": "00ff0d0a008043422d30303220686f7374",
+        "ciphertext": "95d20be1ab7900e3c9a0c3a28832591115f9b2aea417bfb944d9bbe0d8737a24b1ad7ef56ccc9a3b0e871d87ac339ab8ebe988f12a218521cf5626bbd9f8febdad63cc93f4e9fbd99b0d0dd935c1b32b83b553c97366b7aadfeab1adc1ee33a04b5afb639b7f5e1077045fcf5712e543c90365bbc0f5"
+      }
     },
     "guest": {
       "auth": "d996cf1e4d21d7ee25705d5583e692f9b11c3b3bd87484dbc41ad2c7c2db1d33",
@@ -31,7 +42,18 @@
           "text": "zweite Zeile\rmit guest\r\n",
           "ciphertext": "MLjATFP6XcZO0P99n3ZQcBr-k1VL6Ec_AbYi1aph_qydpDTeYdX0rg"
         }
-      ]
+      ],
+      "file": {
+        "reservation": {
+          "id": "505152535455565758595a5b5c5d5e5f",
+          "index": 3,
+          "role": "guest"
+        },
+        "name": "Übertragung guest 🌱.bin",
+        "type": "application/octet-stream",
+        "bytes": "00ff0d0a018043422d303032206775657374",
+        "ciphertext": "a513c982b298416d15fbf6813bdbbe1ce51d4afaafe8399d5292f9d3ad388a92c2cd537cdd6e53ec1e2a333fae2ed15f2b25e2a085ec7e76688e5c70b25fb2e971777f5549f0c0eb01c1bb63c7badb32ee3627b2fb5b092ddc281e586278dd88c47776913ad4374669ab9abc705c466bd317eaad7dab9bae"
+      }
     }
   }
 }

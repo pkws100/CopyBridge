@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 
 VERSION = "CopyBridge/protected-qr-v1"
+FILE_VERSION = "CopyBridge/protected-file-v1"
 SUITE = "P256/HKDF-SHA256/HMAC-SHA256/AES256GCM"
 VECTOR_FILE = Path(__file__).with_name("vector.json")
 
@@ -73,7 +74,28 @@ def generate():
                 "text": text,
                 "ciphertext": base64.urlsafe_b64encode(cipher).rstrip(b"=").decode("ascii"),
             })
-        vector["messages"][role] = {"auth": auth.hex(), "confirm": confirm.hex(), "texts": messages}
+        file_id = bytes(range(64 + index * 16, 80 + index * 16)).hex()
+        file_index = 1 + index * 2
+        filename = f"Übertragung {role} 🌱.bin"
+        file_type = "application/octet-stream"
+        file_bytes = bytes((0, 255, 13, 10, index, 128)) + f"CB-002 {role}".encode("utf-8")
+        metadata = json.dumps(
+            {"name": filename, "type": file_type, "size": len(file_bytes)},
+            ensure_ascii=False, separators=(",", ":"),
+        ).encode("utf-8")
+        file_aad = frame(FILE_VERSION, "file", session_id, digest.hex(), role, file_id, str(file_index))
+        file_cipher = AESGCM(derive(shared, digest, "file-traffic", role)).encrypt(
+            file_index.to_bytes(12, "big"),
+            len(metadata).to_bytes(4, "big") + metadata + file_bytes,
+            file_aad,
+        )
+        vector["messages"][role] = {
+            "auth": auth.hex(), "confirm": confirm.hex(), "texts": messages,
+            "file": {
+                "reservation": {"id": file_id, "index": file_index, "role": role},
+                "name": filename, "type": file_type, "bytes": file_bytes.hex(), "ciphertext": file_cipher.hex(),
+            },
+        }
     return vector
 
 
@@ -90,4 +112,4 @@ if __name__ == "__main__":
         )
     else:
         read_vector()
-        print("PASS independent Python/OpenSSL protected QR reference")
+        print("PASS independent Python/OpenSSL protected QR text and file reference")

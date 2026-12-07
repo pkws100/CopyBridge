@@ -11,7 +11,8 @@ from reference import read_vector
 
 
 HERE = Path(__file__).resolve().parent
-MODULE = HERE.parents[1] / "public" / "assets" / "protected-crypto.js"
+ASSETS = HERE.parents[1] / "public" / "assets"
+MODULES = {"/" + name: ASSETS / name for name in ("protected-crypto.js", "file-crypto.js")}
 
 
 class Fixture(BaseHTTPRequestHandler):
@@ -19,9 +20,9 @@ class Fixture(BaseHTTPRequestHandler):
         if self.path == "/":
             content_type = "text/html"
             body = b"<!doctype html><meta charset=utf-8><title>Protected profile fixture</title>"
-        elif self.path == "/protected-crypto.js":
+        elif self.path in MODULES:
             content_type = "text/javascript"
-            body = MODULE.read_bytes()
+            body = MODULES[self.path].read_bytes()
         else:
             self.send_error(404)
             return
@@ -54,7 +55,7 @@ def main():
         finally:
             server.shutdown()
             thread.join()
-    print("PASS independent Python/OpenSSL and Chromium-WebCrypto protected QR profile")
+    print("PASS independent Python/OpenSSL and Chromium-WebCrypto protected QR text and file profile")
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ services:
     environment:
       REDIS_URL: redis://redis:6379
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+      COPYBRIDGE_FILES: ${COPYBRIDGE_FILES:-0}
     networks: [frontend, storage]
     logging: {driver: none}
     read_only: true

@@ -20,10 +20,10 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=15">
+    <link rel="stylesheet" href="/style.css?v=16">
     <link rel="stylesheet" href="/assets/dark.css?v=13" media="(prefers-color-scheme: dark)" blocking="render" data-dark-theme>
     <script src="/assets/theme.js"></script>
-    <script type="module" src="/app.js?v=15"></script>
+    <script type="module" src="/app.js?v=16"></script>
     <script type="module" src="/assets/pwa.js"></script>
   </head>
   <body>
@@ -190,6 +190,37 @@
               <button id="send" class="button primary" type="button" disabled>
                 <span data-i18n="send">Senden</span> <span aria-hidden="true">→</span>
               </button>
+              <section id="file-transfer" class="file-transfer" aria-labelledby="file-transfer-heading" hidden>
+                <h3 id="file-transfer-heading" data-i18n="fileHeading">Datei senden</h3>
+                <p id="file-mode" class="file-hint"></p>
+                <p id="file-limit" class="file-hint"></p>
+                <div class="file-actions">
+                  <button id="file-picker" class="button secondary" type="button" aria-describedby="file-mode file-limit" data-i18n="fileChoose" disabled>Datei wählen</button>
+                  <button id="photo-picker" class="button secondary" type="button" aria-describedby="file-limit" data-i18n="fileChoosePhoto" disabled>Bild wählen</button>
+                  <input id="file-input" type="file" hidden>
+                  <input id="photo-input" type="file" accept="image/*" hidden>
+                </div>
+                <div id="file-drop" class="file-drop">
+                  <p data-i18n="fileDropHint">Eine Datei hierher ziehen</p>
+                  <input id="file-paste" type="text" inputmode="none" autocomplete="off" spellcheck="false"
+                    placeholder="Bild einfügen" data-i18n-placeholder="filePastePlaceholder"
+                    aria-label="Kopiertes Bild hier einfügen" data-i18n-label="filePasteImage" disabled>
+                </div>
+                <div id="file-outgoing" class="file-card" hidden>
+                  <div class="file-details">
+                    <bdi id="file-outgoing-name" class="file-name"></bdi>
+                    <span id="file-outgoing-size" class="file-size"></span>
+                  </div>
+                  <progress id="file-progress" class="file-progress" max="1" aria-label="Dateiübertragung"
+                    data-i18n-label="fileProgress" hidden></progress>
+                  <div id="file-outgoing-actions" class="file-actions">
+                    <button id="file-send" class="button primary" type="button" data-i18n="fileSend" hidden>Datei senden</button>
+                    <button id="file-cancel" class="button secondary" type="button" data-i18n="fileCancel" hidden>Übertragung abbrechen</button>
+                    <button id="file-remove" class="button secondary" type="button" data-i18n="fileRemove" hidden>Datei abwählen</button>
+                  </div>
+                </div>
+                <p id="file-status" class="file-status" role="status" aria-atomic="true"></p>
+              </section>
             </div>
 
             <div class="surface text-panel incoming">
@@ -199,13 +230,33 @@
               <button id="copy" class="button secondary" type="button" disabled>
                 <span data-i18n="copy">Kopieren</span> <span aria-hidden="true">↗</span>
               </button>
+              <section id="file-received" class="file-transfer" aria-labelledby="file-received-heading" hidden>
+                <h3 id="file-received-heading" data-i18n="fileReceivedHeading">Empfangene Dateien</h3>
+                <p id="file-received-empty" class="file-hint" data-i18n="fileReceivedEmpty">Hier erscheinen empfangene Dateien.</p>
+                <ul id="file-received-list" class="file-list" role="list"></ul>
+              </section>
             </div>
           </div>
+
+          <template id="file-received-template">
+            <li class="file-card">
+              <div class="file-details">
+                <bdi class="file-name" data-file-name></bdi>
+                <span class="file-size" data-file-size></span>
+              </div>
+              <div class="file-actions" data-file-actions>
+                <button class="button secondary" type="button" data-file-action="save" hidden></button>
+                <button class="button secondary" type="button" data-file-action="share" hidden></button>
+                <button class="button secondary" type="button" data-file-action="copy" hidden></button>
+              </div>
+              <p class="file-status" data-file-status role="status" aria-atomic="true"></p>
+            </li>
+          </template>
 
           <button id="end" class="button danger" type="button" data-i18n="end">Für alle beenden und löschen</button>
           <dialog id="end-confirmation" class="end-dialog" aria-labelledby="end-heading" aria-describedby="end-description">
             <h2 id="end-heading" data-i18n="endHeading">Sitzung für alle beenden?</h2>
-            <p id="end-description" data-i18n="endDescription">CopyBridge löscht alle Texte und Einladungen dieser Sitzung vom Server. Bereits kopierte Texte bleiben auf den Geräten.</p>
+            <p id="end-description" data-i18n="endDescription">CopyBridge löscht die übertragenen Inhalte und Einladungen dieser Sitzung vom Server. Bereits kopierte oder gespeicherte Inhalte bleiben auf den Geräten.</p>
             <div class="dialog-actions">
               <button id="cancel-end" class="button secondary" type="button" data-i18n="cancel" autofocus>Abbrechen</button>
               <button id="confirm-end" class="button danger" type="button" data-i18n="end">Für alle beenden und löschen</button>
@@ -237,7 +288,7 @@
             <summary data-i18n="privacyHeading">Datenschutz auf einen Blick</summary>
             <div class="footer-details">
               <p data-i18n="privacyService">CopyBridge verarbeitet Texte und Sitzungsdaten zum Übertragen zwischen Geräten. Zur Missbrauchsabwehr verwenden wir kurzlebige Anfragelimits mit pseudonymisierten Verbindungsdaten. Außerdem zählt CopyBridge je Tag nur Summen: Seitenaufrufe, gestartete Sitzungen, beigetretene Geräte, gesendete Texte und vorzeitig gelöschte Sitzungen. Diese Zahlen enthalten keine Adressen, Kennungen oder Inhalte und werden nach 90 Tagen gelöscht.</p>
-              <p data-i18n="privacyDevice">Dein Browser speichert die von dir gewählte Sprache und ein ausdrücklich gewähltes helles oder dunkles Design. Beim Start als Web-App kann er Symbole, Stylesheets und Skripte zwischenspeichern. Dieser Zwischenspeicher enthält keine Texte, Einmalcodes und Sitzungstokens. CopyBridge fordert nur beim Scannen Zugriff auf die Kamera an und verarbeitet die Bilder ausschließlich auf deinem Gerät.</p>
+              <p data-i18n="privacyDevice">Dein Browser speichert die von dir gewählte Sprache und ein ausdrücklich gewähltes helles oder dunkles Design. Beim Start als Web-App kann er Symbole, Stylesheets und Skripte zwischenspeichern. Dieser Zwischenspeicher enthält keine übertragenen Texte oder Dateien, Einmalcodes oder Sitzungstokens. CopyBridge fordert nur beim Scannen Zugriff auf die Kamera an und verarbeitet die Kamerabilder auf deinem Gerät.</p>
               <p data-i18n="resumeStorage">Für die Wiederaufnahme im Schnellmodus speichert der Tab die Sitzungskennung, deinen Teilnehmer-Token und die Ablauffrist. Wenn der Browser den Eintrag behält, lädt CopyBridge nach dem Neuladen den zuletzt empfangenen Text. Im geschützten Modus bleiben die Schlüssel ausschließlich im Arbeitsspeicher. Wenn der Browser die Seite neu lädt oder verwirft, endet die Verbindung.</p>
               <p data-i18n="privacyClientCode">Ein Betreiber, der das ausgelieferte JavaScript austauschen kann, kann auch im geschützten Modus Klartext und Schlüssel abgreifen.</p>
               <p data-i18n="termsStorage">Die Bestätigung gilt für diese geöffnete Seite und beim Wiederaufnehmen einer Schnellmodus-Sitzung im selben Tab.</p>
