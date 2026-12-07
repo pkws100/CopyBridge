@@ -307,6 +307,38 @@ def verify_quick(browser):
     print("PASS quick mode typed join, bilingual warning and reload", flush=True)
 
 
+def hold_successful_read(page, path):
+    held = []
+    page.evaluate("""path => {
+      const request = window.fetch.bind(window);
+      cbAcceptance.completedReads = 0;
+      window.fetch = async (input, options) => {
+        const response = await request(input, options);
+        if (new URL(input, location.origin).pathname === path) {
+          const json = response.json.bind(response);
+          response.json = async () => {
+            const body = await json();
+            // Observe after the asynchronous poll continuation can act on this JSON.
+            setTimeout(() => { cbAcceptance.completedReads++; }, 0);
+            return body;
+          };
+        }
+        return response;
+      };
+    }""", path)
+
+    def hold(route):
+        response = route.fetch()
+        assert route.request.method == "GET" and response.status == 200
+        assert response.json() == {"ciphertext": None}
+        held.append((route, response))
+        page.evaluate("cbAcceptance.readHeld = true")
+
+    page.route("**" + path, hold, times=1)
+    page.wait_for_function("cbAcceptance.readHeld === true")
+    return held[0]
+
+
 def verify_live_document_recovery(browser, protected):
     host, room, host_network, _ = start(browser)
     if protected:
@@ -347,9 +379,19 @@ def verify_live_document_recovery(browser, protected):
         page.bring_to_front()
         deadline = page.locator("#deadline").inner_text()
         saved = page.evaluate("sessionStorage.getItem('copybridge.session')")
+        assert_in_flight = protected and page is host
+        if assert_in_flight:
+            route, successful_read = hold_successful_read(page, path + "/next/2")
         page.evaluate("dispatchEvent(new PageTransitionEvent('pagehide', {persisted:true}))")
         expect(page.locator("#room")).to_be_visible()
         expect(page.locator("#send")).to_be_disabled()
+        if assert_in_flight:
+            completed = page.evaluate("cbAcceptance.completedReads")
+            route.fulfill(response=successful_read)
+            page.wait_for_function("count => cbAcceptance.completedReads > count", arg=completed)
+            expect(page.locator("#send")).to_be_disabled()
+            expect(page.locator("#room")).to_be_visible()
+            assert not deletions
         page.evaluate("dispatchEvent(new PageTransitionEvent('pageshow', {persisted:true}))")
         expect(page.locator("#send")).to_be_enabled()
         expect(page.locator("#deadline")).to_have_text(deadline)

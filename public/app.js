@@ -249,7 +249,7 @@ function waitForConnection(current, interrupted = false) {
 }
 
 function connectionRestored(current) {
-  if (!current.reconnecting) return;
+  if (!current.reconnecting || !canPoll(current) || current.polling.paused) return;
   if (current.reconnecting === "interrupted") note("sessionRestored");
   current.reconnecting = undefined;
   updateSendControl(current);
@@ -258,13 +258,13 @@ function connectionRestored(current) {
 async function poll(current) {
   if (!canPoll(current) || current.polling || hasExpired(current)) return;
   clearTimeout(pollTimer);
-  current.polling = true;
+  current.polling = { paused: false };
   try {
     if (current.restoring) await restore(current);
     else if (current.protected) await pollProtected(current);
     else await pollQuick(current);
   } finally {
-    current.polling = false;
+    current.polling = undefined;
     if (canPoll(current)) {
       const delay = current.restoring || current.reconnecting === "interrupted" ? 2000
         : current.protected && !current.paired ? 250 : 800;
@@ -730,7 +730,9 @@ function joinFromFragment() {
 
 function pausePolling() {
   clearTimeout(pollTimer);
-  if (session?.paired && !session.ending) waitForConnection(session);
+  if (!session || session.ending) return;
+  if (session.polling) session.polling.paused = true;
+  waitForConnection(session);
 }
 
 function wakePolling() {
