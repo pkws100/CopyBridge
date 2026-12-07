@@ -22,6 +22,8 @@ The public pilot supports up to two sample files per session, up to 5 MB each. T
 
 To share a file into CopyBridge on Android, select **Share → CopyBridge** in the source app. CopyBridge uses an open connected window when it can identify a single one. You can also share before connecting. The local draft waits while you start or join a session. The receiver can use a regular browser tab. Review the draft, then tap **Send file**. **Open image** previews received PNG or JPEG files within the current session. On iPhone, save a PDF from the source app to Files and use **Choose file** in CopyBridge.
 
+The operator confirmed the Android share flow on a Samsung phone after the December 7, 2026 update. [Device test status](docs/PROJECT_STATUS.md#android-dateifreigabe-vor-und-während-einer-sitzung)
+
 If you have yet to accept the terms, selecting **Start session**, **Join** or **Scan QR code** opens the terms dialog. Choose **Accept and continue** to carry out that action or **Cancel** to return to the button or code field. For an in-app scan, the browser may then ask for camera access. To join from a direct invitation link, accept in the notice on the start page if prompted. Use the red **End and delete for everyone** button and confirm to end a session.
 
 Switching apps or tabs preserves an active session in either mode while the browser keeps the page in memory. The original deadline still applies. If the browser reloads or discards the page, quick mode can recover the session in the same tab when its tab data is still available. Protected mode needs a new session because its keys live only in page memory.
@@ -52,6 +54,8 @@ Jedes teilnehmende Gerät kann über die rote Schaltfläche **Für alle beenden 
 Wähle in einer verbundenen Sitzung **Datei wählen** oder **Bild wählen** und danach **Datei senden**. Bis zu zwei Dateien mit je höchstens 5 MB lassen sich pro Sitzung übertragen. Am Ziel stehen **Bild öffnen** für die Vorschau von PNG und JPEG in derselben Sitzung, **Speichern**, unterstütztes System-**Teilen** und **Bild kopieren** für geeignete PNGs bereit. Im Schnellmodus sind Dateien und Dateinamen für den Server lesbar. Im geschützten Modus verschlüsseln die beiden Browser den gesamten Dateirahmen Ende zu Ende.
 
 Wähle in der Android-Quell-App **Teilen → CopyBridge**. Die über Chrome installierte Web-App bevorzugt ein bereits verbundenes Fenster, wenn es sich eindeutig zuordnen lässt. Du kannst auch vor dem Verbinden teilen. Der lokale Entwurf wartet, während du eine Sitzung startest oder ihr beitrittst. Auf dem zweiten Gerät genügt ein normaler Browser-Tab. Prüfe den Dateinamen und tippe auf **Datei senden**. Für PDFs aus Genius Scan wählst du auf dem iPhone **In Dateien sichern** und anschließend in CopyBridge **Datei wählen**.
+
+Der Betreiber bestätigte die Android-Dateifreigabe auf einem Samsung-Smartphone nach dem Update vom 7. Dezember 2026. [Stand der Geräteabnahme](docs/PROJECT_STATUS.md#android-dateifreigabe-vor-und-während-einer-sitzung)
 
 Dateien übernehmen die ursprüngliche Zehn-Minuten-Frist. Beim bestätigten Beenden werden Dateien und Reservierungen mit der Sitzung gelöscht. Gespeicherte oder geteilte Kopien bleiben auf den beteiligten Geräten. Auf CopyBridge.org ist der Dateikanal für den Pilottest freigeschaltet. Eigene Installationen starten standardmäßig mit deaktiviertem Dateikanal. [Dateiprofil und lokale Abnahme](docs/FILE_TRANSFER.md)
 

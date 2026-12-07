@@ -34,7 +34,7 @@ Die Standardkonfiguration bindet die App nur an Loopback. Redis erhält keinen v
 - Teile ein Beispiel-PDF über **Teilen → CopyBridge** einmal mit bereits verbundener Android-Web-App und einmal vor dem Verbindungsaufbau. Prüfe beim ersten Ablauf dieselbe Sitzung und Frist nach der Rückkehr. Beim zweiten Ablauf muss die Datei beim Start oder Beitritt als Entwurf erhalten bleiben. Prüfe auch das Verhalten eines zweiten CopyBridge-Fensters und eines vorhandenen Dateientwurfs. Die Übertragung beginnt erst mit **Datei senden**.
 - Sende ein PNG oder JPEG von Windows an ein iPhone. Wähle **Bild öffnen**, schließe die Vorschau und sende in derselben Sitzung zurück. Prüfe die ursprüngliche Frist, den Textentwurf und das Schließen der Vorschau, wenn das Gegengerät die Sitzung für alle beendet.
 
-Der öffentliche Pilottest verwendet den freigeschalteten Dateikanal. Bei eigenen Installationen ist er standardmäßig deaktiviert. Prüfe bei Aktivierung den tatsächlichen Proxy-Block für den Dateikanal und den separaten Rückfallpfad `/share-target/`. Automatisierte Browserprofile und der Gerätestand sind getrennt dokumentiert. Das unabhängige Sicherheitsreview steht aus. [Dateiprofil](FILE_TRANSFER.md) · [Projektstatus](PROJECT_STATUS.md)
+Der öffentliche Pilottest verwendet den freigeschalteten Dateikanal. Bei eigenen Installationen ist er standardmäßig deaktiviert. Prüfe bei Aktivierung den tatsächlichen Proxy-Block für den Dateikanal und den separaten Rückfallpfad `/share-target/`. Der Projektstatus enthält den bestätigten Samsung-Gerätetest und die Ergebnisse der automatisierten Browserprofile. Das unabhängige Sicherheitsreview steht aus. [Dateiprofil](FILE_TRANSFER.md) · [Projektstatus](PROJECT_STATUS.md)
 
 ## Historische Abnahmespezifikation für CB-001
 

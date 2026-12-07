@@ -6,9 +6,13 @@ Im Samsung-Gerätetest erschien CopyBridge im Teilen-Menü. Das gestartete Fenst
 
 Die Datei wartet jetzt als lokaler Entwurf, auch vor der Zustimmung und vor dem Start oder Beitritt. Bei mehreren Fenstern erhält das eindeutig verbundene Fenster Vorrang. Die Übergabe erhält bestehende Dateientwürfe, verändert die Sitzungsfrist nicht und startet erst über **Datei senden** einen Transfer. Die geschützte Sitzung bleibt an das ursprüngliche Dokument gebunden. Hat Android es verworfen, wartet der empfangene Entwurf auf eine neue Kopplung.
 
-**Lokal geprüft.** Chromium mit Android-Profil erhielt das verbundene Dokument, die Frist und den Entwurf beim gleichzeitigen Öffnen eines zweiten App-Fensters. Beim Kaltstart mit einem gewöhnlichen inaktiven Browser-Tab erhielt das neu gestartete Dokument die PDF. Ein erneuter Start des Workers ließ den bereits übernommenen Entwurf im Dokument bestehen. Nach der Kopplung kam die PDF in beiden Fällen bytegenau an, sobald der Nutzer den Versand bestätigte. Der Worker wies den Entwurfsverweis anderer Fenster ab und leitete die Dateiübergabe nicht an den Server weiter. Die Oberfläche hielt den Entwurf vor der Kopplung im Arbeitsspeicher, verwarf ihn auf Wunsch und gab ihn nach Ablauf der Wartezeit frei. **Offen.** Wiederholung mit einer PDF aus dem System-Teilen-Menü auf einem physischen Samsung-Gerät.
+**Lokal geprüft.** Chromium mit Android-Profil erhielt das verbundene Dokument, die Frist und den Entwurf beim gleichzeitigen Öffnen eines zweiten App-Fensters. Beim Kaltstart mit einem gewöhnlichen inaktiven Browser-Tab erhielt das neu gestartete Dokument die PDF. Ein erneuter Start des Workers ließ den bereits übernommenen Entwurf im Dokument bestehen. Nach der Kopplung kam die PDF in beiden Fällen bytegenau an, sobald der Nutzer den Versand bestätigte. Der Worker wies den Entwurfsverweis anderer Fenster ab und leitete die Dateiübergabe nicht an den Server weiter. Die Oberfläche hielt den Entwurf vor der Kopplung im Arbeitsspeicher, verwarf ihn auf Wunsch und gab ihn nach Ablauf der Wartezeit frei.
 
-## Dateiübergabe aus Android und Bildvorschau
+**Veröffentlichung und Live-Prüfung am 7. Dezember 2026.** PR #36 ging mit `71115a6` per Fast-Forward auf `main` und wurde mit Service Worker v18 auf CopyBridge.org bereitgestellt. **HTTPS MVP acceptance**, **Protected QR acceptance** und **File transfer acceptance** waren grün. Im Live-Test mit einem Chromium-Android-Profil blieb das geschützte Dokument beim Teilen aus einem zweiten Fenster erhalten. Beim Kaltstart wartete die PDF vor der Kopplung als Entwurf. Nach **Datei senden** war der Download bytegenau. Das bestätigte Beenden leerte beide Ansichten. [PR #36 mit Abnahmen](https://github.com/pkws100/CopyBridge/pull/36/checks)
+
+**Samsung-Gerätetest am 7. Dezember 2026.** Der Betreiber bestätigte den erfolgreichen Wiederholungstest der Dateiübergabe über das Android-Teilen-Menü auf seinem Samsung-Smartphone. Die Einzelprüfungen für den Kaltstart und für das zweite App-Fenster sind durch den Browser-Test oben belegt. Die Rückmeldung zum Gerätetest enthält ein Gesamtergebnis.
+
+## Erste Android-Dateiübergabe und Bildvorschau
 
 Eine über das Teilen-Menü an die installierte Android-Web-App übergebene Datei wird für die bereits verbundene Sitzung als Entwurf bereitgestellt. Erst „Datei senden“ nutzt den bestehenden Dateikanal. Bei mehreren offenen Fenstern oder einer nicht eindeutig zuordenbaren Übergabe ist die Auswahl in CopyBridge erforderlich. Die Übergabe speichert keine Sitzungsdaten und verlängert die Zehn-Minuten-Frist nicht.
 
@@ -18,7 +22,7 @@ Für empfangene PNG- und JPEG-Dateien öffnet „Bild öffnen“ die Vorschau di
 
 **Veröffentlichung und Live-Prüfung.** PR #32 wurde am 7. Dezember 2026 mit `06cc9e8` per Fast-Forward auf `main` übernommen. **HTTPS MVP acceptance**, **Protected QR acceptance** und **File transfer acceptance** waren grün. Die Live-Prüfung bestätigte für dieses Image die HTTPS-Bereitschaft, das Share Target im Manifest und den Service Worker v17. Im geschützten Test zwischen simuliertem Android mit Chromium und iPhone mit WebKit blieb die geteilte PNG-Datei bis zu **Datei senden** ein lokaler Entwurf. Die Vorschau erhielt Verbindung, Frist und Textentwurf. Das bestätigte Beenden leerte beide Ansichten. [PR #32 mit Abnahmen](https://github.com/pkws100/CopyBridge/pull/32/checks)
 
-**Offen.** Das Teilen-Menü auf physischen Android-Geräten und die Bildvorschau in der installierten Web-App auf einem physischen iPhone bleiben Teil der Geräteabnahme.
+Die damalige Android-Abnahme verwendete Browserprofile. Der bestätigte Samsung-Wiederholungstest gilt für die nachfolgende Version im Abschnitt oben. Die Bildvorschau in der installierten Web-App auf einem physischen iPhone bleibt Teil der Geräteabnahme.
 
 ## Dateien und Bilder bis 5 MB
 
