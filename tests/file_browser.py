@@ -303,7 +303,7 @@ def share_from_system(page, name, contents, *, controlled=True):
       document.body.append(form);
     }""", SHARE_TARGET)
     form = page.locator("#test-android-share")
-    form.locator("input").set_input_files({"name": name, "mimeType": "image/png", "buffer": contents})
+    form.locator("input[type=file]").set_input_files({"name": name, "mimeType": "image/png", "buffer": contents})
     url = ORIGIN + SHARE_TARGET
     with page.expect_response(lambda response: response.url == url and response.request.method == "POST") as submitted:
         form.evaluate("form => form.requestSubmit()")
