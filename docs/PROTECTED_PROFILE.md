@@ -31,6 +31,8 @@ QR-Proof und Schlüsselbestätigung verwenden je 64 kleingeschriebene Hexzeichen
 
 Der Client reserviert eine Sende-Sequenz vor der Verschlüsselung. Bei einem Wiederholungsversuch wäre nur derselbe fertig verschlüsselte Umschlag zulässig. Die Schlüssel und Richtungszähler einer geschützten Sitzung bleiben im Arbeitsspeicher. Eine neu geladene Seite kann diesen Kontext nicht wiederverwenden.
 
+Bleibt die Seite beim App-Wechsel oder während einer Browserpause im Speicher, behält sie Schlüssel und beide Richtungszähler. Die Seite pausiert weitere Statusabfragen im Hintergrund. Beim Zurückkehren prüft sie dieselbe Sitzung und ihre ursprüngliche Frist vor dem nächsten Versand. Ein vorübergehender Transportfehler beim Lesen kann erneut abgefragt werden. Fehler bei der Authentifizierung oder Protokollprüfung beenden die Sitzung weiterhin. Schreibanfragen mit unklarem Ausgang werden nicht erneut gesendet. Beim Verlust des Browserzustands verfällt ein verbliebener Relay-Datensatz spätestens zu seiner ursprünglichen Frist.
+
 ## Unabhängiger Testvektor
 
 `tests/protected-profile/reference.py` reproduziert `vector.json` mit Python und OpenSSL über `cryptography`. Die Testskalare 1 und 2 sowie das Test-Einladungsgeheimnis sind öffentlich und kommen nur in der Testumgebung zum Einsatz. `tests/protected-profile/check.py` führt dasselbe Profil mit dem ausgelieferten Browsermodul und Chromium-WebCrypto aus. Beide Rollen müssen QR-Proofs, Bestätigungen und Umschläge für zwei aufeinanderfolgende Nachrichten bitgenau reproduzieren sowie den jeweiligen Gegenverkehr unverändert entschlüsseln. Der Browserteil prüft außerdem falsche und reflektierte Proofs, Reihenfolge, Wiederholungen, ungültige Kurvenpunkte, die Nachrichtenlänge und eine neue Schlüsselvereinbarung.

@@ -1,5 +1,11 @@
 # Reviewstand · 7. Dezember 2026
 
+## Sitzungen beim App-Wechsel
+
+In beiden Modi bleiben Sitzung, Eingabe und zuletzt empfangener Text erhalten, wenn der Browser die Seite beim App-Wechsel oder in seinem Verlaufsspeicher behält. CopyBridge pausiert weitere Abfragen im Hintergrund. Beim Zurückkehren prüft es dieselbe Sitzung mit derselben Frist und setzt einen unterbrochenen Statusabruf bei einem vorübergehenden Verbindungsfehler fort. Schlüssel und Zähler im geschützten Modus bleiben im Arbeitsspeicher. Die App beendet eine geschützte Verbindung weiterhin bei einer fehlgeschlagenen Protokollprüfung oder wenn infolge eines Neuladens der lokale Zustand verloren geht.
+
+**Lokal geprüft am 7. Dezember 2026.** In Chromium im Standalone-Modus mit emuliertem Pixel 7 blieben Sitzung und Text beim simulierten Wechsel mit im Speicher gehaltener Seite in beiden Modi erhalten. Unterbrochene Statusabfragen, anschließender Texttransfer in beiden Richtungen, fortlaufende Sequenzen, unveränderte Frist, Ablauf während der Browserpause, Neuladen und bestätigtes Löschen wurden mit einem isolierten HTTPS-Dienst und Redis geprüft. Die Abnahme mit der installierten Web-App auf einem physischen Android-Gerät steht aus.
+
 ## Bedienung in laufenden Sitzungen
 
 Die Löschaktion und ihre Bestätigung sind in beiden Designs rot. Der Bestätigungsdialog fokussiert weiterhin **Abbrechen**. Auf großen Bildschirmen nutzt die Sitzung mehr Breite und höhere Textfelder. Die Sendeschaltfläche und die Kopierschaltfläche stehen auf gleicher Höhe, wenn die Höhe dafür ausreicht. Auf kurzen Querbildschirmen und im Tischmodus bleiben die Textbereiche kompakter.

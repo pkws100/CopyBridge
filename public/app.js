@@ -1,9 +1,9 @@
-import { joinProtected, openSession, sessionRequest } from "./assets/api.js?v=7";
-import { setLanguage } from "./assets/i18n.js?v=12";
+import { joinProtected, openSession, sessionRequest, SessionTransportError } from "./assets/api.js?v=14";
+import { setLanguage } from "./assets/i18n.js?v=14";
 import { normalizeInviteCode, protectedInviteUrl, takeInviteFromUrl } from "./assets/invite.js?v=12";
-import { prepareProtection, protectedRequest, verifyProtectedRoom } from "./assets/protected-room.js?v=7";
+import { prepareProtection, protectedRequest, verifyProtectedRoom } from "./assets/protected-room.js?v=14";
 import { editedDraft, pastedDraft, rawOffset } from "./assets/protected-text.js?v=7";
-import { setupQrScanner } from "./assets/qr-scanner.js?v=12";
+import { setupQrScanner } from "./assets/qr-scanner.js?v=14";
 import {
   controls,
   languageOptions,
@@ -22,11 +22,12 @@ import {
   showProtectedPending,
   showReceived,
   showRoom,
-} from "./assets/view.js?v=13";
+} from "./assets/view.js?v=14";
 
 const sessionKey = "copybridge.session";
 let session, pendingEntry, pendingInvite, pollTimer, inviteTimer, expiryTimer, handshakeTimer;
 let acceptedTerms = false;
+let suspended = false;
 
 function canEnterSession() {
   return acceptedTerms && !pendingEntry && !session;
@@ -153,7 +154,8 @@ function activate({ id, token, deadline }, restoring = false) {
 }
 
 function updateSendControl(current) {
-  controls.send.disabled = !current.paired || current.ending || current.sending || current.index > 32;
+  controls.send.disabled = !current.paired || current.ending || current.sending ||
+    Boolean(current.reconnecting) || current.index > 32;
 }
 
 function updateInviteAction(current) {
@@ -222,13 +224,59 @@ function updatePairedRoom(current, state) {
   updateSendControl(current);
 }
 
+function isActiveSession(current) {
+  return session === current && !current.ending;
+}
+
+function canPoll(current) {
+  return isActiveSession(current) && !document.hidden && !suspended;
+}
+
+function hasExpired(current) {
+  if (Date.now() < current.deadline * 1000) return false;
+  clear("sessionExpired");
+  return true;
+}
+
+function waitForConnection(current, interrupted = false) {
+  if (interrupted && current.reconnecting !== "interrupted") {
+    current.reconnecting = "interrupted";
+    note("networkInterrupted");
+  } else {
+    current.reconnecting ??= "quiet";
+  }
+  updateSendControl(current);
+}
+
+function connectionRestored(current) {
+  if (!current.reconnecting) return;
+  if (current.reconnecting === "interrupted") note("sessionRestored");
+  current.reconnecting = undefined;
+  updateSendControl(current);
+}
+
 async function poll(current) {
-  if (session !== current) return;
-  if (current.protected) return pollProtected(current);
+  if (!canPoll(current) || current.polling || hasExpired(current)) return;
+  clearTimeout(pollTimer);
+  current.polling = true;
   try {
-    if (current.ending) return;
+    if (current.restoring) await restore(current);
+    else if (current.protected) await pollProtected(current);
+    else await pollQuick(current);
+  } finally {
+    current.polling = false;
+    if (canPoll(current)) {
+      const delay = current.restoring || current.reconnecting === "interrupted" ? 2000
+        : current.protected && !current.paired ? 250 : 800;
+      pollTimer = setTimeout(() => poll(current), delay);
+    }
+  }
+}
+
+async function pollQuick(current) {
+  try {
     const state = await sessionRequest(current, "/state");
-    if (session !== current || current.ending) return;
+    if (!isActiveSession(current)) return;
     if (state.state === "PROTECTED_LOCKED") {
       if (!current.protection || !current.secureToken || current.paired) {
         closeProtected(current, "protectedReloaded");
@@ -241,31 +289,43 @@ async function poll(current) {
     }
     if (state.state === "PAIRED") {
       updatePairedRoom(current, state);
+      if (!canPoll(current)) return;
       const { text } = await sessionRequest(current, `/next/${current.next}`);
-      if (session !== current || current.ending) return;
+      if (!isActiveSession(current)) return;
+      connectionRestored(current);
       if (typeof text === "string") {
         current.next++;
         showReceived(text);
       }
+    } else if (state.state === "WAITING") {
+      connectionRestored(current);
     }
   } catch (error) {
-    if (session !== current || current.ending) return;
+    if (!isActiveSession(current)) return;
     if (error.status === 401) {
       clear("sessionRevoked");
       return;
     }
-    note("networkInterrupted");
-  } finally {
-    if (session === current) pollTimer = setTimeout(() => poll(current), 800);
+    waitForConnection(current, true);
+  }
+}
+
+async function readProtected(current, path) {
+  try {
+    return await protectedRequest(current, path);
+  } catch (error) {
+    // Retry an interrupted read without retrying writes or bypassing verification.
+    if (!(error instanceof SessionTransportError) && ![429, 502, 503, 504].includes(error?.status)) throw error;
+    if (isActiveSession(current)) waitForConnection(current, true);
+    return undefined;
   }
 }
 
 async function pollProtected(current) {
-  const isCurrent = () => session === current && !current.ending;
+  const isCurrent = () => isActiveSession(current);
   try {
-    if (!isCurrent()) return;
-    const state = await protectedRequest(current, "/state");
-    if (!isCurrent()) return;
+    const state = await readProtected(current, "/state");
+    if (!isCurrent() || state === undefined) return;
     const active = await verifyProtectedRoom(current, state, isCurrent);
     if (!isCurrent() || !active) return;
     if (!current.paired) {
@@ -275,18 +335,26 @@ async function pollProtected(current) {
       showPaired(2);
       updateSendControl(current);
     }
-    if (current.next > 32) return;
-    const { ciphertext } = await protectedRequest(current, `/next/${current.next}`);
-    if (!isCurrent() || ciphertext === null) return;
+    if (!canPoll(current)) return;
+    if (current.next > 32) {
+      connectionRestored(current);
+      return;
+    }
+    const next = await readProtected(current, `/next/${current.next}`);
+    if (!isCurrent() || next === undefined) return;
+    const { ciphertext } = next;
+    if (ciphertext === null) {
+      connectionRestored(current);
+      return;
+    }
     const text = await current.protection.crypto.open(current.next, ciphertext);
     if (!isCurrent()) return;
     current.next++;
     current.protection.received = text;
+    connectionRestored(current);
     showReceived(text);
   } catch (error) {
     if (isCurrent()) closeProtected(current, error.status === 401 ? "protectedClosed" : "protectedFailed");
-  } finally {
-    if (session === current) pollTimer = setTimeout(() => poll(current), current.paired ? 800 : 250);
   }
 }
 
@@ -329,7 +397,6 @@ async function restore(current) {
     if (state.state === "PAIRED") updatePairedRoom(current, state);
     if (typeof recent?.text === "string") showReceived(recent.text);
     note("sessionRestored");
-    void poll(current);
   } catch (error) {
     if (session !== current) return;
     if (error.status === 401) {
@@ -337,7 +404,6 @@ async function restore(current) {
       return;
     }
     note("sessionRestoreRetry");
-    pollTimer = setTimeout(() => restore(current), 2000);
   }
 }
 
@@ -354,7 +420,7 @@ function resumeSavedSession() {
   }
   const current = activate(saved, true);
   note("sessionRestoring");
-  void restore(current);
+  void poll(current);
 }
 
 async function enter(code) {
@@ -638,6 +704,7 @@ controls.confirmEnd.addEventListener("click", async () => {
     updateSendControl(current);
     updateInviteAction(current);
     note("endFailed");
+    void poll(current);
   }
 });
 
@@ -661,14 +728,45 @@ function joinFromFragment() {
   usePendingInvite();
 }
 
-window.addEventListener("pagehide", () => {
+function pausePolling() {
+  clearTimeout(pollTimer);
+  if (session?.paired && !session.ending) waitForConnection(session);
+}
+
+function wakePolling() {
+  if (session && !document.hidden && !suspended) {
+    if (!hasExpired(session)) void poll(session);
+  }
+}
+
+window.addEventListener("pagehide", event => {
+  if (event.persisted) {
+    suspended = true;
+    pausePolling();
+    return;
+  }
   pendingInvite = undefined;
   if (session?.protected) void revokeProtected(session);
   resetSessionView();
 });
 window.addEventListener("pageshow", event => {
-  if (event.persisted) resumeSavedSession();
+  if (!event.persisted) return;
+  suspended = false;
+  wakePolling();
 });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pausePolling();
+  else wakePolling();
+});
+document.addEventListener("freeze", () => {
+  suspended = true;
+  pausePolling();
+});
+document.addEventListener("resume", () => {
+  suspended = false;
+  wakePolling();
+});
+window.addEventListener("online", wakePolling);
 window.addEventListener("hashchange", joinFromFragment);
 resumeSavedSession();
 joinFromFragment();

@@ -307,6 +307,106 @@ def verify_quick(browser):
     print("PASS quick mode typed join, bilingual warning and reload", flush=True)
 
 
+def verify_live_document_recovery(browser, protected):
+    host, room, host_network, _ = start(browser)
+    if protected:
+        link, secret = read_qr(host, room)
+        guest, guest_room, guest_network, _ = join_protected(browser, link)
+        wait_protected(host)
+        wait_protected(guest)
+    else:
+        guest, guest_network, _ = browser_page(browser, "en-US")
+        guest.goto(ORIGIN)
+        guest.locator("#accept-terms").click()
+        guest.locator("#code").fill(host.locator("#invite").input_value())
+        guest.locator("#join button").click()
+        expect(host.locator("#send")).to_be_enabled()
+        expect(guest.locator("#send")).to_be_enabled()
+
+    member = "/" + room["id"]
+    path = API + member
+    deletions = []
+
+    def observe_delete(request):
+        if request.method == "DELETE" and urlsplit(request.url).path == path:
+            deletions.append(request.method)
+
+    for page in (host, guest):
+        page.on("request", observe_delete)
+
+    def exchange(message_number):
+        for sender, recipient, marker in ((host, guest, "Grüße 🐦"), (guest, host, "応答 🌱")):
+            sender.bring_to_front()
+            sample = f"{marker}\nZeile {message_number}"
+            sender.locator("#draft").fill(sample)
+            sender.locator("#send").click()
+            expect(recipient.locator("#received")).to_have_value(sample)
+
+    exchange(1)
+    for page in (host, guest):
+        page.bring_to_front()
+        deadline = page.locator("#deadline").inner_text()
+        saved = page.evaluate("sessionStorage.getItem('copybridge.session')")
+        page.evaluate("dispatchEvent(new PageTransitionEvent('pagehide', {persisted:true}))")
+        expect(page.locator("#room")).to_be_visible()
+        expect(page.locator("#send")).to_be_disabled()
+        page.evaluate("dispatchEvent(new PageTransitionEvent('pageshow', {persisted:true}))")
+        expect(page.locator("#send")).to_be_enabled()
+        expect(page.locator("#deadline")).to_have_text(deadline)
+        assert page.evaluate("sessionStorage.getItem('copybridge.session')") == saved
+
+    if protected:
+        failed_reads = []
+        interrupted_read = "**" + path + "/next/2"
+
+        def drop_read(route):
+            assert route.request.method == "GET"
+            failed_reads.append(True)
+            route.abort("internetdisconnected")
+
+        host.bring_to_front()
+        host.route(interrupted_read, drop_read)
+        try:
+            expect(host.locator("#status")).to_contain_text("Verbindung unterbrochen")
+            expect(host.locator("#send")).to_be_disabled()
+            expect(host.locator("#room")).to_be_visible()
+            assert failed_reads and not deletions
+            assert api("GET", member + "/state", token=room["secureToken"])[1]["state"] == "ACTIVE"
+        finally:
+            host.unroute(interrupted_read, drop_read)
+        expect(host.locator("#status")).to_contain_text("Sitzung wieder verbunden")
+        expect(host.locator("#send")).to_be_enabled()
+
+    exchange(2)
+    for network in (host_network, guest_network):
+        sends = [json.loads(body) for url, _, body in network
+                 if urlsplit(url).path == path + "/send" and body]
+        assert [send["index"] for send in sends] == [1, 2]
+        fields = {"index", "ciphertext" if protected else "text"}
+        assert all(set(send) == fields for send in sends)
+
+    if protected:
+        for page, token in ((host, room["secureToken"]), (guest, guest_room["token"])):
+            assert_no_private_storage(page, secret, token)
+            assert page.evaluate("location.hash === ''")
+        assert all(secret not in url and not urlsplit(url).fragment
+                   for url, _, _ in host_network + guest_network)
+
+    token = room["secureToken"] if protected else room["token"]
+    status, state = api("GET", member + "/state", token=token)
+    assert status == 200 and state["deadline"] == room["deadline"]
+    assert not deletions
+    host.locator("#end").click()
+    with host.expect_response(lambda response: is_api_response(response, "DELETE", member)) as deletion:
+        host.locator("#confirm-end").click()
+    assert deletion.value.status == 200 and deletions == ["DELETE"]
+    expect(guest.locator("#entry")).to_be_visible()
+    host.context.close()
+    guest.context.close()
+    print("PASS retained-document lifecycle, two-way sequence continuity and explicit deletion (" +
+          ("protected with interrupted read" if protected else "quick") + ")", flush=True)
+
+
 def verify_delete_and_reload(browser):
     host, room, _, _ = start(browser)
     link, secret = read_qr(host, room)
@@ -438,6 +538,8 @@ def main():
         host, guest, room, guest_room = verify_primary(browser)
         missing = start_missing_proof(browser)
         verify_quick(browser)
+        verify_live_document_recovery(browser, protected=False)
+        verify_live_document_recovery(browser, protected=True)
         verify_delete_and_reload(browser)
         for variant in ("invalid", "reflected", "missing"):
             verify_rejected_proof(browser, variant)

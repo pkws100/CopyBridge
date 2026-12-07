@@ -1,4 +1,4 @@
-import { sessionRequest } from "./api.js?v=7";
+import { sessionRequest } from "./api.js?v=14";
 import { context, keyPair, newInviteSecret, publicHex } from "./protected-crypto.js?v=7";
 
 const point = /^04[0-9a-f]{128}$/;
@@ -10,7 +10,8 @@ export async function prepareProtection(role, secret = newInviteSecret()) {
 }
 
 export function protectedRequest(current, path, method = "GET", data) {
-  return sessionRequest(current, path, method, data, { signal: AbortSignal.timeout(6000) });
+  const options = method === "GET" ? undefined : { signal: AbortSignal.timeout(6000) };
+  return sessionRequest(current, path, method, data, options);
 }
 
 export async function verifyProtectedRoom(current, state, isCurrent) {

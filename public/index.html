@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="/style.css?v=13">
     <link rel="stylesheet" href="/assets/dark.css?v=13" media="(prefers-color-scheme: dark)" blocking="render" data-dark-theme>
     <script src="/assets/theme.js"></script>
-    <script type="module" src="/app.js?v=13"></script>
+    <script type="module" src="/app.js?v=14"></script>
     <script type="module" src="/assets/pwa.js"></script>
   </head>
   <body>
@@ -117,8 +117,8 @@
 
           <section class="entry-guide" aria-labelledby="entry-guide-heading">
             <h2 id="entry-guide-heading" data-i18n="entryGuideHeading">Einmalcode oder geschützter QR-Code?</h2>
-            <p data-i18n="entryGuideQuick">Per Einmalcode verbindest du im Schnellmodus bis zu vier Geräte. Der Server kann den Text lesen. Nach dem Neuladen kannst du im selben Tab weitermachen.</p>
-            <p data-i18n="entryGuideProtected">Der geschützte Start-QR oder sein Einladungslink verbindet zwei Geräte mit Ende-zu-Ende-Verschlüsselung. Beim Neuladen endet diese Verbindung. Das unabhängige Sicherheitsreview steht aus.</p>
+            <p data-i18n="entryGuideQuick">Per Einmalcode verbindest du im Schnellmodus bis zu vier Geräte. Der Server kann den Text lesen. Wenn der Browser den Tab-Speicher behält, kannst du nach dem Neuladen bis zur ursprünglichen Frist weitermachen.</p>
+            <p data-i18n="entryGuideProtected">Der geschützte Start-QR oder sein Einladungslink verbindet zwei Geräte mit Ende-zu-Ende-Verschlüsselung. Wenn der Browser die Seite neu lädt oder verwirft, endet diese Verbindung. Das unabhängige Sicherheitsreview steht aus.</p>
           </section>
         </section>
 
@@ -227,9 +227,9 @@
             <div class="footer-details">
               <p data-i18n="privacyService">CopyBridge verarbeitet Texte und Sitzungsdaten zum Übertragen zwischen Geräten. Zur Missbrauchsabwehr verwenden wir kurzlebige Anfragelimits mit pseudonymisierten Verbindungsdaten. Außerdem zählt CopyBridge je Tag nur Summen: Seitenaufrufe, gestartete Sitzungen, beigetretene Geräte, gesendete Texte und vorzeitig gelöschte Sitzungen. Diese Zahlen enthalten keine Adressen, Kennungen oder Inhalte und werden nach 90 Tagen gelöscht.</p>
               <p data-i18n="privacyDevice">Dein Browser speichert die von dir gewählte Sprache und ein ausdrücklich gewähltes helles oder dunkles Design. Beim Start als Web-App kann er Symbole, Stylesheets und Skripte zwischenspeichern. Dieser Zwischenspeicher enthält keine Texte, Einmalcodes und Sitzungstokens. CopyBridge fordert nur beim Scannen Zugriff auf die Kamera an und verarbeitet die Bilder ausschließlich auf deinem Gerät.</p>
-              <p data-i18n="resumeStorage">Für die Wiederaufnahme speichert der Tab die Sitzungskennung, deinen Teilnehmer-Token und die Ablauffrist. Der Browser kann diesen Eintrag für die Wiederherstellung des Tabs aufbewahren. Nach dem Neuladen lädt CopyBridge den zuletzt empfangenen Text vom Server.</p>
+              <p data-i18n="resumeStorage">Für die Wiederaufnahme im Schnellmodus speichert der Tab die Sitzungskennung, deinen Teilnehmer-Token und die Ablauffrist. Wenn der Browser den Eintrag behält, lädt CopyBridge nach dem Neuladen den zuletzt empfangenen Text. Im geschützten Modus bleiben die Schlüssel ausschließlich im Arbeitsspeicher. Wenn der Browser die Seite neu lädt oder verwirft, endet die Verbindung.</p>
               <p data-i18n="privacyClientCode">Ein Betreiber, der das ausgelieferte JavaScript austauschen kann, kann auch im geschützten Modus Klartext und Schlüssel abgreifen.</p>
-              <p data-i18n="termsStorage">Nach dem Neuladen kannst du dieselbe Sitzung direkt fortsetzen. Für eine neue Sitzung oder einen neuen Beitritt ist eine erneute Bestätigung nötig.</p>
+              <p data-i18n="termsStorage">Die Bestätigung gilt für diese geöffnete Seite und beim Wiederaufnehmen einer Schnellmodus-Sitzung im selben Tab.</p>
             </div>
           </details>
           <div id="app-installation">
