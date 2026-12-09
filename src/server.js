@@ -69,7 +69,7 @@ async function body(req, allowEmpty = false) {
     fail(400);
   }
 }
-const attachments = createFileTransfer(sessions, { enabled: attachmentsEnabled, body, fail });
+const attachments = createFileTransfer(sessions, { enabled: attachmentsEnabled, body, fail, today });
 const requestLimits = attachmentsEnabled ? {
   headersTimeout: 10000,
   requestTimeout: 120000,

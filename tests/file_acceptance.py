@@ -413,6 +413,22 @@ def verify_end_during_upload():
     print("PASS incomplete upload streams without proxy temp files and aborts on room deletion", flush=True)
 
 
+def file_total():
+    # Der Lauf kann einen UTC-Tageswechsel ueberschreiten, daher die Summe ueber
+    # alle Tagesschluessel statt eines Datums.
+    keys = redis("KEYS", "stat:*:files").split()
+    return sum(int(redis("GET", key) or 0) for key in keys), keys
+
+
+def verify_file_total(before):
+    total, keys = file_total()
+    assert total > before[0], (before[0], total)
+    assert keys and all(0 < int(redis("TTL", key)) <= 7776000 for key in keys), keys
+    # Die Tagessumme bleibt eine Summe: kein Schluessel je Datei, Sitzung oder Geraet.
+    assert all(key.count(":") == 2 for key in keys), keys
+    print("PASS committed transfers raise the daily file total and nothing else", flush=True)
+
+
 def main():
     origin = urlsplit(ORIGIN)
     assert origin.scheme == "https" and origin.hostname in {"localhost", "127.0.0.1", "::1"}
@@ -425,12 +441,14 @@ def main():
         assert api("DELETE", room, token=host)[0] == 200
         print("PASS files default off and quick text remains available", flush=True)
         return
+    before = file_total()
     verify_quick()
     verify_protected()
     verify_budget()
     verify_memory_headroom()
     verify_expiry()
     verify_end_during_upload()
+    verify_file_total(before)
 
 
 if __name__ == "__main__":
