@@ -1,12 +1,14 @@
 const basePath = "/api/v1/sessions";
+const requestTimeout = 6000;
 
 export class SessionTransportError extends Error {}
 
-async function request(path, method, data, token, options) {
+async function request(path, method, data, token, { timeout, ...options } = {}) {
   const headers = {};
   if (data !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
 
+  const controller = timeout && options.signal === undefined ? new AbortController() : undefined;
   const init = {
     method,
     headers,
@@ -14,7 +16,9 @@ async function request(path, method, data, token, options) {
     cache: "no-store",
     credentials: "omit",
     ...options,
+    signal: controller?.signal ?? options.signal,
   };
+  const timer = controller && setTimeout(() => controller.abort(), requestTimeout);
   try {
     const response = await fetch(basePath + path, init);
     if (!response.ok) throw Object.assign(new Error(), { status: response.status });
@@ -24,6 +28,8 @@ async function request(path, method, data, token, options) {
       throw new SessionTransportError();
     }
     throw error;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -34,12 +40,9 @@ export function openSession(code, publicKey) {
 }
 
 export function joinProtected(id, rendezvous, publicKey) {
-  return request("/protected-join", "POST", { id, rendezvous, publicKey }, undefined, {
-    signal: AbortSignal.timeout(6000),
-  });
+  return request("/protected-join", "POST", { id, rendezvous, publicKey }, undefined, { timeout: true });
 }
 
 export function sessionRequest(session, path, method = "GET", data, options) {
-  const signal = method === "GET" ? globalThis.AbortSignal?.timeout?.(6000) : undefined;
-  return request(`/${session.id}${path}`, method, data, session.token, { signal, ...options });
+  return request(`/${session.id}${path}`, method, data, session.token, { timeout: method === "GET", ...options });
 }

@@ -1,8 +1,8 @@
-import { joinProtected, openSession, sessionRequest, SessionTransportError } from "./assets/api.js?v=14";
-import { createFileTransfer } from "./assets/file-transfer.js?v=18";
+import { joinProtected, openSession, sessionRequest, SessionTransportError } from "./assets/api.js?v=19";
+import { createFileTransfer } from "./assets/file-transfer.js?v=19";
 import { setLanguage } from "./assets/i18n.js?v=18";
 import { normalizeInviteCode, protectedInviteUrl, takeInviteFromUrl } from "./assets/invite.js?v=12";
-import { prepareProtection, protectedRequest, verifyProtectedRoom } from "./assets/protected-room.js?v=16";
+import { prepareProtection, protectedRequest, verifyProtectedRoom } from "./assets/protected-room.js?v=19";
 import { editedDraft, pastedDraft, rawOffset } from "./assets/protected-text.js?v=7";
 import { setupQrScanner } from "./assets/qr-scanner.js?v=18";
 import { setupShareTarget } from "./assets/share-target.js?v=18";

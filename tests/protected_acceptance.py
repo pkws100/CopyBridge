@@ -121,8 +121,10 @@ def is_api_response(response, method, suffix):
     return response.request.method == method and urlsplit(response.url).path == API + suffix
 
 
-def start(browser, locale="de-DE"):
+def start(browser, locale="de-DE", *, configure=None):
     page, network, dialogs = browser_page(browser, locale)
+    if configure:
+        configure(page)
     page.goto(ORIGIN)
     assert page.evaluate("isSecureContext")
     page.locator("#accept-terms").click()
@@ -278,6 +280,58 @@ def verify_primary(browser):
     assert_relay_privacy(room, guest_room, secret, markers, host_network + guest_network)
     print("PASS QR scan, existing consent only, bilingual mode, exact Unicode/CRLF, copy and relay privacy", flush=True)
     return host, guest, room, guest_room
+
+
+def verify_handshake_browser_compatibility(browser):
+    clock_ahead = """
+      const readClock = Date.now.bind(Date);
+      Date.now = () => readClock() + 90_000;
+    """
+    clock_changed = "Math.abs(Date.now() - new Date().getTime() - 90_000) < 1000"
+    timeout_missing = "typeof AbortSignal.timeout === 'undefined'"
+    for label, script, check, changed_host in (
+        ("host clock 90 seconds ahead", clock_ahead, clock_changed, True),
+        ("guest clock 90 seconds ahead", clock_ahead, clock_changed, False),
+        ("host without AbortSignal.timeout", "delete AbortSignal.timeout", timeout_missing, True),
+    ):
+        def configure(page):
+            page.add_init_script(script)
+
+        host, room, _, _ = start(browser, configure=configure if changed_host else None)
+        guest = None
+        try:
+            link, _ = read_qr(host, room)
+            guest, joined, _, _ = join_protected(browser, link, configure if not changed_host else None)
+            assert (host if changed_host else guest).evaluate(check)
+            assert joined["id"] == room["id"] and joined["deadline"] == room["deadline"]
+            wait_protected(host)
+            wait_protected(guest)
+            transfer(host, guest, "Protected browser compatibility\nFirst direction")
+            transfer(guest, host, "Protected browser compatibility\nSecond direction")
+
+            room_id = room["id"]
+            path = "/" + room_id
+            deadline = str(room["deadline"])
+            for token in (room["secureToken"], joined["token"]):
+                status, state = api("GET", path + "/state", token=token)
+                assert status == 200 and state["state"] == "ACTIVE" and state["deadline"] == room["deadline"]
+            assert redis("EXPIRETIME", "session:" + room_id) == deadline
+            assert redis("HEXPIRETIME", "active:sessions", "FIELDS", "1", room_id) == deadline
+            assert redis("EXISTS", "code:" + room["code"]) == "0"
+
+            host.locator("#end").click()
+            with host.expect_response(lambda response: is_api_response(response, "DELETE", path)) as deletion:
+                host.locator("#confirm-end").click()
+            assert deletion.value.status == 200
+            for page in (host, guest):
+                expect(page.locator("#entry")).to_be_visible(timeout=12_000)
+            assert redis("EXISTS", "session:" + room_id) == "0"
+            assert redis("HEXISTS", "active:sessions", room_id) == "0"
+            print(f"PASS QR handshake, two-way transfer, original expiry and release ({label})", flush=True)
+        finally:
+            if guest:
+                guest.context.close()
+            host.context.close()
 
 
 def verify_quick(browser):
@@ -582,6 +636,7 @@ def main():
         browser = playwright.chromium.launch(args=["--ignore-certificate-errors-spki-list=" + browser_spki()])
         host, guest, room, guest_room = verify_primary(browser)
         missing = start_missing_proof(browser)
+        verify_handshake_browser_compatibility(browser)
         verify_quick(browser)
         verify_live_document_recovery(browser, protected=False)
         verify_live_document_recovery(browser, protected=True)

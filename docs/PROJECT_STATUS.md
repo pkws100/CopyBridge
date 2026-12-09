@@ -1,4 +1,12 @@
-# Reviewstand · 7. Dezember 2026
+# Reviewstand · 9. Dezember 2026
+
+## QR-Beitritt nach Zustimmung
+
+Der Betreiber meldete einen sofortigen Abbruch beider Ansichten nach dem QR-Beitritt von Windows zu iPhone und dem Bestätigen der Nutzungsbedingungen. Der Schnellmodus per Einmalcode funktionierte. Auf dem VPS waren App und Redis bereit. Die verfügbaren Betriebsdaten zeigten keine Neustarts oder Proxy-Upstream-Fehler am Morgen. Für die betroffene Sitzung gibt es keine Einzelanfragen im Log. Eine eigene Live-Testsitzung mit sichtbarem und decodiertem QR-Code erreichte in Chromium und im iPhone-WebKit-Profil den geschützten Modus, übertrug Text in beide Richtungen und wurde anschließend beendet.
+
+Der Abbruch ließ sich vor der Korrektur lokal reproduzieren. Eine um 90 Sekunden vorgehende Browseruhr an einer der beiden Seiten führte nach dem Beitritt zum Abbruch. Das passierte ebenfalls, wenn die statische Timeout-Funktion im Browser des Starters fehlte. Die Ursache des einzelnen Gerätetests ließ sich aus diesen Befunden nicht bestimmen. Redis setzt die Pairing-Frist durch und der Browser nutzt `AbortController` für die Anfragetimeouts. Schlüsselaushandlung, Proofs und die ursprüngliche serverseitige Sitzungsfrist bleiben maßgeblich. [Geschütztes Protokollprofil](PROTECTED_PROFILE.md)
+
+**Lokal nach der Korrektur geprüft.** In allen drei Regressionstests gelang der geschützte Beitritt über den decodierten QR-Code mit Zustimmung. Mehrzeiliger Text kam in beide Richtungen an. Der ursprüngliche Ablaufzeitpunkt blieb im Relay und im Kapazitätsindex erhalten. Das bestätigte Beenden entfernte die Sitzungsdaten und leerte beide Ansichten. Der Wiederholungstest auf dem betroffenen Windows-PC und iPhone steht aus.
 
 ## Android-Dateifreigabe vor und während einer Sitzung
 

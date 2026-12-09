@@ -1,4 +1,4 @@
-import { sessionRequest } from "./api.js?v=14";
+import { sessionRequest } from "./api.js?v=19";
 import { context, keyPair, newInviteSecret, publicHex } from "./protected-crypto.js?v=16";
 
 const point = /^04[0-9a-f]{128}$/;
@@ -10,16 +10,15 @@ export async function prepareProtection(role, secret = newInviteSecret()) {
 }
 
 export function protectedRequest(current, path, method = "GET", data) {
-  const options = method === "GET" ? undefined : { signal: AbortSignal.timeout(6000) };
-  return sessionRequest(current, path, method, data, options);
+  return sessionRequest(current, path, method, data, { timeout: true });
 }
 
 export async function verifyProtectedRoom(current, state, isCurrent) {
   const local = current.protection;
   const { hostKey, guestKey, handshakeDeadline, peerAuth, peerConfirm } = state;
+  // Redis enforces expiry using its own clock. A device's wall clock can be ahead.
   if (!["PENDING", "ACTIVE"].includes(state.state) || state.deadline !== current.deadline ||
-      !Number.isSafeInteger(handshakeDeadline) || handshakeDeadline > current.deadline ||
-      (state.state === "PENDING" && Date.now() >= handshakeDeadline * 1000) ||
+      !Number.isSafeInteger(handshakeDeadline) || handshakeDeadline <= 0 || handshakeDeadline > current.deadline ||
       !point.test(hostKey) || !point.test(guestKey) ||
       (local.role === "host" ? hostKey : guestKey) !== local.publicKey ||
       (peerAuth !== null && !proof.test(peerAuth)) ||

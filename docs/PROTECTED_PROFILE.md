@@ -8,6 +8,8 @@ Starter und Beitretender erzeugen je ein flüchtiges ECDH-P-256-Schlüsselpaar. 
 
 Vor der Ableitung prüfen beide Seiten ihren eigenen öffentlichen Schlüssel gegen den lokal erzeugten Schlüssel. Sie verwerfen identische öffentliche Schlüssel und importieren den Punkt der Gegenstelle mit Web Crypto. Die Geräte veröffentlichen zuerst ihre QR-Proofs. Jede Seite veröffentlicht die Schlüsselbestätigung erst nach gültigem QR-Proof der Gegenstelle. Vor Senden und Anzeigen von Text müssen sowohl die eigene Schlüsselbestätigung als auch die kryptografisch geprüfte Gegenbestätigung vorliegen.
 
+Redis bemisst die Frist für das Pairing mit seiner eigenen Uhr. Der bestätigte Beitritt muss innerhalb von 60 Sekunden und vor der ursprünglichen Sitzungsfrist zustande kommen. Die Clients prüfen die vom Relay gemeldete Frist auf gültiges Format, Konsistenz und Bindung an die Sitzungsfrist. Ein lokaler Timer begrenzt zusätzlich die Wartezeit. Für die Anfragen beim geschützten Beitritt und bei der Schlüsselbestätigung gilt ein Timeout von sechs Sekunden mit `AbortController`.
+
 Der Nutzer gibt die Teilnahme bewusst frei, indem der Starter die Einladung anzeigt und das zweite Gerät diese Einladung scannt oder den gezielt übergebenen Link öffnet. Ein weiterer Dialog gehört nicht zur Bedienung. Die automatische Schlüsselbestätigung bleibt verpflichtend. Die Auslegung der Nutzerfreigabe nach Abschnitt 5 von CB-002 bleibt Teil des unabhängigen Sicherheitsreviews.
 
 ## Kanonische Bytes
