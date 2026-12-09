@@ -901,6 +901,46 @@ textarea {
   animation: arrive 230ms ease-out both;
 }
 
+.critical-feedback {
+  position: sticky;
+  inset-block-start: max(.5rem, env(safe-area-inset-top, 0px));
+  z-index: 2;
+  display: grid;
+  gap: .38rem;
+  margin-block-start: .7rem;
+  padding: .62rem .8rem;
+  border: 1px solid var(--danger);
+  border-inline-start-width: .3rem;
+  border-radius: .75rem;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-weight: 650;
+  line-height: 1.42;
+}
+
+.critical-feedback .feedback:not(:empty) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+}
+
+html:has(.critical-feedback:not([hidden])) {
+  scroll-padding-block-start: max(8rem, env(safe-area-inset-top, 0px));
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
 .site-footer {
   margin-block-start: clamp(1.5rem, 5vw, 2.75rem);
   padding: clamp(.85rem, 3vw, 1.35rem);
@@ -1318,6 +1358,10 @@ textarea {
   }
 
   .app-shell :is(.resume-unavailable, #end, .feedback, .site-footer) {
+    max-inline-size: var(--book-pane);
+  }
+
+  .app-shell .critical-feedback {
     max-inline-size: var(--book-pane);
   }
 

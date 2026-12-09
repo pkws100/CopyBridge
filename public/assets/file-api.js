@@ -1,4 +1,4 @@
-import { SessionTransportError } from "./api.js?v=19";
+import { SessionTransportError } from "./api.js?v=20";
 import { FileIntegrityError, maxPlainFileWireBytes, maxProtectedFileWireBytes } from "./file-crypto.js?v=16";
 
 const root = "/api/v1/sessions";

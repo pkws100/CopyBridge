@@ -282,17 +282,38 @@ def verify_primary(browser):
     return host, guest, room, guest_room
 
 
+def assert_notice_in_short_viewport(page, selector, width):
+    page.set_viewport_size({"width": width, "height": 360})
+    page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+    page.wait_for_function("() => window.scrollY > 0")
+    expect(page.locator(selector)).to_be_in_viewport(ratio=0.8)
+
+
 def verify_handshake_browser_compatibility(browser):
     clock_ahead = """
       const readClock = Date.now.bind(Date);
-      Date.now = () => readClock() + 90_000;
+      window.cbTestClockOffset = 90_000;
+      Date.now = () => readClock() + window.cbTestClockOffset;
+    """
+    without_date_header = """
+      const request = window.fetch.bind(window);
+      window.fetch = async (input, options) => {
+        const response = await request(input, options);
+        if (!new URL(input, location.origin).pathname.startsWith('/api/v1/sessions')) return response;
+        const headers = new Headers(response.headers);
+        headers.delete('Date');
+        const copy = new Response(response.body, {status: response.status, headers});
+        Object.defineProperty(copy, 'url', {value: response.url});
+        return copy;
+      };
     """
     clock_changed = "Math.abs(Date.now() - new Date().getTime() - 90_000) < 1000"
     timeout_missing = "typeof AbortSignal.timeout === 'undefined'"
-    for label, script, check, changed_host in (
-        ("host clock 90 seconds ahead", clock_ahead, clock_changed, True),
-        ("guest clock 90 seconds ahead", clock_ahead, clock_changed, False),
-        ("host without AbortSignal.timeout", "delete AbortSignal.timeout", timeout_missing, True),
+    for label, script, check, changed_host, warn_side in (
+        ("host clock 90 seconds ahead", clock_ahead, clock_changed, True, "host"),
+        ("guest clock 90 seconds ahead", clock_ahead, clock_changed, False, "guest"),
+        ("skewed guest without HTTP Date", clock_ahead + without_date_header, clock_changed, False, None),
+        ("host without AbortSignal.timeout", "delete AbortSignal.timeout", timeout_missing, True, None),
     ):
         def configure(page):
             page.add_init_script(script)
@@ -306,6 +327,20 @@ def verify_handshake_browser_compatibility(browser):
             assert joined["id"] == room["id"] and joined["deadline"] == room["deadline"]
             wait_protected(host)
             wait_protected(guest)
+            for page, side, width, wording in (
+                (host, "host", 930, re.compile(r"Datum und (?:automatische )?Uhrzeit", re.I)),
+                (guest, "guest", 390, re.compile(r"this device.*date and time", re.I)),
+            ):
+                warning = page.locator("#clock-warning")
+                if side == warn_side:
+                    expect(warning).to_contain_text(wording)
+                    assert_notice_in_short_viewport(page, "#clock-warning", width)
+                    expect(page.locator("#clock-warning-announcer")).to_contain_text(wording)
+                else:
+                    expect(warning).to_be_hidden()
+            if warn_side == "guest":
+                guest.evaluate("window.cbTestClockOffset = 0")
+                expect(guest.locator("#clock-warning")).to_be_hidden(timeout=12_000)
             transfer(host, guest, "Protected browser compatibility\nFirst direction")
             transfer(guest, host, "Protected browser compatibility\nSecond direction")
 
@@ -327,11 +362,39 @@ def verify_handshake_browser_compatibility(browser):
                 expect(page.locator("#entry")).to_be_visible(timeout=12_000)
             assert redis("EXISTS", "session:" + room_id) == "0"
             assert redis("HEXISTS", "active:sessions", room_id) == "0"
-            print(f"PASS QR handshake, two-way transfer, original expiry and release ({label})", flush=True)
+            print(f"PASS QR handshake, clock advisory, two-way transfer, original expiry and release ({label})", flush=True)
         finally:
             if guest:
                 guest.context.close()
             host.context.close()
+
+
+def verify_expired_looking_guest_clock(browser):
+    host, room, _, _ = start(browser)
+    guest = None
+    member = "/" + room["id"]
+
+    def configure(page):
+        page.set_viewport_size({"width": 390, "height": 360})
+        page.add_init_script("""const readClock = Date.now.bind(Date); Date.now = () => readClock() + 900_000;""")
+
+    try:
+        link, _ = read_qr(host, room)
+        guest, joined, _, _ = join_protected(browser, link, configure)
+        assert joined["deadline"] == room["deadline"]
+        expect(guest.locator("#entry")).to_be_visible(timeout=12_000)
+        expect(guest.locator("#status")).to_contain_text("Session expired.")
+        expect(guest.locator("#clock-warning")).to_contain_text(re.compile(r"this device.*date and time", re.I))
+        assert_notice_in_short_viewport(guest, "#clock-warning", 390)
+        expect(guest.locator("#status")).to_be_in_viewport(ratio=0.8)
+        expect(host.locator("#clock-warning")).to_be_hidden()
+        print("PASS verified local clock help is visible alongside apparent expiry (guest clock 15 minutes ahead)",
+              flush=True)
+    finally:
+        assert api("DELETE", member, token=room["secureToken"])[0] in (200, 401)
+        if guest:
+            guest.context.close()
+        host.context.close()
 
 
 def verify_quick(browser):
@@ -583,6 +646,12 @@ def verify_rejected_proof(browser, variant):
     guest, _, _, _ = join_protected(browser, link)
     expect(host.locator("#entry")).to_be_visible(timeout=12_000)
     expect(guest.locator("#entry")).to_be_visible(timeout=12_000)
+    if variant == "invalid":
+        for page, width, wording in ((host, 930, "geschützte QR-Beitritt"), (guest, 390, "protected QR join")):
+            expect(page.locator("#status")).to_contain_text(wording)
+            assert_notice_in_short_viewport(page, "#status", width)
+            expect(page.locator("#critical-feedback-announcer")).to_contain_text(wording)
+            expect(page.locator("#clock-warning")).to_be_hidden()
     assert host.evaluate("cbAcceptance.proofReplacements > 0")
     assert redis("EXISTS", "session:" + room["id"]) == "0"
     assert not host.locator("#received").input_value() and not guest.locator("#received").input_value()
@@ -637,6 +706,7 @@ def main():
         host, guest, room, guest_room = verify_primary(browser)
         missing = start_missing_proof(browser)
         verify_handshake_browser_compatibility(browser)
+        verify_expired_looking_guest_clock(browser)
         verify_quick(browser)
         verify_live_document_recovery(browser, protected=False)
         verify_live_document_recovery(browser, protected=True)

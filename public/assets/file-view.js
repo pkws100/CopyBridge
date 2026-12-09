@@ -1,4 +1,4 @@
-import { getLanguage, translate } from "./i18n.js?v=18";
+import { getLanguage, translate } from "./i18n.js?v=20";
 import { maxFileBytes } from "./file-crypto.js?v=16";
 
 const transferStatus = {

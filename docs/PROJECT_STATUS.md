@@ -1,5 +1,13 @@
 # Reviewstand · 9. Dezember 2026
 
+## Sichtbare Fehler beim QR-Beitritt
+
+Im Gerätetest bestätigte der Betreiber, dass der geschützte QR-Beitritt mit richtig eingestellter Uhrzeit funktionierte. Bei gezielt verstellter Uhrzeit erschienen Fehler auf beiden Geräten erst weit unten auf der Seite.
+
+Verbindungsfehler stehen jetzt direkt unter dem Kopfbereich und bleiben beim Scrollen sichtbar. Bei einem Abbruch vor dem geschützten Verbindungsaufbau nennt die Meldung automatische Datums- und Uhrzeiteinstellungen auf beiden Geräten als Prüfschritt. Empfängt der Browser bei einer Sitzungsanfrage eine verwertbare Serverzeit und misst eine Abweichung von mindestens 30 Sekunden zuzüglich Messunsicherheit, zeigt er zusätzlich einen konkreten Hinweis für das eigene Gerät. Der Vergleich nutzt den bestehenden HTTP-`Date`-Header im Arbeitsspeicher. Er ändert weder die Zulassung noch die Sitzungsfristen.
+
+**Lokal geprüft.** Chromium bei 320 Pixeln und in der Desktopansicht sowie WebKit im iPhone-Profil und im kurzen Querformat zeigten die Meldungen auch am Ende einer gescrollten Seite vollständig. Die Browserprüfung prüfte deutsche und englische Ausgabe, stabile Screenreader-Hinweisbereiche und den erhaltenen Tastaturfokus. Der geschützte Beitritt gelang mit 90 Sekunden Uhrenvorlauf. Nach einer simulierten Korrektur der Uhr verschwand der Hinweis. Bei fehlendem `Date`-Header blieb die konkrete Uhrwarnung aus. Ein ungültiger Proof brach den Beitritt ab und zeigte den allgemeinen Fehler oben. Der Wiederholungstest auf den beiden Geräten des Betreibers steht aus.
+
 ## QR-Beitritt nach Zustimmung
 
 Der Betreiber meldete einen sofortigen Abbruch beider Ansichten nach dem QR-Beitritt von Windows zu iPhone und dem Bestätigen der Nutzungsbedingungen. Der Schnellmodus per Einmalcode funktionierte. Auf dem VPS waren App und Redis bereit. Die verfügbaren Betriebsdaten zeigten keine Neustarts oder Proxy-Upstream-Fehler am Morgen. Für die betroffene Sitzung gibt es keine Einzelanfragen im Log. Eine eigene Live-Testsitzung mit sichtbarem und decodiertem QR-Code erreichte in Chromium und im iPhone-WebKit-Profil den geschützten Modus, übertrug Text in beide Richtungen und wurde anschließend beendet.

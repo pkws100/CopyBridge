@@ -26,6 +26,8 @@ The operator confirmed the Android share flow on a Samsung phone after the Decem
 
 If you have yet to accept the terms, selecting **Start session**, **Join** or **Scan QR code** opens the terms dialog. Choose **Accept and continue** to carry out that action or **Cancel** to return to the button or code field. For an in-app scan, the browser may then ask for camera access. To join from a direct invitation link, accept in the notice on the start page if prompted. Use the red **End and delete for everyone** button and confirm to end a session.
 
+Connection errors stay visible near the top of the screen while scrolling. If CopyBridge detects a wrong clock on this device, it suggests turning on automatic date and time.
+
 Switching apps or tabs preserves an active session in either mode while the browser keeps the page in memory. The original deadline still applies. If the browser reloads or discards the page, quick mode can recover the session in the same tab when its tab data is still available. Protected mode needs a new session because its keys live only in page memory.
 
 **In quick mode, the server can read the text.** Keep passwords, keys and confidential information out of that mode. The protected QR code and link contain the invitation key and should only be shared with the intended device. An operator who can replace the delivered JavaScript can capture plaintext and keys even in protected mode. Independent security review is pending.
@@ -39,6 +41,8 @@ The interface and all legal texts are available in German and English; this READ
 Wähle auf einem Gerät **Sitzung starten**. Solange deine Zustimmung zu den Nutzungsbedingungen aussteht, öffnen **Sitzung starten**, **Beitreten** und **QR-Code scannen** den Bestätigungsdialog. **Akzeptieren und weiter** führt die gewählte Aktion direkt aus. **Abbrechen** oder Escape verwirft die Aktion und gibt den Fokus an die ursprüngliche Schaltfläche oder das Codefeld zurück. Die Nutzungsbedingungen lassen sich auch vorab im Hinweis auf der Startseite bestätigen.
 
 Der erste Beitritt legt den Modus für beide Geräte fest. Der Sendebereich zeigt den aktiven Modus dauerhaft an.
+
+Bei Verbindungsfehlern bleibt die Meldung am oberen Bildschirmrand sichtbar. Erkennt CopyBridge eine abweichende Uhr auf diesem Gerät, empfiehlt die Meldung automatische Datums- und Uhrzeiteinstellungen.
 
 - **Schnellmodus.** Gib auf dem zweiten Gerät den Einmalcode in zwei Vierergruppen ein. Du kannst ihn markieren oder per Schaltfläche kopieren. Der Starter kann bis zu drei andere Geräte einzeln einladen. Jede Folgeeinladung gilt einmal und höchstens 60 Sekunden. Ihr QR-Code bleibt als Schnellmodus gekennzeichnet. Texte gehen an die derzeit verbundenen Geräte. Der Server kann den Text lesen. Passwörter, private Schlüssel und vertrauliche Daten gehören aus diesem Modus heraus. Derselbe Tab kann die Sitzung bis zur ursprünglichen Frist wieder aufnehmen.
 - **Geschützter Modus.** Scanne auf dem zweiten Gerät den geschützten Start-QR-Code oder öffne den geschützten Einladungslink. Nach der Zustimmung zu den Nutzungsbedingungen bestätigen sich die beiden Geräte kryptografisch im Hintergrund. Sobald der Sendebereich Ende-zu-Ende-Verschlüsselung anzeigt, kann gesendet werden. QR-Code und Link enthalten den Einladungsschlüssel. Teile sie nur mit dem gewünschten Gerät. Der Modus verbindet zwei Geräte. Beim Neuladen gehen die Schlüssel verloren und eine neue Sitzung ist erforderlich.

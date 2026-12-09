@@ -1,6 +1,6 @@
-import { cancelFile, downloadFile, listFiles, registerFileCapability, reserveFile, uploadFile } from "./file-api.js?v=19";
+import { cancelFile, downloadFile, listFiles, registerFileCapability, reserveFile, uploadFile } from "./file-api.js?v=20";
 import { decodeFile, encodeFile, FileIntegrityError, fileWireSize, maxFileBytes, prepareFile } from "./file-crypto.js?v=16";
-import { createFileView } from "./file-view.js?v=18";
+import { createFileView } from "./file-view.js?v=20";
 
 const refreshInterval = 1800;
 

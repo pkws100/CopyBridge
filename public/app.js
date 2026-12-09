@@ -1,11 +1,11 @@
-import { joinProtected, openSession, sessionRequest, SessionTransportError } from "./assets/api.js?v=19";
-import { createFileTransfer } from "./assets/file-transfer.js?v=19";
-import { setLanguage } from "./assets/i18n.js?v=18";
+import { hasClockMismatch, joinProtected, openSession, sessionRequest, SessionTransportError } from "./assets/api.js?v=20";
+import { createFileTransfer } from "./assets/file-transfer.js?v=20";
+import { setLanguage } from "./assets/i18n.js?v=20";
 import { normalizeInviteCode, protectedInviteUrl, takeInviteFromUrl } from "./assets/invite.js?v=12";
-import { prepareProtection, protectedRequest, verifyProtectedRoom } from "./assets/protected-room.js?v=19";
+import { prepareProtection, protectedRequest, verifyProtectedRoom } from "./assets/protected-room.js?v=20";
 import { editedDraft, pastedDraft, rawOffset } from "./assets/protected-text.js?v=7";
-import { setupQrScanner } from "./assets/qr-scanner.js?v=18";
-import { setupShareTarget } from "./assets/share-target.js?v=18";
+import { setupQrScanner } from "./assets/qr-scanner.js?v=20";
+import { setupShareTarget } from "./assets/share-target.js?v=20";
 import {
   controls,
   languageOptions,
@@ -14,6 +14,7 @@ import {
   renderLanguage,
   renderTerms,
   resetView,
+  setClockWarning,
   setEntryDisabled,
   showConnection,
   showInvite,
@@ -24,7 +25,7 @@ import {
   showProtectedPending,
   showReceived,
   showRoom,
-} from "./assets/view.js?v=18";
+} from "./assets/view.js?v=20";
 
 const sessionKey = "copybridge.session";
 let session, pendingEntry, pendingInvite, pollTimer, inviteTimer, expiryTimer, handshakeTimer;
@@ -132,7 +133,7 @@ function revokeProtected(current) {
   return sessionRequest(current, "", "DELETE", undefined, { keepalive: true }).catch(() => {});
 }
 
-function closeProtected(current, noticeKey = "protectedFailed") {
+function closeProtected(current, noticeKey = current.paired ? "protectedFailed" : "protectedPairingFailed") {
   if (session !== current) return;
   void revokeProtected(current);
   clear(noticeKey, true);
@@ -290,6 +291,7 @@ async function poll(current) {
     if (canPoll(current) && current.fileTransfer && !current.reconnecting) void attachments.refresh(current);
   } finally {
     current.polling = undefined;
+    setClockWarning(hasClockMismatch());
     if (canPoll(current)) {
       const delay = current.restoring || current.reconnecting === "interrupted" ? 2000
         : current.protected && !current.paired ? 250 : 800;
@@ -380,7 +382,7 @@ async function pollProtected(current) {
     connectionRestored(current);
     showReceived(text);
   } catch (error) {
-    if (isCurrent()) closeProtected(current, error.status === 401 ? "protectedClosed" : "protectedFailed");
+    if (isCurrent()) closeProtected(current, current.paired && error.status === 401 ? "protectedClosed" : undefined);
   }
 }
 
@@ -477,6 +479,7 @@ async function enter(code) {
       pendingEntry = undefined;
       updateEntryControls();
     }
+    setClockWarning(hasClockMismatch());
   }
 }
 
@@ -502,12 +505,13 @@ async function enterProtected({ id, rendezvous, secret }) {
   } catch (error) {
     if (pendingEntry !== attempt) return;
     if (session) closeProtected(session);
-    else note(error.status === 429 ? "tooManyAttempts" : "protectedFailed");
+    else note(error.status === 429 ? "tooManyAttempts" : "protectedPairingFailed");
   } finally {
     if (pendingEntry === attempt) {
       pendingEntry = undefined;
       updateEntryControls();
     }
+    setClockWarning(hasClockMismatch());
   }
 }
 
@@ -804,6 +808,7 @@ function pausePolling() {
 }
 
 function wakePolling() {
+  setClockWarning(hasClockMismatch());
   if (session && !document.hidden && !suspended) {
     if (!hasExpired(session)) void poll(session);
   }

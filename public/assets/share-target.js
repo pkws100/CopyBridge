@@ -1,5 +1,5 @@
 import { prepareFile } from "./file-crypto.js?v=16";
-import { translate } from "./i18n.js?v=18";
+import { translate } from "./i18n.js?v=20";
 
 const draftLifetime = 5 * 60_000;
 const coldCheckLifetime = 15_000;

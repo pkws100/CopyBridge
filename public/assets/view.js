@@ -1,4 +1,4 @@
-import { getLanguage, translate } from "./i18n.js?v=18";
+import { getLanguage, translate } from "./i18n.js?v=20";
 import { drawInviteQr, formatInviteCode, quickInviteUrl } from "./invite.js?v=12";
 
 const byId = id => document.getElementById(id);
@@ -43,6 +43,10 @@ const sessionMode = byId("session-mode");
 const connectionState = byId("connection-state");
 const deadlineText = byId("deadline");
 const status = byId("status");
+const criticalFeedback = byId("critical-feedback");
+const criticalAnnouncer = byId("critical-feedback-announcer");
+const clockWarning = byId("clock-warning");
+const clockAnnouncer = byId("clock-warning-announcer");
 const promo = byId("copybridge-promo");
 const promoCaptions = byId("copybridge-promo-captions");
 const promoDetails = promo.closest("details");
@@ -59,9 +63,15 @@ promoDetails.querySelector("summary").addEventListener("click", event => {
   }
 });
 export const languageOptions = document.querySelectorAll("[data-language]");
-let notice, inviteNotice;
+let notice, criticalNotice, inviteNotice;
+let clockWarningVisible = false;
 
 const modeLabels = { quick: "modeQuick", pending: "modePending", protected: "modeProtected" };
+const criticalNotices = new Set([
+  "protectedPairingFailed", "protectedFailed", "protectedClosed", "protectedReloaded",
+  "networkInterrupted", "sessionRestoreRetry", "sessionOpenFailed", "sessionExpired", "sessionRevoked",
+  "invalidInvite", "tooManyAttempts", "scanQrUnavailable", "scanQrPermission", "scanQrFailed",
+]);
 
 export function showMode(mode) {
   if (mode) sessionMode.dataset.mode = mode;
@@ -70,9 +80,53 @@ export function showMode(mode) {
   if (sessionMode.textContent !== label) sessionMode.textContent = label;
 }
 
+function updateFeedbackVisibility() {
+  criticalFeedback.hidden = !criticalNotice && !clockWarningVisible;
+}
+
+function renderNotice() {
+  const key = criticalNotice ?? notice;
+  const message = key ? translate(key) : "";
+  if (criticalNotice) {
+    status.setAttribute("aria-hidden", "true");
+    if (status.parentElement !== criticalFeedback) criticalFeedback.append(status);
+  } else {
+    if (room.hidden) {
+      if (room.nextElementSibling !== status) room.after(status);
+    } else if (controls.end.previousElementSibling !== status) {
+      controls.end.before(status);
+    }
+    status.removeAttribute("aria-hidden");
+  }
+  if (status.textContent !== message) status.textContent = message;
+  const announcement = criticalNotice ? message : "";
+  if (criticalAnnouncer.textContent !== announcement) criticalAnnouncer.textContent = announcement;
+  updateFeedbackVisibility();
+}
+
 export function note(key) {
-  notice = key;
-  status.textContent = notice ? translate(notice) : "";
+  if (criticalNotices.has(key)) {
+    notice = undefined;
+    criticalNotice = key;
+  } else {
+    notice = key;
+    if (!key || key === "sessionRestored" || key === "devicesConnected") criticalNotice = undefined;
+  }
+  renderNotice();
+}
+
+function renderClockWarning() {
+  const text = clockWarningVisible ? translate("clockMismatch") : "";
+  clockWarning.hidden = !clockWarningVisible;
+  if (clockWarning.textContent !== text) clockWarning.textContent = text;
+  if (clockAnnouncer.textContent !== text) clockAnnouncer.textContent = text;
+  updateFeedbackVisibility();
+}
+
+export function setClockWarning(visible) {
+  if (clockWarningVisible === visible) return;
+  clockWarningVisible = visible;
+  renderClockWarning();
 }
 
 export function noteInviteCopy(key) {
@@ -133,7 +187,8 @@ export function renderLanguage({ deadline, deviceCount, inviteSeconds } = {}) {
   showInviteRemaining(inviteSeconds);
   showMode(sessionMode.dataset.mode);
   if (!inviteQr.hidden) inviteQr.setAttribute("aria-label", translate(controls.protectedLink.value ? "protectedInvite" : "quickQrHint"));
-  note(notice);
+  renderNotice();
+  renderClockWarning();
   noteInviteCopy(inviteNotice);
 }
 
@@ -195,7 +250,7 @@ export function showRoom({ code, deadline, protectedUrl, mode = "quick" }) {
   promo.pause();
   entry.hidden = true;
   room.hidden = false;
-  controls.end.before(status);
+  criticalNotice = undefined;
   room.dataset.state = mode === "pending" ? "pending" : "waiting";
   showMode(mode);
   showConnection();
@@ -243,8 +298,8 @@ export function resetView(noticeKey, focusEntry) {
   controls.end.disabled = true;
   showInviteAction(false);
   room.hidden = true;
-  room.after(status);
   entry.hidden = false;
+  criticalNotice = undefined;
   note(noticeKey);
   if (focusEntry) controls.entryHeading.focus();
 }
