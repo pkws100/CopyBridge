@@ -51,13 +51,14 @@ function streamResponse(res, payload) {
   });
 }
 
-export function createFileTransfer(sessions, { enabled, body, fail }) {
+export function createFileTransfer(sessions, { enabled, body, fail, today }) {
   const uploads = new Set(), downloads = new Set();
 
   async function handle(req, res, [id, resource], who, ip, send) {
     if (!enabled) fail(404);
     if (!who) fail(401);
-    const run = (op, fileId = resource, size, bytes) => sessions.runFile({ op, id, who, ip, fileId, size, bytes });
+    const run = (op, fileId = resource, size, bytes) =>
+      sessions.runFile({ op, id, who, ip, fileId, size, bytes, day: today() });
     const execute = async (...arguments_) => {
       const [status, ...values] = await run(...arguments_);
       if (status >= 400) fail(status);

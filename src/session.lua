@@ -9,6 +9,12 @@ local function bump(name)
   local key = 'stat:' .. day .. ':' .. name
   if redis.call('INCR',key) == 1 then redis.call('EXPIRE',key,7776000) end
 end
+-- Eine abgeschlossene Dateiuebertragung zaehlt wie eine gesendete Nachricht:
+-- nur die Tagessumme, ohne Kennung, Groesse, Name oder Modus.
+local function countFiles(result)
+  if op == 'file-commit' and type(result) == 'table' and result[1] == 201 then bump('files') end
+  return result
+end
 local function limited(key, limit)
   local count = redis.call('INCR', key)
   if count == 1 then redis.call('EXPIRE',key,60) end
@@ -170,8 +176,8 @@ if mode == 'protected' or secureRole then
   end
   if not confirmed then return {409} end
   if fileOperation then
-    return runFiles(op,key,id,tonumber(deadline),now,secureRole,roles,{secureHost,secureGuest},
-      true,fileId,tonumber(fileSize),text)
+    return countFiles(runFiles(op,key,id,tonumber(deadline),now,secureRole,roles,{secureHost,secureGuest},
+      true,fileId,tonumber(fileSize),text))
   end
   if op == 'next' then
     if tonumber(index) < 1 or tonumber(index) > 32 then return {400} end
@@ -244,7 +250,7 @@ if op == 'invite' then
 end
 if not guest then return {409} end
 if fileOperation then
-  return runFiles(op,key,id,tonumber(deadline),now,role,roles,members,false,fileId,tonumber(fileSize),text)
+  return countFiles(runFiles(op,key,id,tonumber(deadline),now,role,roles,members,false,fileId,tonumber(fileSize),text))
 end
 -- Rooms created by the previous version keep their existing two-device queues.
 if not groupRoom then

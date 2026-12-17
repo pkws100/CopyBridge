@@ -514,7 +514,9 @@ print("PASS real 600-second expiry after late activity, payload and session inde
 # kein Merkmal je Besucher, und ein Ablauf von hoechstens 90 Tagen. Der Lauf kann
 # einen UTC-Tageswechsel ueberschreiten, daher wird das Muster geprueft, nicht ein Datum.
 counters = ["views", "sessions", "joins", "messages", "deleted"]
-allowed = re.compile(r"^stat:\d{4}-\d{2}-\d{2}:(" + "|".join(counters) + r")$")
+# files zaehlt nur bei freigeschaltetem Dateikanal; hier ist er aus, also gehoert
+# der Name in den erlaubten Namensraum, aber nicht in die Zuwachs-Pflicht.
+allowed = re.compile(r"^stat:\d{4}-\d{2}-\d{2}:(" + "|".join([*counters, "files"]) + r")$")
 stat_keys = redis("KEYS", "stat:*").split()
 assert stat_keys and all(allowed.match(key) for key in stat_keys), stat_keys
 for name in counters:

@@ -41,7 +41,7 @@ ${script}`;
     },
     ping: () => redis.ping(),
     run: args => run(redis, args),
-    runFile: ({ op, id, who, ip, fileId = "", size = 0, bytes = "" }) =>
-      run(binary, [op, id, "", who, ip, bytes, "0", "", "", "", fileId, String(size)]),
+    runFile: ({ op, id, who, ip, fileId = "", size = 0, bytes = "", day = "" }) =>
+      run(binary, [op, id, "", who, ip, bytes, "0", day, "", "", fileId, String(size)]),
   };
 }
