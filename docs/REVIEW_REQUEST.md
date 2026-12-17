@@ -9,7 +9,7 @@ what we do not claim, and where we think the soft spots are.
 CopyBridge transfers short text between browsers without accounts. Sessions use
 Redis with RDB and AOF disabled and expire no later than ten minutes after they
 start. Both text modes are available on the public service. The code is
-GPL-2.0. Independent security review is pending. [CopyBridge](https://copybridge.org/)
+AGPL-3.0-or-later. Independent security review is pending. [CopyBridge](https://copybridge.org/)
 
 File transfer is enabled on the public service for a pilot with sample files.
 Review the attachment key separation and replay handling, the quick-mode

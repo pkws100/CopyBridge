@@ -4,7 +4,7 @@
 
 Öffne CopyBridge auf beiden Geräten. Tritt per achtstelligem Einmalcode oder geschütztem QR-Code bei und sende Text oder im öffentlichen Pilottest eine Beispieldatei bis 5 MB. Die Sitzung endet spätestens zehn Minuten nach dem Start. Jedes beteiligte Gerät kann sie vorher für alle löschen.
 
-**Dienst:** [CopyBridge](https://copybridge.org/) · [Deutsch](https://copybridge.org/de/) · [English](https://copybridge.org/en/) · **Lizenz:** GPL-2.0 · **Selbst betreiben:** [Lokaler Betrieb](#lokaler-betrieb)
+**Dienst:** [CopyBridge](https://copybridge.org/) · [Deutsch](https://copybridge.org/de/) · [English](https://copybridge.org/en/) · **Lizenz:** [AGPL-3.0-or-later](#lizenz) · **Selbst betreiben:** [Lokaler Betrieb](#lokaler-betrieb)
 
 ![CopyBridge auf zwei Geräten: links die gestartete Sitzung mit Einmalcode und QR-Code, rechts die Startseite des zweiten Geräts](public/tutorial/poster.webp)
 
@@ -33,6 +33,8 @@ Switching apps or tabs preserves an active session in either mode while the brow
 **In quick mode, the server can read the text.** Keep passwords, keys and confidential information out of that mode. The protected QR code and link contain the invitation key and should only be shared with the intended device. An operator who can replace the delivered JavaScript can capture plaintext and keys even in protected mode. Independent security review is pending.
 
 **Reviewers:** the protected mode has had no independent security review and we are asking for one. [What we claim, what we do not, and where we think the soft spots are](docs/REVIEW_REQUEST.md) — in English.
+
+CopyBridge is licensed under the GNU Affero General Public License v3.0 or later. Releases published before this change remain available under GPL-2.0. See [Lizenz](#lizenz).
 
 The interface and all legal texts are available in German and English; this README is German below this point. Run it yourself with Docker and Redis — see [Lokaler Betrieb](#lokaler-betrieb).
 
@@ -139,6 +141,14 @@ An CopyBridge haben drei Beteiligte gearbeitet. Die Commit-Historie nennt sie ni
 - **Christian Pittroff** — Produktentscheidungen, Betrieb des Dienstes, Erprobung auf eigenen Geräten.
 - **OpenAI Codex** — der größte Teil der Anwendung, darunter HTTPS-MVP, Oberfläche, Rechtstexte, geschützter QR-Modus samt Krypto-Profil, integrierter QR-Scanner und Abnahmetests.
 - **Claude (Anthropic)** — Aufträge und Spezifikationsarbeit, Review der Ergebnisse, Ausfallüberwachung, Log- und Speichergrenzen, Betriebsskripte.
+
+## Lizenz
+
+CopyBridge steht unter der GNU Affero General Public License, Version 3 oder später (`AGPL-3.0-or-later`). Der vollständige Lizenztext liegt in [`LICENSE`](LICENSE).
+
+Erlaubt sind Nutzung, Änderung, Weitergabe und auch kommerzieller Betrieb. Wer CopyBridge verändert und die veränderte Fassung als Netzwerkdienst anbietet, muss den Nutzern dieses Dienstes den vollständigen Quelltext seiner Fassung unter derselben Lizenz zugänglich machen (Abschnitt 13 der AGPL). Die AGPL enthält außerdem eine ausdrückliche Patentlizenz der Mitwirkenden.
+
+Die vor diesem Wechsel veröffentlichten Stände, darunter die Releases `v0.1.0` und `v0.2.0`, bleiben unter der GPL-2.0 erhältlich, unter der sie herausgegeben wurden. Rechteinhaber ist Christian Pittroff.
 
 ## Rechtliche Hinweise
 

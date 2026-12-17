@@ -1,5 +1,11 @@
 # Reviewstand · 9. Dezember 2026
 
+## Lizenzwechsel auf AGPL-3.0-or-later · 17. Dezember 2026
+
+Im Auftrag des Betreibers und Rechteinhabers steht CopyBridge jetzt unter `AGPL-3.0-or-later` statt GPL-2.0. Geändert wurden `LICENSE` (unveränderter Lizenztext der FSF), das `license`-Feld in `package.json` und `package-lock.json`, die README und `docs/REVIEW_REQUEST.md`. Bereits veröffentlichte Stände bleiben unter GPL-2.0. Alle Laufzeitabhängigkeiten (`@redis/client`, `qr`, `qrcode-generator`) stehen unter MIT oder Apache-2.0 und sind mit der AGPL vereinbar. Code und Oberfläche sind unverändert; Tests waren deshalb nicht nötig.
+
+Offen: Ein sichtbarer Quelltext-Link in der Oberfläche würde Betreibern veränderter Fassungen die Pflicht aus Abschnitt 13 erleichtern. Er ist bewusst nicht Teil dieses Wechsels.
+
 ## Sichtbare Fehler beim QR-Beitritt
 
 Im Gerätetest bestätigte der Betreiber, dass der geschützte QR-Beitritt mit richtig eingestellter Uhrzeit funktionierte. Bei gezielt verstellter Uhrzeit erschienen Fehler auf beiden Geräten erst weit unten auf der Seite.
