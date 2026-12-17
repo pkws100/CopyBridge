@@ -2,6 +2,9 @@ name: File transfer acceptance
 on:
   pull_request:
     branches: [main]
+  # main wird automatisch bereitgestellt, also muss die Abnahme auch dort laufen.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions: {contents: read}
